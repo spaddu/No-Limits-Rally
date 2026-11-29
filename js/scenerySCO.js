@@ -1,6 +1,6 @@
 // Skotlannin ylämaa: loivat nummet, kanerva ja ruohotupsut, yksittäiset vaivaiskoivut,
 // paljon pieniä kiviä ja kivikasoja, osittain sortuneet kiviaidat tien varrella.
-//   Loch Ness:   järvi (terrain.lake + env.sea), linnan rauniot rannalla, kivimökit
+//   Loch Ness:   järvi (korkeuskartta + env.sea), linnan rauniot rannalla, kivimökit
 //   Fort William: sola korkeiden kukkuloiden välissä, ylempänä karumpaa kalliota
 //   Skelwick:    puuton tuulinen rannikko, kylä kivi- ja puutaloineen
 //

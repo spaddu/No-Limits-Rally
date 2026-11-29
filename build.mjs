@@ -1,9 +1,9 @@
 // Rakentaa pelin dist-kansioon palvelinta varten.
 //
 //   npm run build   kertarakennus (minifioitu)
-//   npm run watch   rakentaa uudelleen aina kun js/, index.html tai style.css muuttuu,
-//                   käynnistää palvelimen (http://localhost:3000) ja päivittää sivun
-//                   itsestään js-muutosten jälkeen
+//   npm run watch   rakentaa uudelleen aina kun js/, tracks/, index.html tai style.css muuttuu,
+//                   käynnistää kehityspalvelimen (http://localhost:3000, tools/devServer.mjs:
+//                   myös ratojen tallennus) ja päivittää sivun itsestään js-muutosten jälkeen
 //
 // esbuild lähtee js/main.js:stä ja seuraa import-lauseita, joten kaikki pelin
 // tiedostot sekä Three.js ja Rapier (node_modules) päätyvät yhteen tiedostoon
@@ -13,6 +13,7 @@
 import * as esbuild from 'esbuild';
 import fs from 'node:fs';
 import os from 'node:os';
+import { startDevServer } from './tools/devServer.mjs';
 
 const OUT = 'dist';
 const watch = process.argv.includes('--watch');
@@ -29,6 +30,17 @@ function copyStatic() {
   fs.copyFileSync('style.css', `${OUT}/style.css`);
   fs.copyFileSync('manifest.webmanifest', `${OUT}/manifest.webmanifest`);
   copyImages();
+  copyHeightmaps();
+}
+
+/** Kopioi ratojen korkeuskartat (tracks/*.height.bin) distiin; peli lataa ne radan latauksessa. */
+function copyHeightmaps() {
+  if (!fs.existsSync('tracks')) return;
+  fs.mkdirSync(`${OUT}/tracks`, { recursive: true });
+  for (const f of fs.readdirSync('tracks').filter((f) => f.endsWith('.height.bin'))) {
+    const src = `tracks/${f}`, dst = `${OUT}/tracks/${f}`;
+    if (!fs.existsSync(dst) || fs.statSync(src).mtimeMs > fs.statSync(dst).mtimeMs) fs.copyFileSync(src, dst);
+  }
 }
 
 /** Kopioi images-kansion distiin (vain uudet tai muuttuneet tiedostot). */
@@ -78,11 +90,10 @@ fs.mkdirSync(OUT);
 if (watch) {
   const ctx = await esbuild.context(options);
   await ctx.watch();
-  // Palvelin dist-kansiolle; jos portti on varattu (esim. npx serve), kokeillaan seuraavaa
+  // Kehityspalvelin dist-kansiolle ja ratojen tallennukselle (tools/devServer.mjs);
+  // jos portti on varattu (esim. npx serve), kokeillaan seuraavaa
   let server = null;
-  for (let port = 3000; port < 3010 && !server; port++) {
-    try { server = await ctx.serve({ servedir: OUT, port }); } catch { /* portti varattu */ }
-  }
+  try { server = await startDevServer(ctx, { servedir: OUT }); } catch (err) { console.log(err.message); }
   if (server) {
     console.log(`Peli: http://localhost:${server.port}`);
     // Puhelimella testaamista varten: koneen osoitteet lähiverkossa
@@ -98,6 +109,14 @@ if (watch) {
     fs.watch(f, () => {
       clearTimeout(timer);
       timer = setTimeout(() => { copyStatic(); console.log(`[${time()}] ${f} kopioitu`); }, 100);
+    });
+  }
+  if (fs.existsSync('tracks')) {
+    let timer;
+    fs.watch('tracks', (_, name) => {
+      if (!name?.endsWith('.height.bin')) return;
+      clearTimeout(timer);
+      timer = setTimeout(() => { copyHeightmaps(); console.log(`[${time()}] tracks/*.height.bin kopioitu`); }, 200);
     });
   }
   if (fs.existsSync('images')) {

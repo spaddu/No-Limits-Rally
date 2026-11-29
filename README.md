@@ -23,8 +23,8 @@ Avaa sitten selaimessa http://localhost:3000.
 
 ```
 npm run build     kertarakennus
-npm run watch     rakentaa, käynnistää palvelimen ja rakentaa uudelleen aina kun
-                  tiedosto muuttuu (sama kuin start-js.bat)
+npm run watch     rakentaa, käynnistää kehityspalvelimen ja rakentaa uudelleen aina
+                  kun tiedosto muuttuu (sama kuin start-js.bat)
 npm run preview   kokeile valmista dist-kansiota osoitteessa http://localhost:3000
 ```
 
@@ -36,6 +36,7 @@ yhteen minifioituun tiedostoon. Tulos:
 - `dist/style.css`
 - `dist/images/` (latausruudun kuvat ja ikonit, kopioidaan `images/`-kansiosta)
 - `dist/manifest.webmanifest` (kotivalikkoon lisäys puhelimella)
+- `dist/tracks/*.height.bin` (ratojen maastot, peli lataa valitun radan maaston)
 - `dist/main.min.js` ja `main.min.js.map` (lähdekartta selaimen debuggausta varten,
   palvelimelle ei ole pakko viedä)
 
@@ -148,7 +149,7 @@ ovat `js/main.js`:n `TIPS`-listassa.
 2. **Päijälä** (1,8 km): tiheä metsä, lyhyet jyrkät mäet, tiukat mutkat ja hakkuuaukeat
 3. **Ouninpohja** (3,8 km): pisin pätkä; metsää, nopeita suoria, tiukkoja mutkia
    ja peltoaukeita punaisine taloineen ja paaleineen. Maasto on muita suurempi
-   (960 m, `terrain.size` tracks.js:ssä), joten rata on muita raskaampi piirtää
+   (960 m, korkeuskartan koko), joten rata on muita raskaampi piirtää
 
 **Italy** (teema `tuscany`)
 1. **Torrevecchia** (1,7 km): pitkä nousu kukkuloiden halki, viinitarhat, maatalot ja
@@ -200,7 +201,7 @@ lammastarhat, tien varren koivut ja yksittäiset mökit (crofts), lampaita laitu
 Jos auton ajaa syvään veteen (meri tai Loch Nessin järvi), se hyytyy: ajanotto
 pysähtyy ja vain Enter (uusi yritys) auttaa. Matalassa rantavedessä voi ajaa, ja renkaista roiskuu vettä.
 
-Radat on lueteltu tiedostossa `js/tracks.js` (reitti, maasto, teema) ja autot
+Radat on lueteltu tiedostossa `js/tracks.js` (teema, maisema, tunnelma, vesi) ja autot
 tiedostossa `js/cars.js` (vetotapa, teho, pito, massa ja ulkonäkö). Jokaisella autolla
 on oma täydellinen ajosäätö `config`-kohdassa.
 
@@ -337,15 +338,10 @@ kerran, auton muodot (oranssi) ja renkaiden säteet (punainen) joka ruudussa.
 - Tien voi viedä sillalla kanjonin yli: reittitiedostoon `bridges: [{ from, to }]`
   (metreinä tien alusta). Sillan kohdalla tie on suora kansi, maastoa ei täytetä sen
   alta ja teema rakentaa puusillan pukkitukineen (Bull Mountain).
-- Maastoon voi tehdä kanjoneita (`terrain.canyons`) ja kanjonin, jonka pohjaa tie
-  kulkee (`terrain.roadCanyon`, Beaver Valley). `terrain.terraces` tekee kallioista
-  portaittaisia kuin Arizonan mesat.
-- `terrain.island` tekee saaren meren keskelle (muoto kapseleina, ranta ja matala
-  rantavesi) ja `terrain.peaks` vuoria. Teeman `sea`-asetus lisää meren.
-- `terrain.lake` tekee pitkän järven pisteiden kautta (Loch Ness): laakson pohjalla
-  vesi, rannat nousevat loivasti, ja järven ulkopuolinen maasto pysyy vedenpinnan
-  yläpuolella. Rata voi tuoda oman vetensä `env.sea`-asetuksella (taso, värit ja nimi,
-  joka näkyy viestissä "stalled in the loch").
+- Kanjonit, kallioterassit, saaret, järvet ja vuoret ovat osa radan korkeuskarttaa
+  (katso "Maasto (korkeuskartta)"). Vesi on vedenpinta `env.sea`-asetuksella
+  (`js/tracks.js`: taso, värit ja nimi, joka näkyy viestissä "stalled in the loch") tai
+  teeman `sea`-asetuksella; vettä on siellä, missä maasto on vedenpinnan alapuolella.
 
 ## Ajanotto
 
@@ -359,15 +355,87 @@ jäi kesken (`MISSED_DELAY` = viive ennen varoitusta).
 
 ## Tien reitin muokkaus
 
-Ratojen reitit ovat tiedostoissa `js/roadPath_<ID>.js`, esim. `roadPath_FIN1.js` (katso
-tiedostolista alla):
-lista `[x, z]`-pisteitä, joiden kautta
-tie kulkee pehmeänä käyränä ensimmäisestä viimeiseen (tai lenkkinä, jos
-`closed: true`). Samassa tiedostossa ovat lähtö- ja maaliviivan paikat. Siirrä, lisää tai poista
-pisteitä ja päivitä sivu. Maasto muotoutuu tien mukaan automaattisesti
-(leikkaukset ja penkereet), ja puut väistävät tietä. Samassa tiedostossa voi
-säätää tien leveyttä, luiskien leveyttä, tasoitusta ja suurinta jyrkkyyttä.
-Paina pelissä **M** nähdäksesi kartan, jossa pisteiden numerot näkyvät.
+Ratojen reitit ovat JSON-tiedostoissa `tracks/<ID>.json`, esim. `tracks/FIN1.json`
+(ID = maatunnus + radan numero, katso tiedostolista alla). Peli lukee ne import-lauseella
+(`js/tracks.js`), joten `npm run build` niputtaa ne pelin mukaan. Maaston muoto on
+korkeuskartassa `tracks/<ID>.height.bin`, maisema, tunnelma ja vesi `js/tracks.js`:ssä.
+
+| Mitä | Missä |
+|---|---|
+| Maaston muoto | `tracks/<ID>.height.bin` |
+| Tien reitti ja tien asetukset | `tracks/<ID>.json` |
+| Maisema, tunnelma, vesi, värit | `js/tracks.js` |
+
+```
+{
+  "id": "FIN1",              tiedoston nimi ilman .json-päätettä
+  "name": "Harju",           radan nimi (pelaaja näkee nimen tracks.js:stä)
+  "about": "…",              vapaa kuvaus (valinnainen)
+  "closed": false,           false = pätkä alusta loppuun, true = lenkki
+  "startAt": 15,             lähtöviiva (m tien alusta)
+  "finishAt": -50,           maaliviiva (m tien lopusta, negatiivinen: jarrutustilaa)
+  "width": 6,                tien leveys (m)
+  "shoulder": 1.5,           tasainen piennar tien molemmin puolin (m)
+  "blend": 7,                luiskan leveys, jolla tie liittyy maastoon (m)
+  "smoothing": 3,            pituuskaltevuuden tasoitus (m): suurempi = tasaisempi tie
+  "maxGrade": 0.35,          suurin nousu tai lasku (0.35 = 35 %)
+  "spacing": 1,              näytteiden väli käyrällä (m)
+  "points": [[x, z], …],     reittipisteet metreinä
+  "notes": { "0": "…" }      pisteiden muistiinpanot (pisteen numero: teksti)
+}
+```
+
+Tie kulkee pehmeänä käyränä pisteiden kautta ensimmäisestä viimeiseen. Maasto muotoutuu
+tien mukaan automaattisesti (leikkaukset ja penkereet), ja puut väistävät tietä.
+
+- +x on itään (oikealle kartalla), +z etelään (alas kartalla). Alue on yleensä
+  -320…320 m, mutta reunavuoret alkavat noin ±256 m kohdalla, joten pidä pisteet
+  välillä ±240 (isommilla alueilla, kuten FIN3, laajemmin).
+- Pidä tien eri osuudet vähintään ~30 m päässä toisistaan, muuten niiden luiskat
+  sotkeutuvat keskenään.
+- Tiukat mutkat syntyvät, kun kolme peräkkäistä pistettä muodostaa terävän kulman.
+  Liian terävä kulma tekee mutkasta mahdottoman.
+- Paina pelissä **M** nähdäksesi kartan, jossa pisteiden numerot näkyvät.
+- Reitin muuttaminen aloittaa radan ennätykset alusta (ennätys on sidottu reitin muotoon).
+
+### Maasto (korkeuskartta)
+
+Jokaisen radan luonnollinen maasto on korkeuskarttana `tracks/<ID>.height.bin`: korkeus
+jokaiselle maastoruudukon pisteelle (1,6 m välein, sama ruudukko kuin maastomeshissä;
+640 m radalla 401 × 401 pistettä, noin 310 kt). Kartassa on maasto **ilman tietä**: peli
+muotoilee tien siihen latauksessa (leikkaukset, penkereet, pihojen tasanteet), joten reittiä
+voi muuttaa ilman, että vanhat leikkaukset jäävät maastoon. Peli lataa vain valitun radan
+kartan latausruudun aikana (`js/terrainData.js`).
+
+Tiedostomuoto: 16 tavun otsake (`NLRH`, versio, pisteitä sivulla, pisteväli) ja korkeudet
+16-bittisinä kokonaislukuina senttimetreinä.
+
+Korkeuskartta on radan maaston **ainoa lähde**: alueen koko ja kaikki muodot (mäet,
+kanjonit, järvet, saaret) tulevat siitä, ja maastoa muokataan siinä (karttaeditori). Jos
+kartta puuttuu, rata ei lataudu. Kartat luotiin aikanaan kohinasta; generaattori on
+tallessa tiedostossa `tools/terrainGenerator.mjs` (peli ei käytä sitä) tulevaa
+karttaeditorin "Generate random terrain" -toimintoa varten.
+
+Huom. SCO2:n ja USA3:n kanjoni seuraa tien nykyistä reittiä: jos reittiä siirtää,
+kanjoni ei seuraa perässä (sitä muokataan maastona).
+
+### Tallennus kehityspalvelimen kautta
+
+`npm run watch` käynnistää kehityspalvelimen (`tools/devServer.mjs`), joka välittää pelin
+esbuildilta ja tarjoaa lisäksi ratojen tallennuksen (karttaeditoria varten):
+
+```
+GET  /api/tracks         radat: [{ id, name }]
+GET  /api/tracks/FIN1    tracks/FIN1.json
+PUT  /api/tracks/FIN1    tallentaa radan (JSON-runko)
+GET  /api/tracks/FIN1/height   tracks/FIN1.height.bin
+PUT  /api/tracks/FIN1/height   tallentaa korkeuskartan (application/octet-stream)
+```
+
+Tallennus tarkistaa datan (`tools/trackJson.mjs`), muotoilee tiedoston siistiksi (yksi piste
+riviä kohden) ja kirjoittaa vain olemassa olevien ratojen tiedostoihin. Se toimii
+vain tältä koneelta (localhost) ja vain palvelimen omilta sivuilta. Tallennuksen jälkeen
+peli rakentuu uudelleen ja sivu päivittyy itsestään. dist-versiossa tallennusta ei ole.
 
 ## Tiedostot
 
@@ -389,15 +457,21 @@ Paina pelissä **M** nähdäksesi kartan, jossa pisteiden numerot näkyvät.
 - `js/touchControls.js`: kosketusohjaimet (ohjausnapit tai liukuohjaus, polkimet, yläreunan napit)
 - `js/carPreview.js`: renderöi valikon autokuvat pelin omista automalleista etuviistosta
 - `js/tracks.js`, `js/cars.js`: valikon radat ja autot
-- **Ratojen reitit (muokattavat):** `js/roadPath_<ID>.js`, ID = maatunnus + radan numero:
-  - FIN1 Harju, FIN2 Päijälä, FIN3 Ouninpohja (ohjeet reitin muokkaukseen ovat FIN1:ssä)
+- **Ratojen reitit (muokattavat):** `tracks/<ID>.json`, ID = maatunnus + radan numero
+  (katso "Tien reitin muokkaus"):
+  - FIN1 Harju, FIN2 Päijälä, FIN3 Ouninpohja
   - ITA1 Torrevecchia, ITA2 Tricarico, ITA3 Durazzano
   - EGY1 Bawiti, EGY2 Giza, EGY3 Ghamrin
   - USA1 Flagstaff, USA2 Bull Mountain, USA3 Beaver Valley
   - BAH1 Long Cay, BAH2 Bullet Hill, BAH3 Treasure Cay
   - SCO1 Loch Ness, SCO2 Fort William, SCO3 Skelwick
+- `tools/devServer.mjs`: kehityspalvelin (`npm run watch`): peli ja ratojen tallennus
+- `tools/trackJson.mjs`: ratatiedostojen tarkistus ja muotoilu
+- `tools/terrainGenerator.mjs`: kohinamaaston generaattori (ei pelissä; tuleva editorin "Generate random terrain")
+- `js/terrainData.js`: korkeuskarttojen luku, kirjoitus ja interpolointi
+- `tracks/<ID>.height.bin`: ratojen maastot (korkeuskartat)
 - `js/road.js`: tien keskilinja (spline) ja korkeusprofiili
-- `js/heightmap.js`: luonnollinen maasto ja tien muotoilu maastoon, etäisyyskenttä
+- `js/heightmap.js`: tien muotoilu maastoon (korkeuskartan päälle), etäisyyskenttä
 - `js/terrain.js`: maaston grafiikka ja törmäysmuoto
 - `js/roadMesh.js`: soratien pinta
 - `js/themes.js`: ratojen teemat (tunnelma, värit, tienvarsi, maisema)

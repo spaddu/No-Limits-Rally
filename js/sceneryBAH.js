@@ -1,7 +1,7 @@
 // Bahaman trooppinen saaristo: hiekkarannat, turkoosi rantavesi, palmut, viidakko,
 // olkikattoiset majat (Long Cay), kalkkikivimuodostelmat (Bullet Hill) ja
 // bahamalainen kylä pastellinvärisine taloineen (Treasure Cay).
-// Meri on merenpinnan korkeudella 0 (themes.js: sea); maasto tulee terrain.island-asetuksista.
+// Meri on merenpinnan korkeudella 0 (themes.js: sea); maaston saari on radan korkeuskartassa.
 //
 // scenery-asetukset (tracks.js):
 //   palms, jungle (0…1 viidakon tiheys), bushes, rocks: määrät

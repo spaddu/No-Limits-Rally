@@ -3,7 +3,8 @@
 // sessio puretaan (dispose) ja tilalle rakennetaan uusi.
 
 import * as THREE from 'three';
-import { createNaturalHeight, buildHeightfield, makeGrid, resolveTerrain } from './heightmap.js';
+import { buildHeightfield, gridFromHeightmap } from './heightmap.js';
+import { heightmapSampler } from './terrainData.js';
 import { mulberry32 } from './noise.js';
 import { THEMES } from './themes.js';
 import { buildRoad } from './road.js';
@@ -93,11 +94,13 @@ export class RaceSession {
     this.events = new RAPIER.EventQueue(true);
     this.onImpact = null;
 
-    const naturalHeight = createNaturalHeight(resolveTerrain(track));
+    // Luonnollinen maasto: radan korkeuskartta tracks/<id>.height.bin (ladattu main.js:ssä)
+    if (!track.heightmap) throw new Error(`Radan ${track.id} maasto (tracks/${track.id}.height.bin) puuttuu`);
+    const naturalHeight = heightmapSampler(track.heightmap);
     const road = buildRoad(track.road, naturalHeight);   // tien keskilinja ja korkeusprofiili
     const options = track.scenery ?? {};
     const pads = theme.pads?.(road, options, naturalHeight, track) ?? [];   // tasanteet pihoille
-    const grid = makeGrid(track.terrain?.size);
+    const grid = gridFromHeightmap(track.heightmap);   // alueen koko ja pistejako kartasta
     const field = buildHeightfield(road, naturalHeight, pads, grid); // maasto, johon tie on muotoiltu
     this.road = road;
     // Maisemasuunnitelma (pellot, keitaat…) ennen maaston värjäystä

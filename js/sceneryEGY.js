@@ -18,12 +18,12 @@ const hash2 = (i, j) => {
 const DELTA_COLORS = ['#5f9a3a', '#7aad44', '#93b84e', '#c9b65f', '#6e5a40'].map((c) => new THREE.Color(c));
 
 /**
- * Keitaat tulevat radan maastoasetusten painanteista (basins) ja suisto alangosta (lowland).
+ * options.oases = keitaat [[x, z, säde], …], options.delta = suiston pellot [dx, dz, siirtymä, leveys],
  * options.pyramids = [[x, z, kanta, korkeus], …], options.houses = talojen määrä suistossa.
  */
 export function planDesert(terrain, road, options, rand, track) {
-  const oases = (track.terrain.basins ?? []).map(([x, z, r]) => ({ x, z, r }));
-  const low = track.terrain.lowland;
+  const oases = (options.oases ?? []).map(([x, z, r]) => ({ x, z, r }));
+  const low = options.delta;
   /** 0…1: kuinka "suistoa" kohta on (1 = tasainen peltomaa). */
   const deltaAt = low
     ? (x, z) => smoothstep(low[2] - low[3] / 2, low[2] + low[3] / 2, x * low[0] + z * low[1])

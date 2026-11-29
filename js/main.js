@@ -4,6 +4,7 @@ import { Input } from './input.js';
 import { Menu } from './menu.js';
 import { PauseMenu, ResultsMenu } from './pauseMenu.js';
 import { Gauges } from './gauges.js';
+import { loadTrackHeightmap } from './terrainData.js';
 import { TouchControls } from './touchControls.js';
 import { GameAudio } from './audio.js';
 import { RaceSession } from './session.js';
@@ -122,7 +123,7 @@ const menu = new Menu({
       loading = true;   // pelisilmukka ei aja eikä piirrä vanhaa tilannetta latauksen aikana
       audio.setLoading(true);
       showLoader(`Loading ${t.country} · ${t.name}…`, t);
-      await loaderReady();
+      await Promise.all([loaderReady(), loadTrackHeightmap(t)]);
       buildSession(trackIdx, carIdx);
       audio.resetSounds();
       menu.close();
@@ -193,7 +194,7 @@ function closeMenu() {
 // Ensimmäinen näkymä: viimeksi valittu rata ja auto valikon taustalla
 loaderText.textContent = `Loading ${TRACKS[menu.track].country} · ${TRACKS[menu.track].name}…`;
 loaderTip.textContent = TIPS[tipIndex++ % TIPS.length];
-await loaderReady();
+await Promise.all([loaderReady(), loadTrackHeightmap(TRACKS[menu.track])]);
 buildSession(menu.track, menu.car);
 menu.open();
 hideLoader();
