@@ -18,6 +18,8 @@
 //    clouds:   { cover, softness, opacity, scale, lit, shade, wind: [x, z] }
 //              cover 0 = selkeää … 1 = umpipilvistä
 //    fog:      { visibility }   m: tätä kauempana kaikki on utua (FogExp2)
+//              cloudsThrough: true = pilvet ja aurinko kuultavat kaukaisten vuorten läpi
+//              (vanha tyyli), false/puuttuu = pilvet rajautuvat vuoren reunaan
 //    exposure: ACES-sävytyksen valotus
 //    bloom:    { strength, radius, threshold }   vain kirkkaimmat kohdat hehkuvat
 //    vignette: { offset, darkness }
@@ -31,7 +33,7 @@ export const ATMOSPHERES = {
   finnishEvening: {
     sun: { color: '#ffc58e', intensity: 3.0, elevation: 14, azimuth: 205 },
     hemi: { sky: '#c4d2ee', ground: '#5f6640', intensity: 1.15 },
-    sky: { zenith: '#6f9bd3', horizon: '#f0c9b6', gradient: 0.82, glow: '#ffbf7a', glowWide: 0.55, glowTight: 0.9, sunSize: 1.4, sunBright: 9 },
+    sky: { zenith: '#6f9bd3', horizon: '#f0c9b6', gradient: 0.8, glow: '#ffbf7a', glowWide: 0.55, glowTight: 0.9, sunSize: 1.4, sunBright: 9 },
     clouds: { cover: 0.42, softness: 0.28, opacity: 0.85, scale: 1.1, lit: '#fff0e2', shade: '#b79aa6', wind: [0.006, 0.002] },
     fog: { visibility: 430 },
     exposure: 1.05,
@@ -44,7 +46,7 @@ export const ATMOSPHERES = {
   tuscanGoldenHour: {
     sun: { color: '#ffcf8f', intensity: 3.3, elevation: 19, azimuth: 150 },
     hemi: { sky: '#cfdcf0', ground: '#7d7448', intensity: 1.15 },
-    sky: { zenith: '#5590d6', horizon: '#f3dcb8', gradient: 0.82, glow: '#ffb85a', glowWide: 0.24, glowTight: 0.6, sunSize: 1.4, sunBright: 9 },
+    sky: { zenith: '#5590d6', horizon: '#f3dcb8', gradient: 0.8, glow: '#ffb85a', glowWide: 0.24, glowTight: 0.6, sunSize: 1.4, sunBright: 9 },
     clouds: { cover: 0.28, softness: 0.3, opacity: 0.8, scale: 0.9, lit: '#fff4e2', shade: '#c9a98e', wind: [0.005, -0.002] },
     fog: { visibility: 540 },
     exposure: 1.05,
@@ -57,8 +59,8 @@ export const ATMOSPHERES = {
   desertHaze: {
     sun: { color: '#fff0d4', intensity: 3.6, elevation: 48, azimuth: 120 },
     hemi: { sky: '#e6eef6', ground: '#b8925a', intensity: 1.2 },
-    sky: { zenith: '#5a9ddb', horizon: '#ecdcc0', glow: '#fff0d0', glowWide: 0.35, glowTight: 0.6, sunSize: 1.3, sunBright: 10 },
-    clouds: { cover: 0.1, softness: 0.35, opacity: 0.6, scale: 0.7, lit: '#ffffff', shade: '#e2d6c0', wind: [0.008, 0.0] },
+    sky: { zenith: '#5a9ddb', horizon: '#ecdcc0', gradient: 0.8, glow: '#fff0d0', glowWide: 0.35, glowTight: 0.6, sunSize: 1.3, sunBright: 10 },
+    clouds: { cover: 0.00, softness: 0.2, opacity: 0.92, scale: 0.8, lit: '#ffffff', shade: '#a9b4c6', wind: [0.007, 0.003] },
     fog: { visibility: 500 },
     exposure: 1.0,
     bloom: { strength: 0.22, radius: 0.4, threshold: 1.0 },
@@ -70,8 +72,8 @@ export const ATMOSPHERES = {
   arizonaAfternoon: {
     sun: { color: '#ffdcae', intensity: 3.4, elevation: 30, azimuth: 235 },
     hemi: { sky: '#cfe0f4', ground: '#9a5a3a', intensity: 1.15 },
-    sky: { zenith: '#3f84d2', horizon: '#eed6bd', gradient: 0.82, glow: '#ffcf96', glowWide: 0.4, glowTight: 0.7, sunSize: 1.3, sunBright: 9 },
-    clouds: { cover: 0.00, softness: 0.2, opacity: 0.92, scale: 0.8, lit: '#ffffff', shade: '#a9b4c6', wind: [0.007, 0.003] },
+    sky: { zenith: '#3f84d2', horizon: '#eed6bd', gradient: 0.8, glow: '#ffcf96', glowWide: 0.4, glowTight: 0.7, sunSize: 1.3, sunBright: 9 },
+    clouds: { cover: 0.1, softness: 0.35, opacity: 0.6, scale: 0.7, lit: '#ffffff', shade: '#e2d6c0', wind: [0.008, 0.0] },
     fog: { visibility: 500 },
     exposure: 1.0,
     bloom: { strength: 0.24, radius: 0.4, threshold: 1.0 },
@@ -96,9 +98,9 @@ export const ATMOSPHERES = {
   highlandOvercast: {
     sun: { color: '#e9e6de', intensity: 1.5, elevation: 34, azimuth: 200 },
     hemi: { sky: '#dfe4ea', ground: '#5f604a', intensity: 1.75 },
-    sky: { zenith: '#8a96a3', horizon: '#c2c8cc', glow: '#e8e4da', glowWide: 0.18, glowTight: 0.25, sunSize: 1.6, sunBright: 0 },   // aurinko pilvien takana
-    clouds: { cover: 0.88, softness: 0.4, opacity: 0.95, scale: 1.3, lit: '#d9dde0', shade: '#7e8892', wind: [0.012, 0.004] },
-    fog: { visibility: 360 },
+    sky: { zenith: '#8a96a3', horizon: '#c2c8cc', gradient: 0.8, glow: '#e8e4da', glowWide: 0.18, glowTight: 0.25, sunSize: 1.6, sunBright: 0 },   // aurinko pilvien takana
+    clouds: { cover: 0.88, softness: 0.95, opacity: 0.65, scale: 0.5, lit: '#d9dde0', shade: '#7e8892', wind: [0.012, 0.004] },
+    fog: { visibility: 360, cloudsThrough: true },
     exposure: 1.08,
     bloom: { strength: 0.18, radius: 0.4, threshold: 1.1 },
     vignette: { offset: 0.95, darkness: 0.45 },
@@ -171,9 +173,9 @@ function patchFogChunks() {
     '\tfloat fogH = dot( fogDir, fogUpView );\n' +
     '\tvec3 fogTint = mix( fogColor, fogZenith, pow( clamp( fogH, 0.0, 1.0 ), fogGradient ) )\n' +
     '\t\t+ atmoGlow( dot( fogDir, fogSunView ), fogGlowColor, fogGlow ) * ( 1.0 - 0.55 * smoothstep( 0.0, 0.6, fogH ) );\n' +
-    // Taivas-utu (FOG_SKY): utu on täsmälleen sama kuva kuin taivas kohteen takana (pilvet
-    // ja aurinko mukaan lukien), ja se on täysi piirtoetäisyyden reunalla. Näin maasto
-    // häipyy taivaaseen eikä piirron leikkausreunaa näe.
+    // Taivas-utu (FOG_SKY): utu on täsmälleen sama kuva kuin taivas kohteen takana, mutta
+    // ilman pilviä (pilvet eivät kuulsaa vuorten läpi, ne vain rajautuvat vuoren reunaan).
+    // Utu on täysi piirtoetäisyyden reunalla, joten piirron leikkausreunaa ei näe.
     '\t#ifdef FOG_SKY\n' +
     '\tfogTint = texture2D( fogSkyTex, gl_FragCoord.xy / fogScreen ).rgb;\n' +
     '\tfogFactor = max( fogFactor, smoothstep( fogFar * 0.62, fogFar * 0.97, vFogDepth ) );\n' +
@@ -278,6 +280,7 @@ export class Sky {
   constructor(scene, atmo, radius) {
     const S = atmo.sky, Cl = atmo.clouds;
     this.sunDir = sunDirection(atmo.sun);
+    this.fogCloudsThrough = !!atmo.fog.cloudsThrough;
     const col = (c) => new THREE.Color(c);
     this.uniforms = {
       uZenith: { value: col(S.zenith) },
@@ -327,7 +330,16 @@ export class Sky {
     if (!this.rt) {
       this.rt = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, depthBuffer: false });
       this.skyScene = new THREE.Scene();
-      this.skyMesh = new THREE.Mesh(this.mesh.geometry, this.mesh.material);
+      // Sama taivasmateriaali ilman pilviä ja aurinkoa (eivät kuulsaa vuorten läpi); muut uniformit
+      // jaetaan. fog.cloudsThrough: true → utu käyttää taivasta pilvineen.
+      const m = this.mesh.material;
+      this.fogMaterial = new THREE.ShaderMaterial({
+        uniforms: this.fogCloudsThrough ? m.uniforms
+          : { ...m.uniforms, uCloudOpacity: { value: 0 }, uSunBright: { value: 0 } },
+        vertexShader: m.vertexShader, fragmentShader: m.fragmentShader,
+        side: m.side, depthTest: false, depthWrite: false,
+      });
+      this.skyMesh = new THREE.Mesh(this.mesh.geometry, this.fogMaterial);
       this.skyMesh.frustumCulled = false;
       this.skyScene.add(this.skyMesh);
     } else if (this.rt.width !== w || this.rt.height !== h) {
@@ -344,6 +356,7 @@ export class Sky {
 
   dispose() {
     this.rt?.dispose();
+    this.fogMaterial?.dispose();
   }
 
   update(dt, camera) {

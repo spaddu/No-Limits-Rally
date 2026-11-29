@@ -329,7 +329,7 @@ export class RaceSession {
     this.sky.mesh.visible = !map && !this.sky.mesh.userData.forceHidden;   // forceHidden: vain törmäysmuodot -tila
     if (!map) {
       this.sky.update(dt, this.camera);
-      this.sky.renderTexture(postfx.renderer, this.camera);   // utu ottaa värinsä tästä
+      this.sky.renderTexture(postfx.renderer, this.camera);
     }
     postfx.render(this.scene, map ? this.mapView.camera : this.camera, dt);
   }

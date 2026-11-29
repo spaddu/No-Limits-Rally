@@ -286,6 +286,8 @@ näkyvyyttä lennossa; paneeli näyttää, kuinka peittävää utu on piirtoalue
 takareunassa (≥ 98 % piilottaa reunan). Pysyvästi nämä säädetään tunnelma-asetuksista:
 `fog.visibility` atmosphere.js:ssä (piirtoetäisyys on 1,25 × näkyvyys) tai radalle
 `env.fog` / `env.atmosphere` tracks.js:ssä.
+Pilvet eivät oletuksena kuulsaa kaukaisten vuorten läpi, vaan rajautuvat vuoren reunaan.
+Jos haluat ne läpi (vanha tyyli), lisää teeman asetuksiin `fog: { visibility: 430, cloudsThrough: true }`.
 
 Puut (**5**) poistetaan radalta kokonaan: grafiikka (InstanceBatch, jolla on
 `tag: 'tree'`) ja runkojen törmäyssylinterit puiden kohdalta. Takaisin ne tulevat,
