@@ -50,7 +50,7 @@ const SLIDE_DEFAULTS = {
   slipFull: 0.42,       // rad (~24°): tästä eteenpäin pito on slideGrip
   slideGrip: 0.55,      // eturenkaiden sivukitkan jäykkyys täydessä luisussa (1 = normaali)
   slideGripRear: 0.8,   // takarenkaiden sama (suurempi = vakaampi, pienempi = herkemmin sivuttain)
-  yawTolerance: 0.55,   // rad/s: näin paljon ylimääräistä kiertymistä sallitaan (luisutteluvara)
+  yawTolerance: 0.65,   // rad/s: näin paljon ylimääräistä kiertymistä sallitaan (luisutteluvara)
   yawDamping: 8,        // 1/s: kuinka voimakkaasti ylimenevä kiertyminen vaimennetaan
   gripRecovery: 1.0,    // 1/s: kuinka nopeasti pito palautuu luisun jälkeen (pienempi = pehmeämpi)
   slideAlign: 0.4,      // rad/s: kuinka nopeasti nopeusvektori kääntyy kohti keulaa luisussa

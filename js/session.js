@@ -17,6 +17,7 @@ import { Stage } from './stage.js';
 import { resolveAtmosphere, fogDensity, Sky, applyFogGlow } from './atmosphere.js';
 import { buildRoadside } from './roadside.js';
 import { mergeStatic } from './staticBatch.js';
+import { GRAPHICS } from './settings.js';
 
 export const STEP = 1 / 60;
 const DROWN_DEPTH = 0.55;   // m: tätä syvemmässä vedessä auto hyytyy
@@ -56,13 +57,15 @@ export class RaceSession {
     // arvoja (track.env), esim. pyramidit näkyviin kauas.
     const atmo = resolveAtmosphere(theme.atmosphere, track);
     this.atmo = atmo;
-    const visibility = atmo.fog.visibility;
+    // Udun näkyvyys ja piirtoetäisyys: oletukset settings.js:stä, muuten tunnelman omat
+    const visibility = GRAPHICS.fogVisibility ?? atmo.fog.visibility;
+    const drawDistance = GRAPHICS.drawDistance ?? visibility * 1.25;
     const horizon = new THREE.Color(atmo.sky.horizon);
     scene.background = horizon;
     scene.fog = new THREE.FogExp2(horizon, fogDensity(visibility));   // sama väri kuin taivaan horisontti
     scene.add(new THREE.HemisphereLight(atmo.hemi.sky, atmo.hemi.ground, atmo.hemi.intensity));
     const sun = new THREE.DirectionalLight(atmo.sun.color, atmo.sun.intensity);
-    sun.castShadow = true;
+    sun.castShadow = GRAPHICS.shadows;   // settings.js
     sun.shadow.mapSize.set(2048, 2048);
     const sc = sun.shadow.camera;
     sc.left = -45; sc.right = 45; sc.top = 45; sc.bottom = -45;
@@ -73,9 +76,9 @@ export class RaceSession {
     this.scene = scene;
     this.sun = sun;
     // Udun takana ei näy mitään, joten näkymä rajataan sinne (utu ~99 %)
-    this.camera = new THREE.PerspectiveCamera(65, innerWidth / innerHeight, 0.1, visibility * 1.25);
-    this.sky = new Sky(scene, atmo, visibility * 1.15);
-    this.skyRadius = visibility * 1.15;
+    this.camera = new THREE.PerspectiveCamera(65, innerWidth / innerHeight, 0.1, drawDistance);
+    this.skyRadius = drawDistance * 0.92;   // taivaskupu piirtoetäisyyden sisäpuolella
+    this.sky = new Sky(scene, atmo, this.skyRadius);
     this.view = { far: this.camera.far, fog: visibility };   // kehittäjän paneeli voi säätää
     this.sunDir = this.sky.sunDir;
 
@@ -277,7 +280,7 @@ export class RaceSession {
     this.view.far = far;
     this.camera.far = far;
     this.camera.updateProjectionMatrix();
-    this.sky.mesh.scale.setScalar(Math.min(1, (far * 0.92) / this.skyRadius));
+    this.sky.mesh.scale.setScalar((far * 0.92) / this.skyRadius);
   }
 
   /** Udun näkyvyys (m): tätä kauempana kaikki on utua (~96 %). */
@@ -324,7 +327,10 @@ export class RaceSession {
   render(postfx, dt) {
     const map = this.mapView.active;
     this.sky.mesh.visible = !map && !this.sky.mesh.userData.forceHidden;   // forceHidden: vain törmäysmuodot -tila
-    if (!map) this.sky.update(dt, this.camera);
+    if (!map) {
+      this.sky.update(dt, this.camera);
+      this.sky.renderTexture(postfx.renderer, this.camera);   // utu ottaa värinsä tästä
+    }
     postfx.render(this.scene, map ? this.mapView.camera : this.camera, dt);
   }
 
@@ -337,6 +343,7 @@ export class RaceSession {
   /** Vapauttaa näytönohjaimen ja fysiikan resurssit. */
   dispose() {
     this.stage.dispose();
+    this.sky.dispose();
     this.scene.traverse((obj) => {
       obj.geometry?.dispose();
       const mats = Array.isArray(obj.material) ? obj.material : obj.material ? [obj.material] : [];

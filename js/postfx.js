@@ -6,6 +6,7 @@
 // tehdään piirron yhteydessä.
 
 import * as THREE from 'three';
+import { GRAPHICS } from './settings.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
@@ -45,7 +46,8 @@ function createGradeOutputPass() {
 export class PostFX {
   constructor(renderer) {
     this.renderer = renderer;
-    this.enabled = new URLSearchParams(location.search).get('fx') !== '0';
+    const fx = new URLSearchParams(location.search).get('fx');
+    this.enabled = fx === '1' ? true : fx === '0' ? false : GRAPHICS.postFx;   // settings.js
     this.onSceneRendered = null;   // suorituskykymittarit (perfHud.js) lukevat näkymän piirtokutsut tästä
     const mobile = matchMedia('(pointer: coarse)').matches;
     const size = renderer.getDrawingBufferSize(new THREE.Vector2());
@@ -78,7 +80,7 @@ export class PostFX {
     this.bloom.strength = b.strength ?? 0.25;
     this.bloom.radius = b.radius ?? 0.4;
     this.bloom.threshold = b.threshold ?? 1.0;
-    this.bloom.enabled = this.bloom.strength > 0;
+    this.bloom.enabled = GRAPHICS.bloom && this.bloom.strength > 0;
     const v = atmo.vignette ?? {}, g = atmo.grade ?? {}, u = this.output.uniforms;
     u.vignetteOffset.value = v.offset ?? 1;
     u.vignetteDarkness.value = v.darkness ?? 0.4;

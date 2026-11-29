@@ -8,6 +8,7 @@ import { RaceSession } from './session.js';
 import { TRACKS } from './tracks.js';
 import { CARS } from './cars.js';
 import { PostFX } from './postfx.js';
+import { GRAPHICS } from './settings.js';
 import { PerfHud } from './perfHud.js';
 import { SLIDE_ASSIST } from './car.js';
 
@@ -71,7 +72,7 @@ await RAPIER.init();
 
 // --- Renderöinti -------------------------------------------------------------
 const renderer = new THREE.WebGLRenderer({ antialias: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));   // tarkat näytöt: enintään 1,5 × (2 × = 4 × pikseleitä)
+renderer.setPixelRatio(Math.min(devicePixelRatio, GRAPHICS.pixelRatio));   // settings.js
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;

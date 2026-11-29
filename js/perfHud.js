@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { ColliderView } from './colliderView.js';
 import { fogDensity } from './atmosphere.js';
 import { SLIDE_ASSIST } from './car.js';
+import { GRAPHICS } from './settings.js';
 
 // Kehittäjän suorituskykymittarit (E-näppäin tai osoite ?perf). Näyttää oikeassa
 // yläkulmassa ruudunpäivityksen (FPS ja käyrä), aikajaon (fysiikka, päivitys, piirto,
@@ -124,7 +125,7 @@ export class PerfHud {
     this.fogNote = document.createElement('div');
     this.fogNote.className = 'perf-note';
     box.appendChild(this.fogNote);
-    this.shadows = true;
+    this.shadows = GRAPHICS.shadows;
     this.trees = true;
     this.colliderMode = 'off';
     this.colliderView = null;

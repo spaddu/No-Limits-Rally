@@ -5,7 +5,7 @@
 // (cars.js: camera: { distance, height, lookHeight }, oletus 8.5 / 3.2 / 1.0).
 export const CAMERA_FX = {
   follow: 7,           // kuinka nopeasti kamera hakeutuu paikalleen (isompi = jäykempi)
-  speedLag: 0.25,      // 0 = kamera pysyy vauhdissa samalla etäisyydellä, 1 = jää jälkeen
+  speedLag: 0.35,      // 0 = kamera pysyy vauhdissa samalla etäisyydellä, 1 = jää jälkeen
                        //     (vanha käytös: noin nopeus / follow metriä, 30 m/s → +4 m)
   fovBoost: 11,        // astetta lisää huippunopeudessa
   fovFrom: 0.2,        // osuus huippunopeudesta, josta leveneminen alkaa

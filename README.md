@@ -255,6 +255,13 @@ Kaikki on proseduraalista (ei kuvia eikä ladattavia malleja).
   1 = noin nopeus / `follow` metriä), `follow` kameran jäykkyyttä. Etäisyys, korkeus
   ja katsekorkeus ovat autokohtaisia (`camera` cars.js:ssä).
 
+## Grafiikan oletusasetukset
+
+`js/settings.js` (`GRAPHICS`): jälkikäsittely pois, varjot pois, tarkkuus 1×,
+piirtoetäisyys 200 m ja udun näkyvyys 220 m kaikilla radoilla (hyvä suorituskyky).
+Kun `drawDistance` tai `fogVisibility` on `null`, käytetään tunnelman omia arvoja
+(atmosphere.js). Jälkikäsittelyn saa päälle osoitteella `?fx=1`.
+
 ## Suorituskykymittarit (kehitykseen)
 
 **E** avaa ja sulkee mittarit oikeaan yläkulmaan (`js/perfHud.js`). Puhelimella ne saa
@@ -368,6 +375,7 @@ Paina pelissä **M** nähdäksesi kartan, jossa pisteiden numerot näkyvät.
 - `js/themes.js`: ratojen teemat (tunnelma, värit, tienvarsi, maisema)
 - `js/atmosphere.js`: tunnelma-asetukset, taivaskupu ja pilvet, hehkuva utu
 - `js/postfx.js`: jälkikäsittely (bloom, värisävy, vinjetti, ACES)
+- `js/settings.js`: grafiikan oletusasetukset
 - `js/perfHud.js`: suorituskykymittarit (E-näppäin tai `?perf`)
 - `js/colliderView.js`: törmäysmuotojen näyttö kehittäjän paneelista
 - `js/staticBatch.js`: staattisten kappaleiden yhdistäminen (vähemmän piirtokutsuja)
