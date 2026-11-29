@@ -302,7 +302,10 @@ export class Car {
     // --- Kaasu, jarru ja peruutus ----------------------------------------
     let engine = 0;
     let brake = 0;
-    if (input.forward && !input.back) {
+    if (input.brake) {
+      // Pakotettu jarrutus (maaliin tulon jälkeen): täysi jarru, pysähtyneenä pitojarru
+      brake = Math.abs(speed) < (C.holdSpeed ?? 0.6) ? C.holdBrake : C.brake;
+    } else if (input.forward && !input.back) {
       if (speed < -1) brake = C.brake;
       else engine = C.engineForce * (1 - Math.min(Math.max(speed / C.maxSpeed, 0), 1));
     } else if (input.back && !input.forward) {

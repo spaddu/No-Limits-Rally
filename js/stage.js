@@ -8,8 +8,9 @@ import * as THREE from 'three';
 /** Uusintaohje: kosketuslaitteella Retry-nappi, muuten Enter. */
 const retryHint = () => (document.body.classList.contains('touch') ? 'Tap RETRY to try again' : 'Enter = try again');
 
-const NEAR_ROAD = 14;   // m: tätä kauempana tiestä eteneminen ei kasva
+const NEAR_ROAD = 6;   // m: tätä kauempana tiestä eteneminen ei kasva
 const MAX_SKIP = 25;    // m: suurin sallittu hyppäys eteenpäin kerralla
+const MISSED_DELAY = 0.4;   // s: näin kauan reitiltä edellä ennen varoitusta (ei välähdä turhaan)
 
 export function formatTime(t) {
   const m = Math.floor(t / 60);
@@ -71,6 +72,8 @@ export class Stage {
     this.timeEl = document.getElementById('time');
     this.bestEl = document.getElementById('best');
     this.msgEl = document.getElementById('message');
+    this.warnEl = document.getElementById('route-warning');
+    this.warnDistEl = this.warnEl.querySelector('.rw-dist');
 
     this.key = routeKey(road, carId);
     this.best = loadBest(this.key);
@@ -141,8 +144,12 @@ export class Stage {
   reset() {
     this.state = 'ready';
     this.time = 0;
+    this.result = null;
     this.furthest = this.spawnS;
     this.hint = this.spawnS;
+    this.missed = 0;        // m: kuinka paljon auto on hyväksytyn etenemisen edellä (oikaisu)
+    this.missedTime = 0;
+    this.setWarning(false);
     this.timeEl.textContent = formatTime(0);
     this.timeEl.classList.remove('finished');
     this.bestEl.textContent = this.best ? `Best ${formatTime(this.best)}` : `Stage ${Math.round(this.length)} m`;
@@ -182,6 +189,16 @@ export class Stage {
     const [s, d] = this.nearestSample(pos.x, pos.z);
     const maxSkip = Math.round(MAX_SKIP / this.road.spacing);
     if (d < NEAR_ROAD && s > this.furthest && s <= this.furthest + maxSkip) this.furthest = s;
+    // Oikaisu: auto on tiellä (tai sen kohdalla) selvästi hyväksytyn etenemisen edellä.
+    // Varoitus pysyy, kunnes auto palaa kohtaan, josta reitti jäi kesken.
+    const ahead = s - this.furthest;
+    if (this.state === 'running' && ahead > maxSkip) {
+      this.missedTime += dt;
+      this.missed = ahead * this.road.spacing;
+    } else {
+      this.missedTime = 0;
+      this.missed = 0;
+    }
 
     if (this.state === 'ready' && this.furthest >= this.startS) {
       this.state = 'running';
@@ -196,17 +213,15 @@ export class Stage {
 
   finish() {
     this.state = 'finished';
+    this.setWarning(false);
     const t = this.time;
-    let msg = `FINISH! <b>${formatTime(t)}</b>`;
+    // Tulos tulosikkunaa varten (pauseMenu.js: ResultsMenu); prevBest = ennätys ennen tätä ajoa
+    this.result = { time: t, prevBest: this.best };
     if (!this.best || t < this.best) {
-      if (this.best) msg += `<br><span class="record">New record! (−${(this.best - t).toFixed(2)} s)</span>`;
       this.best = t;
       try { localStorage.setItem(this.key, String(t)); } catch { /* ei tallennusta */ }
-    } else {
-      msg += `<br>Best ${formatTime(this.best)} (+${(t - this.best).toFixed(2)} s)`;
     }
-    msg += `<br><small>${retryHint()}</small>`;
-    this.showMessage(msg, 0);
+    this.showMessage(`FINISH! <b>${formatTime(t)}</b>`, 1.3);
     this.timeEl.textContent = formatTime(t);
     this.timeEl.classList.add('finished');
     this.bestEl.textContent = `Best ${formatTime(this.best)}`;
@@ -216,16 +231,32 @@ export class Stage {
   fail(text) {
     if (this.state === 'finished' || this.state === 'failed') return;
     this.state = 'failed';
+    this.setWarning(false);
     this.showMessage(`${text}<br><small>${retryHint()}</small>`, 0);
   }
 
   dispose() {
     clearTimeout(this.msgTimer);
     this.msgEl.classList.remove('show');
+    this.setWarning(false);
+  }
+
+  /** Vilkkuva "Missed the route" -varoitus ruudun yläreunassa (dist = matka takaisin, m). */
+  setWarning(on, dist = 0) {
+    if (on !== this.warnOn) {
+      this.warnOn = on;
+      this.warnEl.classList.toggle('show', on);
+    }
+    const text = on ? `Go back ${Math.max(10, Math.round(dist / 10) * 10)} m` : '';
+    if (text !== this.warnText) {
+      this.warnText = text;
+      this.warnDistEl.textContent = text;
+    }
   }
 
   /** Päivittää ajastimen näytön (kerran ruudunpäivityksessä). */
   updateHud() {
     if (this.state === 'running') this.timeEl.textContent = formatTime(this.time);
+    this.setWarning(this.state === 'running' && this.missedTime >= MISSED_DELAY, this.missed);
   }
 }

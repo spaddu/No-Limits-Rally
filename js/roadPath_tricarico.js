@@ -11,7 +11,7 @@ export const ROAD = {
   startAt: 15,
   finishAt: -45,
 
-  width: 3.6,
+  width: 6.0,
   shoulder: 1.5,
   blend: 7,
   smoothing: 4,

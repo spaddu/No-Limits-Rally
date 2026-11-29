@@ -141,7 +141,7 @@ export class GameAudio {
       return;
     }
     if (ctx.state !== 'running') ctx.resume().catch(() => {});
-    const on = !this.paused && !this.muted;
+    const on = !this.paused && !this.muted && !this.snapNext;
     this.master.gain.setTargetAtTime(on ? MASTER : 0, ctx.currentTime, on ? 0.15 : 0.05);
     // Musiikki jatkuu katkeamatta valikosta ajoon (ajossa hiljempaa, DRIVE_MUSIC)
     if (!this.muted && this.musicEnabled && !this.loading) this.music.start(this.paused ? MENU_VOLUME : DRIVE_MUSIC);
@@ -343,7 +343,21 @@ export class GameAudio {
   }
 
   set(param, value, time = 0.04) {
-    param.setTargetAtTime(value, this.ctx.currentTime, time);
+    param.setTargetAtTime(value, this.ctx.currentTime, this.snapping ? 0.002 : time);
+  }
+
+  /**
+   * Uusi ajo (uusi rata, auto tai alusta aloitus): edellisen ajon äänet eivät saa kuulua.
+   * Äänet pysyvät hiljaa, kunnes ensimmäinen päivitys on asettanut uuden tilanteen arvot
+   * suoraan (ilman liukumaa vanhoista arvoista).
+   */
+  resetSounds() {
+    this.snapNext = true;
+    this.airTime = 0;
+    this.fallSpeed = 0;
+    this.prevLoad = 0;
+    this.jakeAmt = 0;
+    this.applyRunning();
   }
 
   // ------------------------------------------------------------- Ajon aikana
@@ -353,7 +367,8 @@ export class GameAudio {
    * state = ohjaustila (Input.state), drowned = auto hyytynyt veteen.
    */
   update(dt, car, state, drowned) {
-    if (!this.ctx || this.paused) return;
+    // Kierrosluku lasketaan aina (myös ilman ääntä), koska kierroslukumittari käyttää sitä
+    if (this.paused) return;
     const P = this.profile;
     const C = car.config;
     const speed = car.speed;
@@ -397,10 +412,12 @@ export class GameAudio {
     const free = contact === 0 || (spd < 4 && this.load > 0.3) || (car.handbraking && this.load > 0.3);
     if (free) target = Math.max(target, P.idle + this.load * (P.redline - P.idle) * 0.92);
     // Rajoitin
-    if (target >= P.redline * 0.995) target = P.redline * (0.965 + 0.035 * Math.sin(this.ctx.currentTime * 55));
+    if (target >= P.redline * 0.995) target = P.redline * (0.965 + 0.035 * Math.sin(performance.now() * 0.055));
     if (drowned) target = 0;
     const k = (drowned ? 1.5 : target > this.rpm ? (free ? 5 : 9) : loadTarget === 0 ? 3.5 : 6) * P.inertia;
     this.rpm += (target - this.rpm) * Math.min(1, dt * k);
+    if (!this.ctx) { this.prevLoad = loadTarget; this.snapNext = false; return; }   // ääntä ei ole vielä käynnistetty
+    this.snapping = this.snapNext;   // uuden ajon ensimmäinen päivitys: arvot suoraan paikalleen
 
     const rpmN = clamp01((this.rpm - P.idle) / (P.redline - P.idle));
     const base = this.rpm / 120;   // puolet kampiakselin kierrostaajuudesta (Hz)
@@ -497,6 +514,11 @@ export class GameAudio {
       if (this.airTime > 0.2 && this.fallSpeed > 2.5 && spd > 2) this.landing(clamp01((this.fallSpeed - 2) / 10));
       this.airTime = 0;
       this.fallSpeed = 0;
+    }
+    if (this.snapping) {
+      // Uuden ajon arvot ovat paikallaan: äänet päälle
+      this.snapping = this.snapNext = false;
+      this.applyRunning();
     }
   }
 

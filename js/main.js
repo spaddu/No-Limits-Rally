@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { Input } from './input.js';
 import { Menu } from './menu.js';
-import { PauseMenu } from './pauseMenu.js';
+import { PauseMenu, ResultsMenu } from './pauseMenu.js';
+import { Gauges } from './gauges.js';
 import { TouchControls } from './touchControls.js';
 import { GameAudio } from './audio.js';
 import { RaceSession } from './session.js';
@@ -13,7 +14,7 @@ import { GRAPHICS } from './settings.js';
 import { PerfHud } from './perfHud.js';
 import { SLIDE_ASSIST } from './car.js';
 
-const speedEl = document.getElementById('speed-value');
+const gauges = new Gauges();   // nopeus- ja kierroslukumittari (gauges.js)
 
 const nextFrame = () => new Promise((r) => requestAnimationFrame(() => r()));
 
@@ -86,6 +87,18 @@ const input = new Input();
 const touch = new TouchControls(input);   // kosketusohjaimet puhelimille (näkyvät vain kosketuslaitteilla)
 const audio = new GameAudio();            // syntetisoidut äänet (käynnistyvät ensimmäisestä painalluksesta)
 let session = null;
+let loading = false;   // radan lataus käynnissä (onStart): pelisilmukka seisoo
+let menuBlank = false; // ajosta päävalikkoon palattu: canvas tyhjä, edellistä ajoa ei piirretä
+
+/** Tyhjentää canvasin mustaksi (ei jätä edellistä peliruutua näkyviin). */
+function clearCanvas() {
+  const prev = renderer.getClearColor(new THREE.Color());
+  const prevAlpha = renderer.getClearAlpha();
+  renderer.setRenderTarget(null);
+  renderer.setClearColor(0x000000, 1);
+  renderer.clear(true, true, true);
+  renderer.setClearColor(prev, prevAlpha);
+}
 
 /** Purkaa vanhan session ja rakentaa uuden (rata + auto). */
 function buildSession(trackIdx, carIdx) {
@@ -95,6 +108,7 @@ function buildSession(trackIdx, carIdx) {
   session.choice = { track: trackIdx, car: carIdx };
   session.onImpact = (strength, material) => audio.impact(strength, material);
   audio.setCar(CARS[carIdx], TRACKS[trackIdx].theme);
+  gauges.setCar(CARS[carIdx], audio.profile.redline);
   postfx.configure(session.atmo);
 }
 
@@ -105,13 +119,24 @@ const menu = new Menu({
     if (!c || c.track !== trackIdx || c.car !== carIdx || perf.needsRebuild(session)) {
       // Näytetään latausruutu ennen raskasta rakennusta
       const t = TRACKS[trackIdx];
+      loading = true;   // pelisilmukka ei aja eikä piirrä vanhaa tilannetta latauksen aikana
       audio.setLoading(true);
       showLoader(`Loading ${t.country} · ${t.name}…`, t);
       await loaderReady();
       buildSession(trackIdx, carIdx);
+      audio.resetSounds();
+      menu.close();
+      // Uusi näkymä piirretään (ja shaderit käännetään) vielä latausruudun alla, jotta ruutu ei
+      // häivy edelliseen kuvaan, joka canvasissa vielä on
+      for (let i = 0; i < 3; i++) {
+        session.render(postfx, 1 / 60);
+        await nextFrame();
+      }
+      loading = false;
       hideLoader();
     } else {
       session.restart();
+      audio.resetSounds();
     }
     closeMenu();
   },
@@ -120,8 +145,16 @@ const menu = new Menu({
 // Taukovalikko (Esc ajon aikana): jatka, aloita alusta tai päävalikkoon
 const pause = new PauseMenu({
   resume() { closePause(); },
-  restart() { session.restart(); closePause(); },
+  restart() { session.restart(); audio.resetSounds(); closePause(); },
   menu() { pause.close(); openMenu(); },
+});
+
+// Tulosikkuna maaliin tulon jälkeen (näytetään pienen viiveen jälkeen, kun auto jarruttaa)
+const RESULTS_DELAY = 1.3;   // s
+let resultsWait = 0;
+const results = new ResultsMenu({
+  retry() { results.close(); session.restart(); audio.resetSounds(); input.clearEvents(); },
+  menu() { results.close(); openMenu(); },
 });
 
 function openPause() {
@@ -144,10 +177,13 @@ function openMenu() {
   if (session.mapView.active) session.mapView.toggle();
   touch.releaseAll();
   audio.setPaused(true);
+  menuBlank = true;
+  clearCanvas();
   menu.open({ current: session.choice, step: 'stage' });
 }
 
 function closeMenu() {
+  menuBlank = false;
   menu.close();
   audio.setPaused(false);
   input.clearEvents();
@@ -185,7 +221,7 @@ let last = performance.now();
 renderer.setAnimationLoop((now) => {
   const dt = Math.min((now - last) / 1000, 0.1);
   last = now;
-  if (!session) return;
+  if (!session || loading) return;
   perf.begin();
   if (input.consumeSound()) updateSoundButton(audio.toggleMuted());
 
@@ -194,21 +230,33 @@ renderer.setAnimationLoop((now) => {
   session.perf.steps = 0;
   if (menu.isOpen) {
     input.clearEvents();
-    session.idle(dt);
+    if (!menuBlank) session.idle(dt);
   } else if (pause.isOpen) {
     input.clearEvents();          // peli seisoo: vain kuva piirretään
   } else {
+    if (results.isOpen) input.clearEvents();   // auto jarruttaa pysähdyksiin tulosikkunan takana
     if (input.consumeMenu()) openPause();
     else {
       session.drive(dt, input);
-      audio.update(dt, session.car, input.state, session.drowned);
+      audio.update(dt, session.car, session.controls(input), session.drowned);
+      // Maaliin tultua tulosikkuna aukeaa hetken päästä
+      const stage = session.stage;
+      if (stage.state === 'finished' && stage.result && !results.isOpen) {
+        resultsWait += dt;
+        if (resultsWait >= RESULTS_DELAY) {
+          const c = session.choice;
+          results.show(stage.result, TRACKS[c.track], CARS[c.car]);
+          stage.result = null;   // näytetään kerran
+          touch.releaseAll();
+        }
+      } else resultsWait = 0;
     }
   }
 
-  speedEl.textContent = Math.round(Math.abs(session.car.speed) * 3.6);
+  if (!menu.isOpen) gauges.update(session.car, audio);
   perf.beforeRender(session);   // törmäysmuotojen viivat (jos näkyvissä)
   const renderStart = performance.now();
-  session.render(postfx, dt);
+  if (!(menu.isOpen && menuBlank)) session.render(postfx, dt);   // tyhjä canvas pysyy tyhjänä
   const renderEnd = performance.now();
   perf.end(session, {
     update: renderStart - updateStart - session.perf.physics,
@@ -226,7 +274,7 @@ addEventListener('resize', () => {
 
 // Kehitystä ja testausta varten selaimen konsolista: window.game
 window.game = {
-  THREE, RAPIER, renderer, postfx, perf, slideAssist: SLIDE_ASSIST, input, menu, pause, touch, audio,
+  THREE, RAPIER, renderer, postfx, perf, slideAssist: SLIDE_ASSIST, input, menu, pause, results, touch, audio,
   get session() { return session; },
   get car() { return session.car; },
   get road() { return session.road; },

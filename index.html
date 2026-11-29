@@ -16,7 +16,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,500;0,600;0,700;1,600;1,800;1,900&display=swap">
-  <link rel="stylesheet" href="style.css?v=17">
+  <link rel="stylesheet" href="style.css?v=20">
   <script type="importmap">
   {
     "imports": {
@@ -48,14 +48,21 @@
     </div>
   </div>
 
+  <!-- Mittaristo: nopeus ja kierrosluku (gauges.js) -->
   <div id="hud">
-    <div id="speed"><span id="speed-value">0</span> <small>km/h</small></div>
+    <div id="gauges">
+      <div class="gauge gauge-speed"><svg viewBox="-100 -100 200 200" aria-hidden="true"></svg><span class="g-value">0</span></div>
+      <div class="gauge gauge-rpm"><svg viewBox="-100 -100 200 200" aria-hidden="true"></svg><span class="g-value">1</span><span class="g-unit">gear</span></div>
+    </div>
   </div>
 
   <div id="timer">
     <div id="time">0:00.00</div>
     <div id="best"></div>
   </div>
+
+  <!-- Oikaisuvaroitus (stage.js): vilkkuu, kunnes auto palaa reitille -->
+  <div id="route-warning"><b>Missed the route!</b><span class="rw-dist"></span></div>
 
   <div id="message"></div>
 
@@ -65,6 +72,18 @@
       <div class="pause-title">Paused</div>
       <div class="pause-items"></div>
       <div class="pause-keys"><b>&uarr;</b><b>&darr;</b> select · <b>Enter</b> confirm · <b>Esc</b> resume</div>
+    </div>
+  </div>
+
+  <!-- Tulosikkuna maaliin tulon jälkeen (pauseMenu.js: ResultsMenu) -->
+  <div id="results" hidden>
+    <div class="pause-panel results-panel">
+      <div class="pause-title">Finish</div>
+      <div class="res-info"><span class="res-stage"></span><span class="res-car"></span></div>
+      <div class="res-time">0:00.00</div>
+      <div class="res-best"></div>
+      <div class="pause-items"></div>
+      <div class="pause-keys"><b>&uarr;</b><b>&darr;</b> select · <b>Enter</b> confirm · <b>Esc</b> main menu</div>
     </div>
   </div>
 

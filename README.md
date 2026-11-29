@@ -118,13 +118,25 @@ Valikko on kaksiosainen: ensin valitaan auto (←/→) ja sitten etappi. Etappiv
 valitaan välilehdeltä (Q/E, Tab tai ↑/↓), ja sen alla ovat maan etapit (←/→). Enter siirtyy
 seuraavaan vaiheeseen ja etappivaiheessa käynnistää ajon. Esc palaa etappivalinnasta
 autovalintaan. Pelin alussa valikko aukeaa autovalintaan, ajosta palattaessa suoraan
-etappivalintaan (auto pysyy valittuna).
-
-Ajon aikana Esc avaa taukovalikon (`js/pauseMenu.js`): Resume, Restart ja Main Menu.
-↑/↓ valitsee, Enter vahvistaa ja Esc jatkaa ajoa. Tauon aikana fysiikka ja ajanotto seisovat. Autokortissa näkyy ominaisuuspalkit ja
+etappivalintaan (auto pysyy valittuna). Autokortissa näkyy ominaisuuspalkit ja
 monellako etapilla autolla on aika; etappivaiheessa yläreunassa valittu auto, välilehdellä
 monellako maan etapilla valitulla autolla on aika ja etappikortissa reittikartta, pituus,
 alusta ja paras aika valitulla autolla.
+
+Ajon aikana Esc avaa taukovalikon (`js/pauseMenu.js`): Resume, Restart ja Main Menu.
+↑/↓ valitsee, Enter vahvistaa ja Esc jatkaa ajoa. Tauon aikana fysiikka ja ajanotto seisovat.
+
+Maaliin tulon jälkeen ohjaimet poistuvat käytöstä ja auto jarruttaa pysähdyksiin
+(`FINISHED` session.js:ssä). Hetken päästä (`RESULTS_DELAY` main.js:ssä) aukeaa
+tulosikkuna: etappi, auto, aika ja ennätys (uusi ennätys tai ero parhaaseen) sekä
+valinnat Retry ja Main Menu (Esc = Main Menu).
+
+Mittaristo (`js/gauges.js`) on ajon aikana vasemmassa alakulmassa (kosketuslaitteilla
+pienempänä vasemmassa yläkulmassa): nopeusmittari ja kierroslukumittari. Nopeusmittarin
+asteikko mitoitetaan auton huippunopeudesta (`SPEED_HEADROOM`), kierroslukumittarin
+punainen alue alkaa auton ääniprofiilin `redline`-kierroksista. Kierrosluku ja vaihde
+tulevat moottoriäänen näennäisestä vaihteistosta (audio.js), joten mittari ja ääni
+kulkevat samassa tahdissa (kierrosluku lasketaan myös äänet mykistettynä).
 
 Latausruutuna on `images/loading-screen.webp`, ja Italian etapeilla
 `loading-screen2.webp` (muilla mailla kuvat vuorottelevat). Latausruudun vinkit
@@ -340,7 +352,10 @@ kerran, auton muodot (oranssi) ja renkaiden säteet (punainen) joka ruudussa.
 Ajanotto käynnistyy, kun auto ylittää lähtöviivan, ja pysähtyy maaliviivalla.
 Paras aika tallentuu selaimeen rata- ja autokohtaisesti: jos reittiä
 muutetaan, ennätys alkaa alusta. Mutkia ei voi oikaista maaston kautta, sillä eteneminen
-lasketaan vain, kun auto pysyy tien lähellä.
+lasketaan vain, kun auto pysyy tien lähellä (`NEAR_ROAD` 6 m) eikä hyppää kerralla
+yli `MAX_SKIP` (25 m) eteenpäin (`js/stage.js`). Jos auto oikaisee, ruudun yläreunassa
+vilkkuu "Missed the route!" ja matka takaisin, kunnes auto palaa kohtaan, josta reitti
+jäi kesken (`MISSED_DELAY` = viive ennen varoitusta).
 
 ## Tien reitin muokkaus
 
@@ -361,7 +376,8 @@ Paina pelissä **M** nähdäksesi kartan, jossa pisteiden numerot näkyvät.
 - `js/main.js`: käynnistys, pelisilmukka, valikon ja ajon vaihto
 - `js/session.js`: yksi ajokerta (näkymä, fysiikka, rata, auto), rakennus ja purku
 - `js/menu.js`: kaksiosainen päävalikko (auto, sitten maavälilehdet ja etappi)
-- `js/pauseMenu.js`: taukovalikko ajon aikana (Resume, Restart, Main Menu)
+- `js/pauseMenu.js`: taukovalikko (Resume, Restart, Main Menu) ja tulosikkuna maalissa (Retry, Main Menu)
+- `js/gauges.js`: nopeus- ja kierroslukumittari (SVG-viisarimittarit)
 - `js/modelHatch.js`: FWD Hatchbackin 3D-malli (kolmiovinen hot hatch, vain ulkonäkö)
 - `js/modelRetro.js`: Retro RWD:n 3D-malli (70-luvun kaksiovinen ralli-sedan teippauksineen)
 - `js/modelWrc.js`: WRC AWD:n 3D-malli (Rally1-tyylinen kilpa-auto isolla siivellä)

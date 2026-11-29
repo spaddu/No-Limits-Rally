@@ -22,6 +22,8 @@ import { GRAPHICS } from './settings.js';
 export const STEP = 1 / 60;
 const DROWN_DEPTH = 0.55;   // m: tätä syvemmässä vedessä auto hyytyy
 const STALLED = { forward: false, back: false, left: false, right: false, handbrake: true };
+// Maaliin tulon jälkeen: ohjaimet pois käytöstä ja jarru päällä
+const FINISHED = { forward: false, back: false, left: false, right: false, handbrake: false, brake: true, steer: null };
 const SPLASH = new THREE.Color('#e9f7f8');
 
 /** Meri: läpikuultava vesitaso ja sen alle tumma syvyys (teema: sea = { level, color, deep, opacity }). */
@@ -237,11 +239,17 @@ export class RaceSession {
   }
 
   /** Ajotila: fysiikka, efektit ja perässä seuraava kamera. */
+  /** Ohjainten tila: maaliin tulon jälkeen ohjaimet ovat pois käytöstä ja jarru päällä. */
+  controls(input) {
+    return this.stage.state === 'finished' ? FINISHED : input.state;
+  }
+
   drive(dt, input) {
     this.driven = true;
+    const finished = this.stage.state === 'finished';
     // Vedessä hyytynyttä autoa ei voi nostaa tai siirtää tielle: vain Enter (uusi yritys)
-    if (input.consumeReset() && !this.drowned) this.car.reset(this.terrain);
-    if (input.consumeRoad() && !this.drowned) this.returnToRoad();
+    if (input.consumeReset() && !this.drowned && !finished) this.car.reset(this.terrain);
+    if (input.consumeRoad() && !this.drowned && !finished) this.returnToRoad();
     if (input.consumeMap()) this.mapView.toggle();
     if (input.consumeRestart()) this.restart();
 
@@ -249,7 +257,7 @@ export class RaceSession {
     const physicsStart = performance.now();
     let steps = 0;
     while (this.accumulator >= STEP) {
-      this.stepPhysics(input.state);
+      this.stepPhysics(this.controls(input));
       this.accumulator -= STEP;
       steps++;
     }
