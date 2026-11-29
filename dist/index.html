@@ -16,7 +16,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,500;0,600;0,700;1,600;1,800;1,900&display=swap">
-  <link rel="stylesheet" href="style.css?v=16">
+  <link rel="stylesheet" href="style.css?v=17">
   <script defer src="https://api.pirsch.io/pa.js" id="pianjs" data-code="a5tvSYWsEBT5IuAxldnS6bkvKj5vmB0V"></script>
 </head>
 <body>
@@ -50,6 +50,15 @@
 
   <div id="message"></div>
 
+  <!-- Taukovalikko ajon aikana (pauseMenu.js) -->
+  <div id="pause" hidden>
+    <div class="pause-panel">
+      <div class="pause-title">Paused</div>
+      <div class="pause-items"></div>
+      <div class="pause-keys"><b>&uarr;</b><b>&darr;</b> select · <b>Enter</b> confirm · <b>Esc</b> resume</div>
+    </div>
+  </div>
+
   <div id="menu" hidden>
     <div class="menu-shell">
       <header class="menu-top">
@@ -81,7 +90,6 @@
       <footer class="menu-actions">
         <span class="menu-keys" id="menu-keys"></span>
         <button type="button" id="menu-back" class="btn" hidden>Select car</button>
-        <button type="button" id="menu-resume" class="btn" hidden>Resume</button>
         <button type="button" id="menu-next" class="btn primary">Select stage</button>
       </footer>
       <div class="menu-controls menu-controls-touch">
@@ -100,7 +108,7 @@
         <span><b>T</b> back to road</span>
         <span><b>M</b> map</span>
         <span><b>Enter</b> restart</span>
-        <span><b>Esc</b> menu</span>
+        <span><b>Esc</b> pause</span>
         <span><b>V</b> sound</span>
       </div>
     </div>

@@ -60,7 +60,7 @@ Pelin tekstit ovat englanniksi. Ohjeet näkyvät myös päävalikon alareunassa.
 | T | Takaisin tielle (lähimpään kohtaan) |
 | M | Kartta (näyttää reitin ja reittipisteiden numerot) |
 | Enter | Uusi yritys (auto lähtöviivalle, ajanotto nollaan) |
-| Esc | Valikko (ajo pysähtyy, Esc uudelleen jatkaa) |
+| Esc | Taukovalikko (ajo pysähtyy, Esc uudelleen jatkaa) |
 | V | Äänet päälle/pois (myös valikon Sound-napista; valinta muistetaan) |
 
 ### Äänet
@@ -80,7 +80,8 @@ on hiljaista.
 - **Valikkomusiikki** (`js/music.js`): oma retrokappale (chiptune/synthwave, a-molli,
   150 BPM, 32 tahtia): intro, melodiaosa, nouseva väliosa ja melodia uudelleen. Soittimina
   pumppaava oktaavibasso, pulssiaaltoarpeggio, sahalaitamatto, kaikuva melodia ja rummut.
-  Soi valikossa, hiljenee radan latauksen ja ajon ajaksi. Valikon Music-nappi sammuttaa
+  Soi valikossa ja ajon aikana (voimakkuus valikossa `MENU_VOLUME` ja ajossa `DRIVE_MUSIC` audio.js:ssä), hiljenee
+  radan latauksen ajaksi. Valikon Music-nappi sammuttaa
   pelkän musiikin, Sound-nappi (V) kaikki äänet. Melodiat ja soinnut ovat tiedoston alussa
   (`SONG`, `MELODY_B`, `MELODY_C`), tempo `BPM` ja voimakkuus `VOLUME`.
 - **Törmäykset:** Rapier ilmoittaa auton iskuista (kynnys `IMPACT_THRESHOLD` tiedostossa
@@ -99,7 +100,7 @@ pelkillä kosketuslaitteilla heti. Ne kirjoittavat samaan ohjaustilaan kuin näp
   kosketuskohdasta on analoginen ohjauskulma (säädöt `DEAD_ZONE`, `FULL_LOCK`, `STEER_CURVE`).
 - **Oikea alakulma:** kaasu, jarru/peruutus ja käsijarru. Sormen voi liu'uttaa polkimelta
   toiselle, ja käsijarrua voi painaa toisella sormella samaan aikaan.
-- **Yläreuna:** Reset (R), Road (T), Map (M), Retry (Enter) ja Menu (Esc).
+- **Yläreuna:** Reset (R), Road (T), Map (M), Retry (Enter) ja Menu (taukovalikko).
 - **Valikko:** napauta etappia tai autoa, ja napauta valittua uudelleen jatkaaksesi.
   Matalalla näytöllä valikko tiivistyy.
 - Pystyasennossa puhelin pyytää kääntämään laitteen vaakatasoon.
@@ -116,7 +117,11 @@ Windowsin palomuuri voi kysyä lupaa Node.js:lle ensimmäisellä kerralla.
 Valikko on kaksiosainen: ensin valitaan auto (←/→) ja sitten etappi. Etappivaiheessa maa
 valitaan välilehdeltä (Q/E, Tab tai ↑/↓), ja sen alla ovat maan etapit (←/→). Enter siirtyy
 seuraavaan vaiheeseen ja etappivaiheessa käynnistää ajon. Esc palaa etappivalinnasta
-autovalintaan ja autovalinnasta takaisin ajoon. Autokortissa näkyy ominaisuuspalkit ja
+autovalintaan. Pelin alussa valikko aukeaa autovalintaan, ajosta palattaessa suoraan
+etappivalintaan (auto pysyy valittuna).
+
+Ajon aikana Esc avaa taukovalikon (`js/pauseMenu.js`): Resume, Restart ja Main Menu.
+↑/↓ valitsee, Enter vahvistaa ja Esc jatkaa ajoa. Tauon aikana fysiikka ja ajanotto seisovat. Autokortissa näkyy ominaisuuspalkit ja
 monellako etapilla autolla on aika; etappivaiheessa yläreunassa valittu auto, välilehdellä
 monellako maan etapilla valitulla autolla on aika ja etappikortissa reittikartta, pituus,
 alusta ja paras aika valitulla autolla.
@@ -356,6 +361,7 @@ Paina pelissä **M** nähdäksesi kartan, jossa pisteiden numerot näkyvät.
 - `js/main.js`: käynnistys, pelisilmukka, valikon ja ajon vaihto
 - `js/session.js`: yksi ajokerta (näkymä, fysiikka, rata, auto), rakennus ja purku
 - `js/menu.js`: kaksiosainen päävalikko (auto, sitten maavälilehdet ja etappi)
+- `js/pauseMenu.js`: taukovalikko ajon aikana (Resume, Restart, Main Menu)
 - `js/modelHatch.js`: FWD Hatchbackin 3D-malli (kolmiovinen hot hatch, vain ulkonäkö)
 - `js/modelRetro.js`: Retro RWD:n 3D-malli (70-luvun kaksiovinen ralli-sedan teippauksineen)
 - `js/modelWrc.js`: WRC AWD:n 3D-malli (Rally1-tyylinen kilpa-auto isolla siivellä)

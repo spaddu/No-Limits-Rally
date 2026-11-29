@@ -15,7 +15,13 @@ import { MenuMusic } from './music.js';
 
 const SAVE_KEY = 'autopeli-aani';
 const MUSIC_KEY = 'autopeli-musiikki';
-const MASTER = 0.8;
+// Voimakkuudet
+const MASTER = 0.4;          // kaikki pelin äänet (ei vaikuta musiikkiin)
+const DRIVE_MOTOR = 0.4;     // moottori
+const DRIVE_SURFACE = 0.5;   // soran rapina, sivuluisu, hiekka ja tuuli
+// Musiikki: kertoimia music.js:n VOLUME-arvolle (1 = sellaisenaan)
+const DRIVE_MUSIC = 0.8;     // ajon aikana
+const MENU_VOLUME = 0.6;       // valikossa ja tauolla
 // Kaasu ylhäällä: true = kierrokset laskevat tyhjäkäynnille (kuin kytkin painettuna),
 // false = kierrokset seuraavat vauhtia vaihteen mukaan (moottorijarrutus)
 const COAST_TO_IDLE = false;
@@ -96,7 +102,7 @@ export class GameAudio {
     this.applyRunning();
   }
 
-  /** Valikko auki = pelin äänet hiljaa ja valikkomusiikki soi. */
+  /** Valikko auki = pelin äänet hiljaa; musiikki soi sekä valikossa että ajossa. */
   setPaused(paused) {
     this.paused = paused;
     if (!paused) this.loading = false;
@@ -137,7 +143,8 @@ export class GameAudio {
     if (ctx.state !== 'running') ctx.resume().catch(() => {});
     const on = !this.paused && !this.muted;
     this.master.gain.setTargetAtTime(on ? MASTER : 0, ctx.currentTime, on ? 0.15 : 0.05);
-    if (this.paused && !this.muted && this.musicEnabled && !this.loading) this.music.start();
+    // Musiikki jatkuu katkeamatta valikosta ajoon (ajossa hiljempaa, DRIVE_MUSIC)
+    if (!this.muted && this.musicEnabled && !this.loading) this.music.start(this.paused ? MENU_VOLUME : DRIVE_MUSIC);
     else this.music.stop();
   }
 
@@ -180,8 +187,8 @@ export class GameAudio {
     comp.connect(ctx.destination);
     this.master = gain(0, comp);
     this.music = new MenuMusic(ctx, comp);   // valikkomusiikki ohittaa pelin äänien kanavan
-    this.engineBus = gain(0.7, this.master);
-    this.surfaceBus = gain(0.5, this.master);
+    this.engineBus = gain(DRIVE_MOTOR, this.master);
+    this.surfaceBus = gain(DRIVE_SURFACE, this.master);
     this.fxBus = gain(1, this.master);
 
     this.noiseBuf = this.makeNoise(2);

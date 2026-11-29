@@ -99,14 +99,20 @@ export class MenuMusic {
     this.pulse = ctx.createPeriodicWave(real, imag);
   }
 
-  start() {
-    if (this.playing) return;
-    this.playing = true;
+  /** Aloittaa soiton alusta. level = voimakkuuskerroin (1 = VOLUME); soidessa vain säätää sitä. */
+  start(level = 1) {
+    this.level = level;
     const t = this.ctx.currentTime;
+    if (this.playing) {
+      this.out.gain.cancelScheduledValues(t);
+      this.out.gain.setTargetAtTime(VOLUME * level, t, 0.4);
+      return;
+    }
+    this.playing = true;
     this.step = 0;
     this.nextTime = t + 0.08;
     this.out.gain.cancelScheduledValues(t);
-    this.out.gain.setTargetAtTime(VOLUME, t, 0.25);
+    this.out.gain.setTargetAtTime(VOLUME * level, t, 0.25);
     clearInterval(this.timer);
     this.timer = setInterval(() => this.schedule(), 25);
     this.schedule();

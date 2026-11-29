@@ -205,7 +205,8 @@ canvas {
 
 body.menu-open #hud,
 body.menu-open #timer,
-body.menu-open #message {
+body.menu-open #message,
+body.paused #message {
   display: none;
 }
 
@@ -917,6 +918,7 @@ body.menu-open #message {
 }
 
 .menu-keys b,
+.pause-keys b,
 .menu-controls b {
   display: inline-block;
   min-width: 1em;
@@ -1086,7 +1088,7 @@ html, body {
   font-family: var(--cond);
 }
 
-body.touch:not(.menu-open) #touch {
+body.touch:not(.menu-open):not(.paused) #touch {
   display: block;
 }
 
@@ -1631,4 +1633,83 @@ body.touch .menu-controls-touch {
   grid-column: 1 / -1;
   color: #aab3ba;
   font-size: 11px;
+}
+
+/* ----------------------------------------------------------- Taukovalikko */
+
+#pause {
+  position: fixed;
+  inset: 0;
+  z-index: 6;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  font-family: var(--cond);
+  background:
+    var(--grain),
+    radial-gradient(ellipse at center, rgba(6, 7, 9, 0.55) 0%, rgba(6, 7, 9, 0.82) 100%);
+  background-size: 160px 160px, 100% 100%;
+  background-blend-mode: overlay, normal;
+}
+
+#pause[hidden] {
+  display: none;
+}
+
+.pause-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+  min-width: min(320px, 100%);
+  padding: 22px 30px 18px;
+  background: var(--grain), var(--panel);
+  background-size: 160px 160px, auto;
+  background-blend-mode: soft-light, normal;
+  border-left: 6px solid var(--rally);
+  box-shadow: 8px 8px 0 rgba(0, 0, 0, 0.35);
+}
+
+.pause-title {
+  margin-bottom: 4px;
+  color: var(--rally);
+  font-size: 40px;
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+
+.pause-items {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pause-btn {
+  text-align: left;
+}
+
+.pause-btn.selected {
+  background: var(--rally);
+  color: var(--ink);
+  font-weight: 900;
+  box-shadow: 5px 5px 0 rgba(0, 0, 0, 0.45);
+}
+
+.pause-keys {
+  margin-top: 6px;
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 15px;
+}
+
+body.touch .pause-keys {
+  display: none;
+}
+
+@media (max-height: 420px) {
+  .pause-panel { gap: 8px; padding: 14px 22px 12px; }
+  .pause-title { font-size: 30px; }
+  .pause-items { gap: 7px; }
+  .pause-btn { padding-top: 7px; padding-bottom: 7px; }
 }

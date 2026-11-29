@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { Input } from './input.js';
 import { Menu } from './menu.js';
+import { PauseMenu } from './pauseMenu.js';
 import { TouchControls } from './touchControls.js';
 import { GameAudio } from './audio.js';
 import { RaceSession } from './session.js';
@@ -114,16 +115,36 @@ const menu = new Menu({
     }
     closeMenu();
   },
-  onResume() {
-    closeMenu();
-  },
 });
 
+// Taukovalikko (Esc ajon aikana): jatka, aloita alusta tai päävalikkoon
+const pause = new PauseMenu({
+  resume() { closePause(); },
+  restart() { session.restart(); closePause(); },
+  menu() { pause.close(); openMenu(); },
+});
+
+function openPause() {
+  if (session.mapView.active) session.mapView.toggle();
+  touch.releaseAll();
+  input.releaseAll();
+  audio.setPaused(true);
+  pause.open();
+}
+
+function closePause() {
+  pause.close();
+  audio.setPaused(false);
+  input.clearEvents();
+  last = performance.now();
+}
+
+/** Päävalikkoon ajon jälkeen: suoraan etapin valintaan (auto pysyy valittuna). */
 function openMenu() {
   if (session.mapView.active) session.mapView.toggle();
   touch.releaseAll();
   audio.setPaused(true);
-  menu.open({ current: session.choice, canResume: session.driven });
+  menu.open({ current: session.choice, step: 'stage' });
 }
 
 function closeMenu() {
@@ -174,8 +195,10 @@ renderer.setAnimationLoop((now) => {
   if (menu.isOpen) {
     input.clearEvents();
     session.idle(dt);
+  } else if (pause.isOpen) {
+    input.clearEvents();          // peli seisoo: vain kuva piirretään
   } else {
-    if (input.consumeMenu()) openMenu();
+    if (input.consumeMenu()) openPause();
     else {
       session.drive(dt, input);
       audio.update(dt, session.car, input.state, session.drowned);
@@ -203,7 +226,7 @@ addEventListener('resize', () => {
 
 // Kehitystä ja testausta varten selaimen konsolista: window.game
 window.game = {
-  THREE, RAPIER, renderer, postfx, perf, slideAssist: SLIDE_ASSIST, input, menu, touch, audio,
+  THREE, RAPIER, renderer, postfx, perf, slideAssist: SLIDE_ASSIST, input, menu, pause, touch, audio,
   get session() { return session; },
   get car() { return session.car; },
   get road() { return session.road; },

@@ -1,7 +1,8 @@
 // Päävalikko kahdessa vaiheessa: 1) auto, 2) etappi (maa valitaan välilehdeltä, sen alla etapit).
 // HTML-elementit canvaksen päällä.
 // Näppäimet: ←/→ valitsee etapin tai auton, Q/E, Tab tai ↑/↓ vaihtaa maata,
-// Enter = seuraava / aja, Esc = takaisin / jatka ajoa (autovaiheessa).
+// Enter = seuraava / aja, Esc = takaisin autovalintaan (etappivaiheessa).
+// Ajon aikainen taukovalikko on pauseMenu.js:ssä.
 
 import { TRACKS, COUNTRIES } from './tracks.js';
 import { CARS } from './cars.js';
@@ -48,9 +49,8 @@ const flag = (country) => `<i class="flag flag-${country.toLowerCase()}"></i>`;
 const km = (m) => `${(m / 1000).toFixed(2)} km`;
 
 export class Menu {
-  constructor({ onStart, onResume }) {
+  constructor({ onStart }) {
     this.onStart = onStart;
-    this.onResume = onResume;
     this.root = document.getElementById('menu');
     this.stepStage = document.getElementById('step-stage');
     this.stepCar = document.getElementById('step-car');
@@ -62,11 +62,9 @@ export class Menu {
     this.chip = document.getElementById('stage-chip');
     this.nextBtn = document.getElementById('menu-next');
     this.backBtn = document.getElementById('menu-back');
-    this.resumeBtn = document.getElementById('menu-resume');
     this.isOpen = false;
     this.step = 'car';
     this.current = null;     // käynnissä olevan session valinnat { track, car }
-    this.canResume = false;
 
     // Tallennettu valinta (oletuksena ensimmäinen rata ja WRC-auto)
     this.track = 0;
@@ -92,7 +90,6 @@ export class Menu {
     this.buildCarCards();
     this.nextBtn.addEventListener('click', () => (this.step === 'car' ? this.goStage() : this.start()));
     this.backBtn.addEventListener('click', () => this.goCar());
-    this.resumeBtn.addEventListener('click', () => this.resume());
     addEventListener('keydown', (e) => this.onKey(e), true);
     this.root.addEventListener('pointerdown', (e) => { this.lastPointer = e.pointerType; }, true);
     this.update();
@@ -264,13 +261,12 @@ export class Menu {
 
     this.nextBtn.innerHTML = onStage ? 'Race &#9656;' : 'Select stage &#9656;';
     this.backBtn.hidden = !onStage;
-    this.resumeBtn.hidden = !(!onStage && this.canResume);
     if (document.body.classList.contains('touch')) {
       this.keysEl.textContent = onStage ? 'Tap a stage, tap again to race' : 'Tap a car, tap again to continue';
     } else {
       this.keysEl.innerHTML = onStage
         ? '<b>Q</b><b>E</b> country · <b>←</b><b>→</b> stage · <b>Enter</b> race · <b>Esc</b> back'
-        : '<b>←</b><b>→</b> car · <b>Enter</b> next' + (this.canResume ? ' · <b>Esc</b> resume' : '');
+        : '<b>←</b><b>→</b> car · <b>Enter</b> next';
     }
 
     try {
@@ -278,17 +274,19 @@ export class Menu {
     } catch { /* ei tallennusta */ }
   }
 
-  /** Avaa valikon (aina autovalinnasta). current = käynnissä olevan session valinnat. */
-  open({ current = null, canResume = false } = {}) {
+  /**
+   * Avaa valikon. current = käynnissä olevan session valinnat, step = 'car' (pelin alussa)
+   * tai 'stage' (ajosta palattaessa suoraan etapin valintaan).
+   */
+  open({ current = null, step = 'car' } = {}) {
     this.isOpen = true;
     this.current = current;
-    this.canResume = canResume;
     if (current) { this.selectTrack(current.track); this.car = current.car; }
-    this.step = 'car';
+    this.step = step;
     this.root.hidden = false;
     document.body.classList.add('menu-open');
     this.update();
-    (this.canResume ? this.resumeBtn : this.nextBtn).focus({ preventScroll: true });
+    this.nextBtn.focus({ preventScroll: true });
   }
 
   close() {
@@ -312,10 +310,6 @@ export class Menu {
 
   start() {
     if (this.isOpen) this.onStart(this.track, this.car);
-  }
-
-  resume() {
-    if (this.isOpen && this.canResume) this.onResume();
   }
 
   /** Vaihtaa maavälilehteä (d = ±1). */
@@ -357,7 +351,7 @@ export class Menu {
         return;
       case 'Escape': case 'Backspace':
         e.preventDefault();
-        if (onStage) this.goCar(); else this.resume();
+        if (onStage) this.goCar();
         return;
       default:
         return;
