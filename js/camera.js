@@ -11,6 +11,9 @@ export const CAMERA_FX = {
   fovFrom: 0.2,        // osuus huippunopeudesta, josta leveneminen alkaa
   shake: 0.0032,       // rad: tärinän voimakkuus täydessä vauhdissa soralla
   shakeSpeed: 22,      // m/s, jossa tärinä on täysi
+  downhillLift: 0.5,   // alamäessä kamera nousee: osuus siitä korkeuserosta, jonka rinne
+                       //     nousee auton takana kameran etäisyydellä (0 = ei nostoa, 1 = täysi)
+  downhillMax: 3,      // m: noston yläraja
 };
 
 import * as THREE from 'three';
@@ -32,6 +35,7 @@ export class ChaseCamera {
     this.baseFov = camera.fov;
     this.shakeTime = 0;
     this.shakeAmt = 0;
+    this.slope = 0;                         // pehmennetty alamäen jyrkkyys (nousu / matka)
   }
 
   /** Palauttaa normaalin näkökentän (valikon kiertävä kamera). */
@@ -45,6 +49,7 @@ export class ChaseCamera {
   snap(carPos, carForward) {
     this.flatFwd.set(carForward.x, 0, carForward.z);
     if (this.flatFwd.lengthSq() > 1e-4) this.dir.copy(this.flatFwd.normalize());
+    this.slope = 0;
     this.computeDesired(carPos);
     this.camera.position.copy(this.desired);
     this.worldPos.copy(this.desired);
@@ -54,7 +59,9 @@ export class ChaseCamera {
 
   computeDesired(carPos) {
     this.desired.copy(carPos).addScaledVector(this.dir, -this.distance);
-    this.desired.y += this.height;
+    // Alamäessä rinne nousee auton takana: nostetaan kameraa, ettei se jää liian matalalle
+    const lift = Math.min(CAMERA_FX.downhillMax, CAMERA_FX.downhillLift * this.slope * this.distance);
+    this.desired.y += this.height + lift;
     this.target.copy(carPos);
     this.target.y += this.lookHeight;
   }
@@ -66,6 +73,10 @@ export class ChaseCamera {
       this.flatFwd.normalize();
       this.dir.lerp(this.flatFwd, 1 - Math.exp(-dt * 3.5)).normalize();
     }
+    // Alamäen jyrkkyys auton kulkusuunnasta (vain alamäki), pehmennettynä ettei töyssyt heilauta
+    const flat = Math.hypot(carForward.x, carForward.z);
+    const down = flat > 0.2 ? Math.max(0, -carForward.y / flat) : 0;
+    this.slope += (Math.min(down, 1) - this.slope) * (1 - Math.exp(-dt * 2));
 
     this.computeDesired(carPos);
     if (this.offset.lengthSq() === 0) this.snap(carPos, carForward);   // ensimmäinen ruutu

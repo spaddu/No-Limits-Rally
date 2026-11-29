@@ -262,7 +262,7 @@ export class Menu {
         <div>Stages done<b>${TRACKS.filter((_, ti) => this.bestOnTrack(ti, this.car)).length}/${TRACKS.length}</b></div>
       </div>`;
 
-    this.nextBtn.innerHTML = onStage ? 'Race &#9656;' : 'Next &#9656;';
+    this.nextBtn.innerHTML = onStage ? 'Race &#9656;' : 'Select stage &#9656;';
     this.backBtn.hidden = !onStage;
     this.resumeBtn.hidden = !(!onStage && this.canResume);
     if (document.body.classList.contains('touch')) {

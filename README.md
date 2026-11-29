@@ -254,6 +254,8 @@ Kaikki on proseduraalista (ei kuvia eikä ladattavia malleja).
   `speedLag` säätää, kuinka paljon kamera jää vauhdissa jälkeen (0 = ei lainkaan,
   1 = noin nopeus / `follow` metriä), `follow` kameran jäykkyyttä. Etäisyys, korkeus
   ja katsekorkeus ovat autokohtaisia (`camera` cars.js:ssä).
+  Alamäessä kamera nousee hieman (`downhillLift`, 0 = pois … 1 = täysi rinteen
+  korkeusero, enintään `downhillMax` metriä).
 
 ## Grafiikan oletusasetukset
 
