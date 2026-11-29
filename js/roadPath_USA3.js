@@ -3,7 +3,7 @@
 // =============================================================================
 //  Alkuosa kanjonin pohjaa (kanjoni seuraa tietä, tracks.js: roadCanyon), vanha
 //  rautatiesilta tien yllä, puolivälissä nousu kanjonista ja loppu tiheää mäntymetsää.
-//  Sama muoto kuin roadPath.js:ssä (katso ohjeet sieltä). Maaston ja maiseman
+//  Sama muoto kuin roadPath_FIN1.js:ssä (katso ohjeet sieltä). Maaston ja maiseman
 //  asetukset ovat tracks.js:ssä.
 // =============================================================================
 

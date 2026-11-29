@@ -3,7 +3,7 @@
 // =============================================================================
 //  Tiheää metsää, lyhyitä jyrkkiä mäkiä, tiukkoja mutkia ja hakkuuaukeita.
 //  Noin 1,8 km: reitti kiertää kartan halki koilliskulmaan ja palaa pohjoisreunaa länteen.
-//  Sama muoto kuin roadPath.js:ssä (katso ohjeet sieltä). Maaston ja maiseman
+//  Sama muoto kuin roadPath_FIN1.js:ssä (katso ohjeet sieltä). Maaston ja maiseman
 //  asetukset ovat tracks.js:ssä.
 // =============================================================================
 

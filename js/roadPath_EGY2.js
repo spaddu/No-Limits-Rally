@@ -2,7 +2,7 @@
 //  GIZA (Egypti)
 // =============================================================================
 //  Jyrkkiä dyynejä ja rinteitä, pyramidit koillisessa.
-//  Sama muoto kuin roadPath.js:ssä (katso ohjeet sieltä). Maaston ja maiseman
+//  Sama muoto kuin roadPath_FIN1.js:ssä (katso ohjeet sieltä). Maaston ja maiseman
 //  asetukset ovat tracks.js:ssä.
 // =============================================================================
 

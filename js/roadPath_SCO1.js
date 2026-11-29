@@ -4,7 +4,7 @@
 //  Pitkä kapea järvi (terrain.lake), jonka eteläpuolella tie kiemurtelee nummilla.
 //  Rannalla linnan rauniot n. 300 m kohdalla, järven puolella muutama mökki.
 //  Pidä tie vähintään ~25 m päässä vesirajasta: järveen ajava auto hyytyy.
-//  Sama muoto kuin roadPath.js:ssä (katso ohjeet sieltä). Maaston ja maiseman
+//  Sama muoto kuin roadPath_FIN1.js:ssä (katso ohjeet sieltä). Maaston ja maiseman
 //  asetukset ovat tracks.js:ssä.
 // =============================================================================
 

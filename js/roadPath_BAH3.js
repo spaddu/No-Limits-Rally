@@ -2,7 +2,7 @@
 //  TREASURE CAY (Bahama)
 // =============================================================================
 //  Viidakkoa, rantahietikkoa ja mäkiä. Tie kulkee kylän läpi n. 815–950 m kohdalla.
-//  Sama muoto kuin roadPath.js:ssä (katso ohjeet sieltä). Maaston ja maiseman
+//  Sama muoto kuin roadPath_FIN1.js:ssä (katso ohjeet sieltä). Maaston ja maiseman
 //  asetukset ovat tracks.js:ssä. Pidä tie vähintään ~20 m päässä vesirajasta:
 //  syvään veteen ajava auto hyytyy.
 // =============================================================================

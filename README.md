@@ -359,7 +359,8 @@ jäi kesken (`MISSED_DELAY` = viive ennen varoitusta).
 
 ## Tien reitin muokkaus
 
-Ratojen reitit ovat tiedostoissa `js/roadPath*.js` (katso tiedostolista alla):
+Ratojen reitit ovat tiedostoissa `js/roadPath_<ID>.js`, esim. `roadPath_FIN1.js` (katso
+tiedostolista alla):
 lista `[x, z]`-pisteitä, joiden kautta
 tie kulkee pehmeänä käyränä ensimmäisestä viimeiseen (tai lenkkinä, jos
 `closed: true`). Samassa tiedostossa ovat lähtö- ja maaliviivan paikat. Siirrä, lisää tai poista
@@ -383,17 +384,18 @@ Paina pelissä **M** nähdäksesi kartan, jossa pisteiden numerot näkyvät.
 - `js/modelWrc.js`: WRC AWD:n 3D-malli (Rally1-tyylinen kilpa-auto isolla siivellä)
 - `js/audio.js`: syntetisoidut äänet (moottori, alusta, törmäykset)
 - `js/music.js`: valikkomusiikki (syntetisoitu retrokappale)
-- `js/sceneryScotland.js`: Skotlannin nummet, kiviaidat, mökit, kylä ja linnan rauniot sekä
+- `js/scenerySCO.js`: Skotlannin nummet, kiviaidat, mökit, kylä ja linnan rauniot sekä
   ratojen erikoisuudet (kaarisilta ja höyryjuna, majakka, kivikehä, Nessie, laiturit, veneet, eläimet)
 - `js/touchControls.js`: kosketusohjaimet (ohjausnapit tai liukuohjaus, polkimet, yläreunan napit)
 - `js/carPreview.js`: renderöi valikon autokuvat pelin omista automalleista etuviistosta
 - `js/tracks.js`, `js/cars.js`: valikon radat ja autot
-- **Ratojen reitit (muokattavat):** `js/roadPath.js` (Harju),
-  `roadPath_paijala.js`, `roadPath_ouninpohja.js`, `roadPath2.js` (Torrevecchia),
-  `roadPath_tricarico.js`, `roadPath_durazzano.js`, `roadPath3.js` (Bawiti),
-  `roadPath_giza.js`, `roadPath_ghamrin.js`, `roadPath_flagstaff.js`,
-  `roadPath_bullmountain.js`, `roadPath_beavervalley.js`, `roadPath_longcay.js`,
-  `roadPath_bullethill.js`, `roadPath_treasurecay.js`
+- **Ratojen reitit (muokattavat):** `js/roadPath_<ID>.js`, ID = maatunnus + radan numero:
+  - FIN1 Harju, FIN2 Päijälä, FIN3 Ouninpohja (ohjeet reitin muokkaukseen ovat FIN1:ssä)
+  - ITA1 Torrevecchia, ITA2 Tricarico, ITA3 Durazzano
+  - EGY1 Bawiti, EGY2 Giza, EGY3 Ghamrin
+  - USA1 Flagstaff, USA2 Bull Mountain, USA3 Beaver Valley
+  - BAH1 Long Cay, BAH2 Bullet Hill, BAH3 Treasure Cay
+  - SCO1 Loch Ness, SCO2 Fort William, SCO3 Skelwick
 - `js/road.js`: tien keskilinja (spline) ja korkeusprofiili
 - `js/heightmap.js`: luonnollinen maasto ja tien muotoilu maastoon, etäisyyskenttä
 - `js/terrain.js`: maaston grafiikka ja törmäysmuoto
@@ -407,11 +409,11 @@ Paina pelissä **M** nähdäksesi kartan, jossa pisteiden numerot näkyvät.
 - `js/staticBatch.js`: staattisten kappaleiden yhdistäminen (vähemmän piirtokutsuja)
 - `js/roadside.js`: tien reunan ruohotupsut, kanerva ja pikkukivet
 - `js/scenery.js`: metsäteeman puut ja kivet
-- `js/sceneryFinland.js`: hakkuuaukeat, pellot, paalit ja punaiset talot
-- `js/sceneryTuscany.js`: Italian maisema (pellot, viinitarhat, talot, torni, puut, kylä)
-- `js/sceneryDesert.js`: aavikko (keitaat, palmut, majat, kaktukset, pyramidit, suiston pellot ja talot)
-- `js/sceneryArizona.js`: Arizona (kalliot, pensaat, männyt, talot, puusillat)
-- `js/sceneryTropical.js`: Bahama (palmut, viidakko, majat, kalkkikivet, kylä)
+- `js/sceneryFIN.js`: hakkuuaukeat, pellot, paalit ja punaiset talot
+- `js/sceneryITA.js`: Italian maisema (pellot, viinitarhat, talot, torni, puut, kylä)
+- `js/sceneryEGY.js`: aavikko (keitaat, palmut, majat, kaktukset, pyramidit, suiston pellot ja talot)
+- `js/sceneryUSA.js`: Arizona (kalliot, pensaat, männyt, talot, puusillat)
+- `js/sceneryBAH.js`: Bahama (palmut, viidakko, majat, kalkkikivet, kylä)
 - `js/sceneryKit.js`: maisemien yhteiset apufunktiot
 - `js/car.js`: auton malli, jousitus ja ajologiikka; autojen säädöt ovat `cars.js`:ssä
 - `js/dust.js`: pöly ja roiskeet renkaista; säädöt `DUST_CONFIG`-oliossa

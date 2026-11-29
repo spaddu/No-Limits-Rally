@@ -1,5 +1,5 @@
 // Karttanäkymä (M-näppäin): kamera ylhäältä koko alueen yllä, auton nuoli
-// ja tien reittipisteiden numerot. Auttaa reitin muokkaamisessa (roadPath.js).
+// ja tien reittipisteiden numerot. Auttaa reitin muokkaamisessa (roadPath_FIN1.js).
 
 import * as THREE from 'three';
 

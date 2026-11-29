@@ -2,7 +2,7 @@
 //  DURAZZANO (Italia)
 // =============================================================================
 //  Viinitarhoja ja mäen laella kylä, jonka läpi kulkee kapea, loivasti kiemurteleva kuja (n. 222–348 m).
-//  Sama muoto kuin roadPath.js:ssä (katso ohjeet sieltä). Maaston ja maiseman
+//  Sama muoto kuin roadPath_FIN1.js:ssä (katso ohjeet sieltä). Maaston ja maiseman
 //  asetukset ovat tracks.js:ssä.
 // =============================================================================
 

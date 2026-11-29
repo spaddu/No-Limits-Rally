@@ -1,6 +1,6 @@
 // Metsäteeman puut ja kivet. Piirretään InstancedMesh-olioina (yksi piirtokutsu per tyyppi)
 // ja niille luodaan staattiset törmäysmuodot. Tien varteen tulee tiheämpää metsää.
-// layout (sceneryFinland.js) = hakkuuaukeat ja pellot, joille ei tule puita, sekä pihat.
+// layout (sceneryFIN.js) = hakkuuaukeat ja pellot, joille ei tule puita, sekä pihat.
 // Pihat (layout.clearAt) poistetaan vasta arvonnan jälkeen ja sijoittelupäätökset tehdään
 // maastolla ilman pihojen tasanteita, joten muu metsä pysyy täsmälleen samana.
 

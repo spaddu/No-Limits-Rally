@@ -1,7 +1,9 @@
 // =============================================================================
 //  RADAT – valikossa näkyvät radat maittain
 // =============================================================================
-//  Jokaisella radalla on reitti (roadPath*.js), oma maasto ja teema.
+//  Jokaisella radalla on reitti (roadPath_<id>.js), oma maasto ja teema.
+//  id: maatunnus + radan numero (FIN1, ITA2, …). Koodissa ja tiedostonimissä käytetään
+//      id:tä, pelaajalle näytetään name. Maiseman koodi on maittain scenery<maatunnus>.js.
 //  country: valikon ryhmä. theme: 'forest' (Suomi), 'tuscany' (Italia), 'desert' (Egypti),
 //  'arizona' (USA), 'tropical' (Bahama: saaret ja meri, syvään veteen ajava auto hyytyy).
 //
@@ -42,31 +44,31 @@
 //  color = valikon kortin väri.
 // =============================================================================
 
-import { ROAD as HARJU } from './roadPath.js';
-import { ROAD as PAIJALA } from './roadPath_paijala.js';
-import { ROAD as OUNINPOHJA } from './roadPath_ouninpohja.js';
-import { ROAD as TORREVECCHIA } from './roadPath2.js';
-import { ROAD as TRICARICO } from './roadPath_tricarico.js';
-import { ROAD as DURAZZANO } from './roadPath_durazzano.js';
-import { ROAD as BAWITI } from './roadPath3.js';
-import { ROAD as GIZA } from './roadPath_giza.js';
-import { ROAD as GHAMRIN } from './roadPath_ghamrin.js';
-import { ROAD as FLAGSTAFF } from './roadPath_flagstaff.js';
-import { ROAD as BULL_MOUNTAIN } from './roadPath_bullmountain.js';
-import { ROAD as BEAVER_VALLEY } from './roadPath_beavervalley.js';
-import { ROAD as LONG_CAY } from './roadPath_longcay.js';
-import { ROAD as BULLET_HILL } from './roadPath_bullethill.js';
-import { ROAD as TREASURE_CAY } from './roadPath_treasurecay.js';
-import { ROAD as LOCH_NESS } from './roadPath_lochness.js';
-import { ROAD as FORT_WILLIAM } from './roadPath_fortwilliam.js';
-import { ROAD as SKELWICK } from './roadPath_skelwick.js';
+import { ROAD as HARJU } from './roadPath_FIN1.js';
+import { ROAD as PAIJALA } from './roadPath_FIN2.js';
+import { ROAD as OUNINPOHJA } from './roadPath_FIN3.js';
+import { ROAD as TORREVECCHIA } from './roadPath_ITA1.js';
+import { ROAD as TRICARICO } from './roadPath_ITA2.js';
+import { ROAD as DURAZZANO } from './roadPath_ITA3.js';
+import { ROAD as BAWITI } from './roadPath_EGY1.js';
+import { ROAD as GIZA } from './roadPath_EGY2.js';
+import { ROAD as GHAMRIN } from './roadPath_EGY3.js';
+import { ROAD as FLAGSTAFF } from './roadPath_USA1.js';
+import { ROAD as BULL_MOUNTAIN } from './roadPath_USA2.js';
+import { ROAD as BEAVER_VALLEY } from './roadPath_USA3.js';
+import { ROAD as LONG_CAY } from './roadPath_BAH1.js';
+import { ROAD as BULLET_HILL } from './roadPath_BAH2.js';
+import { ROAD as TREASURE_CAY } from './roadPath_BAH3.js';
+import { ROAD as LOCH_NESS } from './roadPath_SCO1.js';
+import { ROAD as FORT_WILLIAM } from './roadPath_SCO2.js';
+import { ROAD as SKELWICK } from './roadPath_SCO3.js';
 
 export const COUNTRIES = ['Finland', 'Italy', 'Egypt', 'USA', 'Bahamas', 'Scotland'];
 
 export const TRACKS = [
   // --- Finland -------------------------------------------------------------------
   {
-    id: 'harju',
+    id: 'FIN1',
     country: 'Finland',
     name: 'Harju',
     description: 'Hilly, twisty forest stage with big climbs and an old farm halfway',
@@ -77,7 +79,7 @@ export const TRACKS = [
     scenery: { trees: 2600, seed: 99, legacyDistance: true, farmsteads: [{ at: 519, side: -1 }] },
   },
   {
-    id: 'paijala',
+    id: 'FIN2',
     country: 'Finland',
     name: 'Päijälä',
     description: 'Dense forest, short steep crests, tight bends and clear-cuts',
@@ -91,7 +93,7 @@ export const TRACKS = [
     },
   },
   {
-    id: 'ouninpohja',
+    id: 'FIN3',
     country: 'Finland',
     name: 'Ouninpohja (LONG)',
     description: 'The long one: fast straights, tight corners, forests and open fields',
@@ -108,7 +110,7 @@ export const TRACKS = [
 
   // --- Italy -----------------------------------------------------------------------
   {
-    id: 'torrevecchia',
+    id: 'ITA1',
     country: 'Italy',
     name: 'Torrevecchia',
     description: 'A long climb through the Italian hills past vineyards and farmhouses to the old tower',
@@ -119,7 +121,7 @@ export const TRACKS = [
     scenery: { seed: 12, houses: 10, vineyards: 15, cypressRows: 7, groves: 8, pines: 45, bales: 70, rocks: 80, landmark: [-55, -110] },
   },
   {
-    id: 'tricarico',
+    id: 'ITA2',
     country: 'Italy',
     name: 'Tricarico',
     description: 'Narrow mountain roads over the ridge and down the western slopes, vineyards on the hillsides',
@@ -130,7 +132,7 @@ export const TRACKS = [
     scenery: { seed: 23, houses: 5, vineyards: 20, meadow: 0.6, groves: 5, pines: 24, cypressRows: 4, bales: 18, rocks: 200 },
   },
   {
-    id: 'durazzano',
+    id: 'ITA3',
     country: 'Italy',
     name: 'Durazzano',
     description: 'A hilltop village with a narrow, winding alley, then on through the eastern vineyards',
@@ -146,7 +148,7 @@ export const TRACKS = [
 
   // --- Egypt ------------------------------------------------------------------------
   {
-    id: 'bawiti',
+    id: 'EGY1',
     country: 'Egypt',
     name: 'Bawiti',
     description: 'A long run over the dunes of the Egyptian desert and through its oases',
@@ -160,7 +162,7 @@ export const TRACKS = [
     scenery: { seed: 31 },
   },
   {
-    id: 'giza',
+    id: 'EGY2',
     country: 'Egypt',
     name: 'Giza',
     description: 'Steep slopes and big dunes, then a long loop past the pyramids',
@@ -175,7 +177,7 @@ export const TRACKS = [
     env: { fog: [220, 820] },
   },
   {
-    id: 'ghamrin',
+    id: 'EGY3',
     country: 'Egypt',
     name: 'Ghamrin',
     description: 'Nile Delta farm roads lined with houses, in and out of the desert dunes',
@@ -191,7 +193,7 @@ export const TRACKS = [
 
   // --- USA ----------------------------------------------------------------------------
   {
-    id: 'flagstaff',
+    id: 'USA1',
     country: 'USA',
     name: 'Flagstaff',
     description: 'Twisty pine forest past a couple of houses, then out into the rugged desert',
@@ -209,7 +211,7 @@ export const TRACKS = [
     },
   },
   {
-    id: 'bullmountain',
+    id: 'USA2',
     country: 'USA',
     name: 'Bull Mountain',
     description: 'Rugged rocky mountains, steep climbs and drops, and a wooden bridge over a canyon',
@@ -223,7 +225,7 @@ export const TRACKS = [
     scenery: { seed: 83, shrubs: 1300, rocks: 650, formations: 18 },
   },
   {
-    id: 'beavervalley',
+    id: 'USA3',
     country: 'USA',
     name: 'Beaver Valley',
     description: 'Along a winding red rock canyon under an old railway bridge, then up into dense pine forest',
@@ -242,7 +244,7 @@ export const TRACKS = [
 
   // --- Bahamas ------------------------------------------------------------------------
   {
-    id: 'longcay',
+    id: 'BAH1',
     country: 'Bahamas',
     name: 'Long Cay',
     description: 'Out and back along a long, narrow island past beaches, palms and thatched huts',
@@ -256,7 +258,7 @@ export const TRACKS = [
     scenery: { seed: 29, palms: 700, jungle: 0.25, trees: 300, bushes: 700, rocks: 90, huts: 6 },
   },
   {
-    id: 'bullethill',
+    id: 'BAH2',
     country: 'Bahamas',
     name: 'Bullet Hill',
     description: 'From the shore up a steep island mountain past limestone pinnacles and back down',
@@ -270,7 +272,7 @@ export const TRACKS = [
     scenery: { seed: 37, palms: 500, jungle: 0.4, trees: 350, bushes: 700, rocks: 160, formations: 22 },
   },
   {
-    id: 'treasurecay',
+    id: 'BAH3',
     country: 'Bahamas',
     name: 'Treasure Cay',
     description: 'Jungle hills and sandy dunes, straight through a colourful Bahamian village',
@@ -286,7 +288,7 @@ export const TRACKS = [
 
   // --- Scotland -----------------------------------------------------------------------
   {
-    id: 'lochness',
+    id: 'SCO1',
     country: 'Scotland',
     name: 'Loch Ness',
     description: 'Winding moorland road along a long, dark loch past castle ruins and stone cottages',
@@ -307,7 +309,7 @@ export const TRACKS = [
     env: { sea: { level: -16, color: '#3e5862', deep: '#16232a', opacity: 0.82, name: 'loch' } },
   },
   {
-    id: 'fortwilliam',
+    id: 'SCO2',
     country: 'Scotland',
     name: 'Fort William',
     description: 'A narrow glen between high hills, then a climb onto the bare, rocky tops',
@@ -325,7 +327,7 @@ export const TRACKS = [
     env: { fog: [130, 470] },
   },
   {
-    id: 'skelwick',
+    id: 'SCO3',
     country: 'Scotland',
     name: 'Skelwick',
     description: 'The bleakest corner of the north: treeless, wind-swept coast and a tiny village',

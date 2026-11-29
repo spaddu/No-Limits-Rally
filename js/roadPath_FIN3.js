@@ -4,7 +4,7 @@
 //  Pitkä pätkä (n. 3,8 km): nopeita suoria, tiukkoja mutkia, metsää ja peltoaukeita.
 //  Maasto on muita suurempi (960 m, tracks.js: terrain.size), ja reitti kiertää lopuksi
 //  alueen ulkokehän. Pisteet voivat olla välillä ±360.
-//  Sama muoto kuin roadPath.js:ssä (katso ohjeet sieltä). Maaston ja maiseman
+//  Sama muoto kuin roadPath_FIN1.js:ssä (katso ohjeet sieltä). Maaston ja maiseman
 //  asetukset ovat tracks.js:ssä.
 // =============================================================================
 

@@ -9,12 +9,12 @@
 import * as THREE from 'three';
 import { createNoise2D, smoothstep } from './noise.js';
 import { createScenery } from './scenery.js';
-import { planFinland, finlandOverlay, buildFinland, farmsteadPads } from './sceneryFinland.js';
-import { planTuscany, tuscanyColorFn, buildTuscany } from './sceneryTuscany.js';
-import { planDesert, desertColorFn, buildDesert } from './sceneryDesert.js';
-import { planArizona, arizonaColorFn, buildArizona, arizonaPads } from './sceneryArizona.js';
-import { planTropical, tropicalColorFn, buildTropical } from './sceneryTropical.js';
-import { planScotland, scotlandColorFn, buildScotland, scotlandPads } from './sceneryScotland.js';
+import { planFinland, finlandOverlay, buildFinland, farmsteadPads } from './sceneryFIN.js';
+import { planTuscany, tuscanyColorFn, buildTuscany } from './sceneryITA.js';
+import { planDesert, desertColorFn, buildDesert } from './sceneryEGY.js';
+import { planArizona, arizonaColorFn, buildArizona, arizonaPads } from './sceneryUSA.js';
+import { planTropical, tropicalColorFn, buildTropical } from './sceneryBAH.js';
+import { planScotland, scotlandColorFn, buildScotland, scotlandPads } from './scenerySCO.js';
 
 /** Suomalaisen metsän maaston väritys (Harjun kierre alkuperäisenä); layout = hakkuuaukeat ja pellot. */
 function forestColorFn(layout) {

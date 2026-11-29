@@ -3,7 +3,7 @@
 // =============================================================================
 //  Lähtö länsirannan läheltä, serpentiineillä vuoren huipulle (n. 53 m) ja alas
 //  saaren itärannan lähelle.
-//  Sama muoto kuin roadPath.js:ssä (katso ohjeet sieltä). Maaston ja maiseman
+//  Sama muoto kuin roadPath_FIN1.js:ssä (katso ohjeet sieltä). Maaston ja maiseman
 //  asetukset ovat tracks.js:ssä. Pidä tie vähintään ~20 m päässä vesirajasta:
 //  syvään veteen ajava auto hyytyy.
 // =============================================================================

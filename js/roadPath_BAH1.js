@@ -3,7 +3,7 @@
 // =============================================================================
 //  Pitkä kapea saari: tie kulkee pohjoispuolta itäpäähän ja palaa eteläpuolta,
 //  mutkitellen saaren keskellä ja rantojen tuntumassa. Alue on 800 m (tracks.js).
-//  Sama muoto kuin roadPath.js:ssä (katso ohjeet sieltä). Maaston ja maiseman
+//  Sama muoto kuin roadPath_FIN1.js:ssä (katso ohjeet sieltä). Maaston ja maiseman
 //  asetukset ovat tracks.js:ssä. Pidä tie vähintään ~20 m päässä vesirajasta:
 //  syvään veteen ajava auto hyytyy.
 // =============================================================================

@@ -4,7 +4,7 @@
 //  Pohjois-Skotlannin karu rannikko: tie mutkittelee meren rannalla ja matalilla
 //  kukkuloilla. Kylä lahden pohjukassa n. 740–880 m kohdalla. Pidä tie vähintään
 //  ~25 m päässä vesirajasta: syvään veteen ajava auto hyytyy.
-//  Sama muoto kuin roadPath.js:ssä (katso ohjeet sieltä). Maaston ja maiseman
+//  Sama muoto kuin roadPath_FIN1.js:ssä (katso ohjeet sieltä). Maaston ja maiseman
 //  asetukset ovat tracks.js:ssä.
 // =============================================================================
 

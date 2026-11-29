@@ -2,7 +2,7 @@
 //  GHAMRIN (Egypti)
 // =============================================================================
 //  Niilin suiston peltotiet lännessä, hiekkadyynit idässä.
-//  Sama muoto kuin roadPath.js:ssä (katso ohjeet sieltä). Maaston ja maiseman
+//  Sama muoto kuin roadPath_FIN1.js:ssä (katso ohjeet sieltä). Maaston ja maiseman
 //  asetukset ovat tracks.js:ssä.
 // =============================================================================
 
