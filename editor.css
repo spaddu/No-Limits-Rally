@@ -203,3 +203,31 @@ label.wide { margin: 6px 0; }
   font-variant-numeric: tabular-nums;
   pointer-events: none;
 }
+
+/* Työkalut ja sivellin */
+#tools { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+#tools button { padding: 5px 2px; font-size: 13px; }
+#tools button.on { background: var(--rally); color: var(--ink); border-color: var(--rally); }
+#brush { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; }
+#brush.off { opacity: 0.4; pointer-events: none; }
+#brush label span { width: 58px; }
+#brush input[type="range"] { flex: 1; accent-color: var(--rally); }
+#brush b { width: 44px; text-align: right; font-variant-numeric: tabular-nums; }
+#dirty { min-height: 1.2em; margin-top: -4px; color: var(--rally); font-size: 13px; text-align: center; letter-spacing: 1px; text-transform: uppercase; }
+#handles.passive .pt, #handles.passive .mk { pointer-events: none; opacity: 0.55; }
+
+/* Käytössä oleva työkalu näkymän vasemmassa alakulmassa */
+#tool-label {
+  position: absolute;
+  left: 10px;
+  bottom: 8px;
+  padding: 4px 10px;
+  background: rgba(17, 18, 20, 0.75);
+  border-left: 3px solid var(--rally);
+  color: #fff;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  pointer-events: none;
+}

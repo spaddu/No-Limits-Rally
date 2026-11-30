@@ -27,10 +27,11 @@ export class EditorView {
     this.top.up.set(0, 0, -1);
     this.topCenter = new THREE.Vector2(0, 0);
     this.topZoom = 1;          // metriä / pikseli
-    // Vapaa 3D: perspektiivikamera ja OrbitControls (vasen = kierto, oikea = siirto, rulla = zoom)
+    // Vapaa 3D: perspektiivikamera ja OrbitControls (keskinappi = kierto, oikea = siirto,
+    // rulla = zoom); vasen nappi jää editorille (pisteet ja sivellin)
     this.persp = new THREE.PerspectiveCamera(50, 1, 0.5, 5000);
     this.orbit = new OrbitControls(this.persp, this.canvas);
-    this.orbit.mouseButtons = { LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.PAN };
+    this.orbit.mouseButtons = { LEFT: null, MIDDLE: THREE.MOUSE.ROTATE, RIGHT: THREE.MOUSE.PAN };
     this.orbit.maxPolarAngle = Math.PI * 0.49;
     this.orbit.screenSpacePanning = false;
     this.orbit.enableDamping = true;
@@ -215,6 +216,7 @@ export class EditorView {
     const pts = [[-s, -s], [s, -s], [s, s], [-s, s], [-s, -s]].map(([x, z]) => new THREE.Vector3(x, 0, z));
     this.bounds = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: '#ffc21a', depthTest: false, transparent: true, opacity: 0.5 }));
     this.bounds.renderOrder = 10;
+    this.bounds.visible = this.mode === 'top';   // reunaviiva vain ylhäältä katsottaessa
     this.scene.add(this.bounds);
   }
 
@@ -244,6 +246,35 @@ export class EditorView {
     this.line = new THREE.Line(geo, new THREE.LineBasicMaterial({ color: '#ffd84a', depthTest: false, transparent: true, opacity: 0.85 }));
     this.line.renderOrder = 11;
     this.scene.add(this.line);
+  }
+
+  /** Maastoverkon korkeudet suoraan (siveltimen esikatselu): fn(positions) ja päivitys. */
+  editTerrainHeights(fn) {
+    const attr = this.terrain.geometry.attributes.position;
+    fn(attr.array);
+    attr.needsUpdate = true;
+  }
+
+  /** Siveltimen rengas maaston pinnalla (x, z, säde) tai piiloon (null). */
+  setBrush(x, z, r, heightAt) {
+    if (x === null) { if (this.brush) this.brush.visible = false; return; }
+    const N = 64;
+    if (!this.brush) {
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array((N + 1) * 3), 3));
+      this.brush = new THREE.Line(geo, new THREE.LineBasicMaterial({ color: '#ffffff', depthTest: false, transparent: true, opacity: 0.9 }));
+      this.brush.renderOrder = 12;
+      this.brush.frustumCulled = false;
+      this.scene.add(this.brush);
+    }
+    const pos = this.brush.geometry.attributes.position.array;
+    for (let i = 0; i <= N; i++) {
+      const a = (i / N) * Math.PI * 2;
+      const px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r;
+      pos[i * 3] = px; pos[i * 3 + 1] = heightAt(px, pz) + 0.6; pos[i * 3 + 2] = pz;
+    }
+    this.brush.geometry.attributes.position.needsUpdate = true;
+    this.brush.visible = true;
   }
 
   /** Vedenpinta (meri tai järvi) tai null. */

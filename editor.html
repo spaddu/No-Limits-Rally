@@ -31,11 +31,21 @@
       <button id="undo" title="Ctrl+Z">Undo</button>
       <button id="redo" title="Ctrl+Y">Redo</button>
     </div>
+    <div id="dirty"></div>
     <div class="row">
       <button id="view">3D (V)</button>
       <button id="frame" title="F">Fit (F)</button>
       <button id="test" title="Opens the saved track in the game">Test drive</button>
     </div>
+
+    <section>
+      <h2>Tool</h2>
+      <div id="tools"></div>
+      <div id="brush" class="off">
+        <label><span>Radius</span><input id="brush-radius" type="range" min="3" max="100" step="1"><b id="brush-radius-v"></b></label>
+        <label><span>Strength</span><input id="brush-strength" type="range" min="0.05" max="1" step="0.05"><b id="brush-strength-v"></b></label>
+      </div>
+    </section>
 
     <section>
       <h2>Stats</h2>
@@ -59,12 +69,14 @@
 
     <section class="help">
       <h2>Controls</h2>
+      <p><b>1</b> road · <b>2</b> raise · <b>3</b> lower · <b>4</b> smooth · <b>5</b> flatten</p>
+      <p>Brush: <b>left drag</b> paints · <b>Q / W</b> smaller / bigger · flatten levels to the height where you start</p>
       <p><b>Drag</b> a point, <b>S</b> (start) or <b>F</b> (finish)</p>
       <p><b>Double-click</b> road: add point</p>
       <p><b>Shift + click</b>: extend road from the end (or from the start if point 0 is selected)</p>
       <p><b>Delete</b>: remove point · <b>Esc</b>: deselect</p>
       <p>Top: <b>right drag</b> pan · <b>wheel</b> zoom</p>
-      <p>3D: <b>left</b> rotate · <b>right</b> pan · <b>wheel</b> zoom</p>
+      <p>3D: <b>middle</b> rotate · <b>right</b> pan · <b>wheel</b> zoom</p>
     </section>
 
     <button id="revert" class="quiet">Revert to saved</button>
@@ -76,6 +88,7 @@
       <div id="mk-start" class="mk" title="Start line">S</div>
       <div id="mk-finish" class="mk" title="Finish line">F</div>
     </div>
+    <div id="tool-label">Road</div>
     <div id="cursor" hidden></div>
   </main>
 

@@ -402,7 +402,15 @@ tien mukaan automaattisesti (leikkaukset ja penkereet), ja puut väistävät tie
 
 `npm run watch` ja selaimella **http://localhost:3000/editor** (vain kehityspalvelimella;
 `npm run build` ei tee editoria distiin). Editori näyttää radan maaston ja tien samalla
-koodilla kuin peli ja tallentaa reitin tiedostoon `tracks/<ID>.json`.
+koodilla kuin peli ja tallentaa reitin tiedostoon `tracks/<ID>.json` ja maaston
+tiedostoon `tracks/<ID>.height.bin` (vain muuttuneet).
+
+Työkalut (näppäimet 1–5): **Road** (reitin muokkaus) sekä maaston siveltimet **Raise**
+(nosta), **Lower** (laske), **Smooth** (tasoita) ja **Flatten** (tasaa vedon
+aloituskohdan korkeuteen). Siveltimellä vasen nappi maalaa niin kauan kuin sitä pitää
+pohjassa; säde (Q pienentää, W kasvattaa) ja voimakkuus ovat paneelissa. Maalatessa näkyy muutos heti,
+ja kun vedon päästää irti, tie ja maasto muotoillaan uudelleen (tie kulkee nostetun tai
+lasketun maaston mukana). Jokainen veto kumoutuu erikseen (Ctrl+Z).
 
 | Toiminto | Ohje |
 |---|---|
@@ -413,7 +421,8 @@ koodilla kuin peli ja tallentaa reitin tiedostoon `tracks/<ID>.json`.
 | Lähtö / maali | raahaa merkkiä S tai F tietä pitkin |
 | Näkymä | V = ylhäältä / 3D, F = koko alue |
 | Ylhäältä | oikea tai keskinappi = siirrä, rulla = zoom |
-| 3D | vasen = kierrä, oikea = siirrä, rulla = zoom |
+| 3D (oletus) | keskinappi (rullan painallus) = kierrä, oikea = siirrä, rulla = zoom |
+| Työkalu | 1 = tie, 2 = nosta, 3 = laske, 4 = tasoita, 5 = tasaa, Q / W = siveltimen koko |
 | Kumoa / tee uudelleen | Ctrl+Z / Ctrl+Y |
 | Tallenna | Ctrl+S tai Save |
 

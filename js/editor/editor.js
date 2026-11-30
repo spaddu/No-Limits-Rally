@@ -1,16 +1,18 @@
 // =============================================================================
 //  KARTTAEDITORI – http://localhost:3000/editor (npm run watch)
 // =============================================================================
-//  Vaihe 2: tien reitin muokkaus. Reittipisteiden raahaus, lisäys ja poisto, lähtö- ja
-//  maaliviivan siirto, tien asetukset ja tallennus kehityspalvelimen kautta
-//  (tools/devServer.mjs: PUT /api/tracks/<ID>). Maasto luetaan radan korkeuskartasta
-//  ja tie muotoillaan siihen samalla koodilla kuin pelissä, joten näkymä vastaa peliä.
+//  Tien reitin muokkaus (reittipisteet, lähtö ja maali, tien asetukset) ja maaston
+//  siveltimet (nosta, laske, tasoita, tasaa). Tallennus kehityspalvelimen kautta
+//  (tools/devServer.mjs): reitti tracks/<ID>.json, maasto tracks/<ID>.height.bin.
+//  Tie muotoillaan maastoon samalla koodilla kuin pelissä, joten näkymä vastaa peliä.
 //
-//  Hiiri:  vasen = valitse / raahaa pistettä, lähtö- (S) tai maalimerkkiä (F)
+//  Työkalut: 1 = tie, 2 = nosta, 3 = laske, 4 = tasoita, 5 = tasaa (Q / W = siveltimen koko)
+//  Siveltimellä: vasen = maalaa.
+//  Tie: vasen = valitse / raahaa pistettä, lähtö- (S) tai maalimerkkiä (F)
 //          tuplaklikkaus tiellä = uusi piste siihen kohtaan
 //          Shift + klikkaus maastossa = uusi piste tien loppuun (alkuun, jos piste 0 on valittu)
 //          ylhäältä: oikea/keski = siirrä näkymää, rulla = zoom
-//          3D: vasen = kierrä, oikea = siirrä, rulla = zoom
+//          3D (oletus): keskinappi = kierrä, oikea = siirrä, rulla = zoom
 //  Näppäimet: Delete = poista piste, Esc = poista valinta, V = näkymä, F = koko alue,
 //          Ctrl+Z / Ctrl+Y = kumoa / tee uudelleen, Ctrl+S = tallenna
 // =============================================================================
@@ -21,8 +23,8 @@ import { THEMES } from '../themes.js';
 import { buildRoad } from '../road.js';
 import { nearestRoadSample } from '../roadMesh.js';
 import { buildHeightfield, gridFromHeightmap } from '../heightmap.js';
-import { decodeHeightmap, heightmapSampler } from '../terrainData.js';
-import { mulberry32 } from '../noise.js';
+import { decodeHeightmap, encodeHeightmap, heightmapSampler } from '../terrainData.js';
+import { mulberry32, smoothstep } from '../noise.js';
 import { EditorView } from './editorView.js';
 
 const $ = (id) => document.getElementById(id);
@@ -32,6 +34,17 @@ const SETTINGS = [   // tien asetukset paneelissa: [kenttä, askel]
   ['width', 0.5], ['shoulder', 0.25], ['blend', 0.5], ['smoothing', 0.5], ['maxGrade', 0.01],
   ['startAt', 1], ['finishAt', 1], ['spacing', 0.25],
 ];
+
+// Maaston siveltimet: nopeus = metriä sekunnissa voimakkuudella 1 (nosta/laske) tai
+// kuinka nopeasti maasto lähestyy tavoitetta (tasoita/tasaa)
+const TOOLS = {
+  road: { key: 'Digit1', label: 'Road' },
+  raise: { key: 'Digit2', label: 'Raise' },
+  lower: { key: 'Digit3', label: 'Lower' },
+  smooth: { key: 'Digit4', label: 'Smooth' },
+  flatten: { key: 'Digit5', label: 'Flatten' },
+};
+const brush = { radius: 18, strength: 0.5 };
 
 const view = new EditorView($('viewport'));
 const handles = $('handles');
@@ -47,8 +60,14 @@ const state = {
   road: null, field: null,
   selected: null,       // valitun pisteen indeksi
   drag: null,           // { kind: 'point' | 'start' | 'finish', index }
-  undo: [], redo: [],
+  undo: [], redo: [],   // { kind: 'road', json } tai { kind: 'terrain', patch }
   pointEls: [],
+  tool: 'road',
+  stroke: null,         // siveltimen veto käynnissä
+  cursor: null,         // hiiren kohta maastossa { x, z }
+  terrainRev: 0,        // maaston versio (muutosten tunnistus)
+  savedTerrainRev: 0,
+  revCounter: 0,
 };
 
 // --- Ratadata ---------------------------------------------------------------
@@ -75,7 +94,8 @@ async function loadTrack(idx) {
 
   Object.assign(state, {
     idx, track, theme: THEMES[track.theme], def, canSave,
-    saved: JSON.stringify(def), undo: [], redo: [], selected: null, drag: null,
+    saved: JSON.stringify(def), undo: [], redo: [], selected: null, drag: null, stroke: null,
+    terrainRev: 0, savedTerrainRev: 0,
   });
   state.hm = decodeHeightmap(buf);
   state.grid = gridFromHeightmap(state.hm);
@@ -148,11 +168,13 @@ function terrainColors(field, road, layout) {
 // --- Muutokset ja historia ------------------------------------------------
 
 const snapshot = () => JSON.stringify(state.def);
-const dirty = () => snapshot() !== state.saved;
+const roadDirty = () => snapshot() !== state.saved;
+const terrainDirty = () => state.terrainRev !== state.savedTerrainRev;
+const dirty = () => roadDirty() || terrainDirty();
 
-/** Tallentaa nykyisen tilan kumoamista varten ennen muutosta. */
-function pushUndo(before = snapshot()) {
-  state.undo.push(before);
+/** Tallentaa nykyisen tilan kumoamista varten ennen muutosta (tie: JSON, maasto: muutettu alue). */
+function pushUndo(before = snapshot(), kind = 'road') {
+  state.undo.push(kind === 'road' ? { kind, json: before } : { kind, patch: before });
   if (state.undo.length > 200) state.undo.shift();
   state.redo.length = 0;
 }
@@ -165,15 +187,19 @@ function restore(json) {
 }
 
 function undo() {
-  if (!state.undo.length) return;
-  state.redo.push(snapshot());
-  restore(state.undo.pop());
+  const e = state.undo.pop();
+  if (!e) return;
+  if (e.kind === 'terrain') { applyPatch(e.patch, 'before'); state.redo.push(e); return; }
+  state.redo.push({ kind: 'road', json: snapshot() });
+  restore(e.json);
 }
 
 function redo() {
-  if (!state.redo.length) return;
-  state.undo.push(snapshot());
-  restore(state.redo.pop());
+  const e = state.redo.pop();
+  if (!e) return;
+  if (e.kind === 'terrain') { applyPatch(e.patch, 'after'); state.undo.push(e); return; }
+  state.undo.push({ kind: 'road', json: snapshot() });
+  restore(e.json);
 }
 
 /** Yksittäinen muutos: kumottavissa, rakentaa tien ja maaston uudelleen. */
@@ -253,21 +279,160 @@ function shiftNotes(d, from, by) {
 
 async function save() {
   if (!state.canSave) return setStatus('Tallennus vaatii kehityspalvelimen (npm run watch)', 'error');
-  const body = snapshot();
-  setStatus('Tallennetaan…');
-  try {
-    const res = await fetch(`/api/tracks/${state.track.id}`, {
-      method: 'PUT', headers: { 'Content-Type': 'application/json' }, body,
-    });
+  if (!dirty()) return;
+  const id = state.track.id;
+  const put = async (url, type, body) => {
+    const res = await fetch(url, { method: 'PUT', headers: { 'Content-Type': type }, body });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.error ?? res.status);
-    state.saved = body;
-    setStatus(`Tallennettu tracks/${state.track.id}.json`, 'ok');
+  };
+  setStatus('Tallennetaan…');
+  const done = [];
+  try {
+    if (roadDirty()) {
+      const body = snapshot();
+      await put(`/api/tracks/${id}`, 'application/json', body);
+      state.saved = body;
+      done.push(`${id}.json`);
+    }
+    if (terrainDirty()) {
+      const rev = state.terrainRev;
+      await put(`/api/tracks/${id}/height`, 'application/octet-stream', encodeHeightmap(state.hm));
+      state.savedTerrainRev = rev;
+      done.push(`${id}.height.bin`);
+    }
+    setStatus(`Tallennettu: ${done.join(', ')}`, 'ok');
   } catch (err) {
     setStatus(`Tallennus epäonnistui: ${err.message}`, 'error');
   }
   updatePanel();
 }
+
+// --- Maaston siveltimet ----------------------------------------------------
+
+/** Siveltimen paino etäisyydellä d (0 = keskellä, 1 = reunalla): pehmeä reuna. */
+const falloff = (d) => (d >= 1 ? 0 : (1 - d * d) ** 2);
+
+function setTool(tool) {
+  state.tool = tool;
+  for (const b of document.querySelectorAll('#tools button')) b.classList.toggle('on', b.dataset.tool === tool);
+  handles.classList.toggle('passive', tool !== 'road');   // kahvat eivät estä maalausta
+  if (tool === 'road') view.setBrush(null);
+  else if (state.cursor) view.setBrush(state.cursor.x, state.cursor.z, brush.radius, view.groundAt);
+  $('brush').classList.toggle('off', tool === 'road');
+  $('tool-label').textContent = tool === 'road' ? 'Road' : `Brush: ${TOOLS[tool].label}`;
+}
+
+function startStroke(p) {
+  const { hm } = state;
+  state.stroke = {
+    before: hm.data.slice(),                 // koko maasto vedon alussa (kumoamista varten)
+    target: state.nat(p.x, p.z),             // tasaa: tavoitekorkeus = aloituskohdan korkeus
+    i0: Infinity, i1: -1, j0: Infinity, j1: -1,
+    last: performance.now(),
+  };
+  select(null);
+}
+
+/** Yksi siveltimen askel kohdassa p (dt sekuntia). Muuttaa korkeuskarttaa ja esikatselua. */
+function applyBrush(p, dt) {
+  const { hm, stroke, tool } = state;
+  const { n, cell, data } = hm;
+  const half = ((n - 1) * cell) / 2;
+  const r = brush.radius;
+  const cj = (p.x + half) / cell, ci = (p.z + half) / cell, rc = r / cell;
+  // Koko ruudukko reunariveineen (muuten reunaan jää vanhan korkuinen pystyseinä)
+  const i0 = Math.max(0, Math.floor(ci - rc)), i1 = Math.min(n - 1, Math.ceil(ci + rc));
+  const j0 = Math.max(0, Math.floor(cj - rc)), j1 = Math.min(n - 1, Math.ceil(cj + rc));
+  if (i0 > i1 || j0 > j1) return;
+  const amount = brush.strength * dt;
+  // Tasoitus lukee naapureita: kopio alueesta ennen muutosta
+  const src = tool === 'smooth' ? data.slice() : null;
+  for (let i = i0; i <= i1; i++) {
+    for (let j = j0; j <= j1; j++) {
+      const w = falloff(Math.hypot(i - ci, j - cj) / rc);
+      if (w <= 0) continue;
+      const k = i * n + j;
+      if (tool === 'raise') data[k] += 12 * amount * w;
+      else if (tool === 'lower') data[k] -= 12 * amount * w;
+      else if (tool === 'flatten') data[k] += (stroke.target - data[k]) * Math.min(1, 6 * amount * w);
+      else if (tool === 'smooth') {
+        let sum = 0, cnt = 0;
+        for (let a = -2; a <= 2; a++) {
+          for (let b = -2; b <= 2; b++) {
+            const ii = i + a, jj = j + b;
+            if (ii < 0 || jj < 0 || ii >= n || jj >= n) continue;
+            sum += src[ii * n + jj]; cnt++;
+          }
+        }
+        data[k] += (sum / cnt - data[k]) * Math.min(1, 8 * amount * w);
+      }
+    }
+  }
+  stroke.i0 = Math.min(stroke.i0, i0); stroke.i1 = Math.max(stroke.i1, i1);
+  stroke.j0 = Math.min(stroke.j0, j0); stroke.j1 = Math.max(stroke.j1, j1);
+
+  // Esikatselu: muutos lisätään tieksi muotoiltuun maastoon; tien kohdalla tie pitää
+  // muotonsa (täysi muotoilu tehdään, kun veto päättyy)
+  const field = state.field, road = state.road;
+  const flat = road.halfWidth + road.shoulder;
+  view.editTerrainHeights((pos) => {
+    for (let i = i0; i <= i1; i++) {
+      for (let j = j0; j <= j1; j++) {
+        const k = i * n + j;
+        const wr = smoothstep(flat, flat + road.blend, field.roadDist[k]);
+        pos[k * 3 + 1] = field.heights[k] + (data[k] - stroke.before[k]) * wr;
+      }
+    }
+  });
+}
+
+function endStroke() {
+  const { stroke, hm } = state;
+  state.stroke = null;
+  if (!stroke || stroke.i1 < 0) return;
+  const { n, data } = hm;
+  const { i0, i1, j0, j1 } = stroke;
+  const w = j1 - j0 + 1, h = i1 - i0 + 1;
+  const before = new Float32Array(w * h), after = new Float32Array(w * h);
+  let changed = false;
+  for (let i = 0; i < h; i++) {
+    for (let j = 0; j < w; j++) {
+      const k = (i0 + i) * n + j0 + j;
+      before[i * w + j] = stroke.before[k];
+      after[i * w + j] = data[k];
+      if (stroke.before[k] !== data[k]) changed = true;
+    }
+  }
+  if (!changed) return;
+  const revBefore = state.terrainRev;
+  state.terrainRev = ++state.revCounter;
+  pushUndo({ i0, j0, w, h, before, after, revBefore, revAfter: state.terrainRev }, 'terrain');
+  rebuild(true);   // tie ja maasto muotoillaan muuttuneeseen maastoon
+  updatePanel();
+}
+
+/** Kumoa / tee uudelleen maaston muutokselle. */
+function applyPatch(patch, which) {
+  const { n, data } = state.hm;
+  const src = patch[which];
+  for (let i = 0; i < patch.h; i++) data.set(src.subarray(i * patch.w, (i + 1) * patch.w), (patch.i0 + i) * n + patch.j0);
+  state.terrainRev = which === 'before' ? patch.revBefore : patch.revAfter;
+  rebuild(true);
+  updatePanel();
+}
+
+// Maalaus: veto etenee joka kuvassa hiiren kohdalla (myös hiiren seistessä paikallaan)
+function strokeTick() {
+  requestAnimationFrame(strokeTick);
+  const stroke = state.stroke;
+  if (!stroke || !state.cursor) return;
+  const now = performance.now();
+  const dt = Math.min(0.1, (now - stroke.last) / 1000);
+  stroke.last = now;
+  applyBrush(state.cursor, dt);
+}
+strokeTick();
 
 // --- Kahvat: reittipisteet ja lähtö/maali --------------------------------
 
@@ -309,7 +474,10 @@ function startDrag(e, kind, index = null) {
 }
 
 addEventListener('pointermove', (e) => {
-  const p = view.pick(e.clientX, e.clientY, view.groundAt);
+  const overView = e.target === view.canvas || handles.contains(e.target);
+  const p = overView || state.drag || state.stroke ? view.pick(e.clientX, e.clientY, view.groundAt) : null;
+  state.cursor = p;
+  if (state.tool !== 'road') view.setBrush(p ? p.x : null, p?.z, brush.radius, view.groundAt);
   if (p && state.grid) {
     $('cursor').hidden = false;
     $('cursor').textContent = `x ${p.x.toFixed(1)}  z ${p.z.toFixed(1)}  h ${view.groundAt(p.x, p.z).toFixed(1)} m`;
@@ -334,6 +502,7 @@ addEventListener('pointermove', (e) => {
 });
 
 addEventListener('pointerup', () => {
+  if (state.stroke) endStroke();
   const drag = state.drag;
   if (!drag) return;
   state.drag = null;
@@ -359,12 +528,21 @@ dragTick();
 // Klikkaukset maastossa
 // (kaappausvaiheessa ennen OrbitControlsia, jotta Shift-klikkaus ei kierrä kameraa)
 view.canvas.addEventListener('pointerdown', (e) => {
-  if (e.button !== 0 || !state.road || !e.shiftKey) return;
+  if (e.button !== 0 || !state.road) return;
+  if (state.tool !== 'road') {
+    // Siveltimen veto (ei kameran kiertoa eikä pisteiden valintaa)
+    const p = view.pick(e.clientX, e.clientY, view.groundAt);
+    if (p) { state.cursor = p; startStroke(p); view.canvas.setPointerCapture(e.pointerId); }
+    e.stopImmediatePropagation();
+    return;
+  }
+  if (!e.shiftKey) return;
   const p = view.pick(e.clientX, e.clientY, view.groundAt);
   if (p) appendPoint(p.x, p.z);
   e.stopImmediatePropagation();
 }, true);
 view.canvas.addEventListener('dblclick', (e) => {
+  if (state.tool !== 'road') return;
   const p = view.pick(e.clientX, e.clientY, view.groundAt);
   if (!p || !state.road) return;
   const road = state.road;
@@ -374,8 +552,9 @@ view.canvas.addEventListener('dblclick', (e) => {
   else setStatus('Tuplaklikkaa tietä lisätäksesi pisteen (Shift + klikkaus lisää tien jatkoksi)', 'warn');
 });
 view.canvas.addEventListener('click', (e) => {
-  if (e.button === 0 && !e.shiftKey && view.mode === 'top') select(null);
+  if (e.button === 0 && !e.shiftKey && state.tool === 'road') select(null);
 });
+view.canvas.addEventListener('pointerleave', () => { if (!state.stroke) view.setBrush(null); });
 
 /** Kahvojen paikat näytöllä joka kuvassa. */
 view.onFrame = () => {
@@ -462,11 +641,35 @@ function buildPanel() {
     loadTrack(state.idx);
   });
   $('view').addEventListener('click', toggleView);
+
+  // Työkalut ja siveltimen asetukset
+  const tools = $('tools');
+  for (const [tool, t] of Object.entries(TOOLS)) {
+    const b = document.createElement('button');
+    b.dataset.tool = tool;
+    b.textContent = t.label;
+    b.title = `${t.label} (${t.key.slice(-1)})`;
+    b.addEventListener('click', () => setTool(tool));
+    tools.appendChild(b);
+  }
+  for (const key of ['radius', 'strength']) {
+    const input = $(`brush-${key}`);
+    input.value = brush[key];
+    input.addEventListener('input', () => { brush[key] = Number(input.value); updateBrushLabels(); });
+  }
+  updateBrushLabels();
+  setTool('road');
   $('frame').addEventListener('click', () => view.frameAll(state.grid.size));
   $('test').addEventListener('click', () => {
     if (dirty()) setStatus('Huom. koeajossa on tallennettu versio: tallenna ensin muutokset', 'warn');
     window.open(`/?track=${state.track.id}`, 'nlr-testdrive');
   });
+}
+
+function updateBrushLabels() {
+  $('brush-radius-v').textContent = `${brush.radius} m`;
+  $('brush-strength-v').textContent = `${Math.round(brush.strength * 100)} %`;
+  $('brush-radius').value = brush.radius;
 }
 
 function toggleView() {
@@ -494,6 +697,7 @@ function updatePanel() {
   }
   const isDirty = dirty();
   $('save').disabled = !state.canSave || !isDirty;
+  $('dirty').textContent = [roadDirty() && 'road', terrainDirty() && 'terrain'].filter(Boolean).join(' + ');
   $('save').textContent = isDirty ? 'Save *' : 'Saved';
   $('undo').disabled = !state.undo.length;
   $('redo').disabled = !state.redo.length;
@@ -539,6 +743,16 @@ addEventListener('keydown', (e) => {
   else if (e.code === 'Escape') select(null);
   else if (e.code === 'KeyV') toggleView();
   else if (e.code === 'KeyF') view.frameAll(state.grid.size);
+  else if (e.code === 'KeyQ' || e.code === 'KeyW') {
+    // Siveltimen koko: Q pienentää, W kasvattaa
+    const f = e.code === 'KeyQ' ? 1 / 1.2 : 1.2;
+    brush.radius = Math.round(Math.min(100, Math.max(3, brush.radius * f)));
+    updateBrushLabels();
+    if (state.cursor && state.tool !== 'road') view.setBrush(state.cursor.x, state.cursor.z, brush.radius, view.groundAt);
+  } else {
+    const tool = Object.keys(TOOLS).find((t) => TOOLS[t].key === e.code);
+    if (tool) setTool(tool);
+  }
 });
 
 addEventListener('beforeunload', (e) => {
@@ -548,6 +762,7 @@ addEventListener('beforeunload', (e) => {
 // --- Käynnistys --------------------------------------------------------------
 
 buildPanel();
+toggleView();   // 3D-näkymä oletuksena (V vaihtaa ylänäkymään)
 const wanted = new URLSearchParams(location.search).get('track') ?? (() => {
   try { return localStorage.getItem(LAST_KEY); } catch { return null; }
 })();

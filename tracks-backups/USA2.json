@@ -1,0 +1,61 @@
+{
+  "id": "USA2",
+  "name": "Bull Mountain",
+  "about": "Karua kivistä vuoristoa, jyrkkiä nousuja ja laskuja. Puusilta kanjonin yli.",
+  "closed": false,
+  "startAt": 15,
+  "finishAt": -45,
+  "width": 6.5,
+  "shoulder": 1.5,
+  "blend": 8,
+  "smoothing": 4,
+  "maxGrade": 0.33,
+  "spacing": 1,
+  "points": [
+    [-240, -230],
+    [-200, -240],
+    [-160, -205],
+    [-195, -165],
+    [-170, -120],
+    [-125, -140],
+    [-95, -185],
+    [-50, -215],
+    [0, -190],
+    [-10, -145],
+    [30, -110],
+    [75, -135],
+    [115, -100],
+    [115, -60],
+    [115, -30],
+    [115, 40],
+    [110, 75],
+    [70, 100],
+    [30, 70],
+    [-20, 95],
+    [-60, 60],
+    [-100, 95],
+    [-150, 80],
+    [-185, 120],
+    [-150, 165],
+    [-100, 190],
+    [-50, 165],
+    [0, 200],
+    [50, 175],
+    [100, 205],
+    [150, 170],
+    [195, 200],
+    [230, 160]
+  ],
+  "notes": {
+    "0": "lähtöalue",
+    "14": "puusilta kanjonin yli alkaa",
+    "15": "silta päättyy",
+    "32": "tien loppu (maali ennen tätä)"
+  },
+  "bridges": [
+    {
+      "from": 700,
+      "to": 770
+    }
+  ]
+}
