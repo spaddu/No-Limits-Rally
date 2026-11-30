@@ -24,7 +24,7 @@ Avaa sitten selaimessa http://localhost:3000.
 ```
 npm run build     kertarakennus
 npm run watch     rakentaa, käynnistää kehityspalvelimen ja rakentaa uudelleen aina
-                  kun tiedosto muuttuu (sama kuin start-js.bat)
+                  kun tiedosto muuttuu (sama kuin start-js.bat); karttaeditori /editor
 npm run preview   kokeile valmista dist-kansiota osoitteessa http://localhost:3000
 ```
 
@@ -398,6 +398,32 @@ tien mukaan automaattisesti (leikkaukset ja penkereet), ja puut väistävät tie
 - Paina pelissä **M** nähdäksesi kartan, jossa pisteiden numerot näkyvät.
 - Reitin muuttaminen aloittaa radan ennätykset alusta (ennätys on sidottu reitin muotoon).
 
+### Karttaeditori
+
+`npm run watch` ja selaimella **http://localhost:3000/editor** (vain kehityspalvelimella;
+`npm run build` ei tee editoria distiin). Editori näyttää radan maaston ja tien samalla
+koodilla kuin peli ja tallentaa reitin tiedostoon `tracks/<ID>.json`.
+
+| Toiminto | Ohje |
+|---|---|
+| Siirrä pistettä | raahaa numeroitua pistettä |
+| Lisää piste tielle | tuplaklikkaa tietä (piste lisätään siihen kohtaan) |
+| Jatka tietä | Shift + klikkaus maastossa (loppuun; alkuun, jos piste 0 on valittu) |
+| Poista piste | Delete (vähintään 3 pistettä) |
+| Lähtö / maali | raahaa merkkiä S tai F tietä pitkin |
+| Näkymä | V = ylhäältä / 3D, F = koko alue |
+| Ylhäältä | oikea tai keskinappi = siirrä, rulla = zoom |
+| 3D | vasen = kierrä, oikea = siirrä, rulla = zoom |
+| Kumoa / tee uudelleen | Ctrl+Z / Ctrl+Y |
+| Tallenna | Ctrl+S tai Save |
+
+Paneelissa ovat valitun pisteen koordinaatit ja muistiinpano (`notes`), tien asetukset
+(leveys, luiskat, tasoitus, jyrkkyys, lähtö ja maali, lenkki) sekä tilastot (pituus,
+jyrkin kohta, tiukin mutka). Punareunainen piste on liian lähellä alueen reunaa. Tie
+päivittyy raahatessa, maasto muotoillaan uuteen tiehen, kun pisteen päästää irti.
+**Test drive** avaa pelin suoraan radalle (`/?track=FIN1`, tallennettu versio).
+Editori: `editor.html`, `editor.css`, `js/editor/`.
+
 ### Maasto (korkeuskartta)
 
 Jokaisen radan luonnollinen maasto on korkeuskarttana `tracks/<ID>.height.bin`: korkeus
@@ -465,7 +491,8 @@ peli rakentuu uudelleen ja sivu päivittyy itsestään. dist-versiossa tallennus
   - USA1 Flagstaff, USA2 Bull Mountain, USA3 Beaver Valley
   - BAH1 Long Cay, BAH2 Bullet Hill, BAH3 Treasure Cay
   - SCO1 Loch Ness, SCO2 Fort William, SCO3 Skelwick
-- `tools/devServer.mjs`: kehityspalvelin (`npm run watch`): peli ja ratojen tallennus
+- `tools/devServer.mjs`: kehityspalvelin (`npm run watch`): peli, karttaeditori ja ratojen tallennus
+- `editor.html`, `editor.css`, `js/editor/editor.js`, `js/editor/editorView.js`: karttaeditori (`/editor`)
 - `tools/trackJson.mjs`: ratatiedostojen tarkistus ja muotoilu
 - `tools/terrainGenerator.mjs`: kohinamaaston generaattori (ei pelissä; tuleva editorin "Generate random terrain")
 - `js/terrainData.js`: korkeuskarttojen luku, kirjoitus ja interpolointi

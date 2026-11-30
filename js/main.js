@@ -191,12 +191,17 @@ function closeMenu() {
   last = performance.now();
 }
 
+// Koeajo karttaeditorista: ?track=FIN1 aloittaa suoraan ajon sillä radalla (valittu auto)
+const testIdx = TRACKS.findIndex((t) => t.id === new URLSearchParams(location.search).get('track'));
+if (testIdx >= 0) menu.selectTrack(testIdx);
+
 // Ensimmäinen näkymä: viimeksi valittu rata ja auto valikon taustalla
 loaderText.textContent = `Loading ${TRACKS[menu.track].country} · ${TRACKS[menu.track].name}…`;
 loaderTip.textContent = TIPS[tipIndex++ % TIPS.length];
 await Promise.all([loaderReady(), loadTrackHeightmap(TRACKS[menu.track])]);
 buildSession(menu.track, menu.car);
-menu.open();
+if (testIdx >= 0) closeMenu();
+else menu.open();
 hideLoader();
 
 // Äänet päälle/pois: valikon nappi ja V-näppäin

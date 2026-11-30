@@ -3,7 +3,9 @@
 //   npm run build   kertarakennus (minifioitu)
 //   npm run watch   rakentaa uudelleen aina kun js/, tracks/, index.html tai style.css muuttuu,
 //                   käynnistää kehityspalvelimen (http://localhost:3000, tools/devServer.mjs:
-//                   myös ratojen tallennus) ja päivittää sivun itsestään js-muutosten jälkeen
+//                   myös ratojen tallennus) ja päivittää sivun itsestään js-muutosten jälkeen.
+//                   Lisäksi karttaeditori: http://localhost:3000/editor (js/editor/, vain
+//                   seurantatilassa; npm run build ei tee editoria distiin)
 //
 // esbuild lähtee js/main.js:stä ja seuraa import-lauseita, joten kaikki pelin
 // tiedostot sekä Three.js ja Rapier (node_modules) päätyvät yhteen tiedostoon
@@ -31,6 +33,16 @@ function copyStatic() {
   fs.copyFileSync('manifest.webmanifest', `${OUT}/manifest.webmanifest`);
   copyImages();
   copyHeightmaps();
+}
+
+/** Karttaeditorin sivu (vain seurantatilassa): editor.html bundlen kanssa ja editor.css. */
+function copyEditor() {
+  const html = fs.readFileSync('editor.html', 'utf8')
+    .replace(/\s*<script type="importmap">[\s\S]*?<\/script>/, '')
+    .replace('src="js/editor/editor.js"', 'src="editor.min.js"');
+  if (html.includes('src="js/editor/')) throw new Error('editor.html: skriptin polkua ei löytynyt');
+  fs.writeFileSync(`${OUT}/editor.html`, html);
+  fs.copyFileSync('editor.css', `${OUT}/editor.css`);
 }
 
 /** Kopioi ratojen korkeuskartat (tracks/*.height.bin) distiin; peli lataa ne radan latauksessa. */
@@ -90,12 +102,30 @@ fs.mkdirSync(OUT);
 if (watch) {
   const ctx = await esbuild.context(options);
   await ctx.watch();
+  // Karttaeditori omana bundlenaan (ei sivun automaattista päivitystä: muokkaukset säilyvät)
+  const editorCtx = await esbuild.context({
+    ...options,
+    entryPoints: ['js/editor/editor.js'],
+    outfile: `${OUT}/editor.min.js`,
+    minify: false,
+    plugins: [{
+      name: 'editor',
+      setup(build) {
+        build.onEnd((result) => {
+          if (result.errors.length) return console.log(`[${time()}] Editorissa virheitä.`);
+          copyEditor();
+        });
+      },
+    }],
+  });
+  await editorCtx.watch();
   // Kehityspalvelin dist-kansiolle ja ratojen tallennukselle (tools/devServer.mjs);
   // jos portti on varattu (esim. npx serve), kokeillaan seuraavaa
   let server = null;
   try { server = await startDevServer(ctx, { servedir: OUT }); } catch (err) { console.log(err.message); }
   if (server) {
     console.log(`Peli: http://localhost:${server.port}`);
+    console.log(`Karttaeditori: http://localhost:${server.port}/editor`);
     // Puhelimella testaamista varten: koneen osoitteet lähiverkossa
     const lan = Object.values(os.networkInterfaces()).flat()
       .filter((a) => a && a.family === 'IPv4' && !a.internal)
@@ -109,6 +139,13 @@ if (watch) {
     fs.watch(f, () => {
       clearTimeout(timer);
       timer = setTimeout(() => { copyStatic(); console.log(`[${time()}] ${f} kopioitu`); }, 100);
+    });
+  }
+  for (const f of ['editor.html', 'editor.css']) {
+    let timer;
+    fs.watch(f, () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => { copyEditor(); console.log(`[${time()}] ${f} kopioitu`); }, 100);
     });
   }
   if (fs.existsSync('tracks')) {

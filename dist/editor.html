@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NLR Editor</title>
+  <link rel="icon" type="image/png" href="images/icon-192.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,500;0,600;0,700;1,800&display=swap">
+  <link rel="stylesheet" href="editor.css">
+  <!-- Karttaeditori (js/editor/editor.js). Toimii kehityspalvelimella: npm run watch → /editor -->
+</head>
+<body>
+  <aside id="panel">
+    <header>
+      <div class="logo">NLR <b>Editor</b></div>
+      <select id="track" title="Track"></select>
+    </header>
+
+    <div class="row">
+      <button id="save" class="primary" title="Ctrl+S">Saved</button>
+      <button id="undo" title="Ctrl+Z">Undo</button>
+      <button id="redo" title="Ctrl+Y">Redo</button>
+    </div>
+    <div class="row">
+      <button id="view">3D (V)</button>
+      <button id="frame" title="F">Fit (F)</button>
+      <button id="test" title="Opens the saved track in the game">Test drive</button>
+    </div>
+
+    <section>
+      <h2>Stats</h2>
+      <div id="stats"></div>
+    </section>
+
+    <section id="point" class="empty">
+      <h2 id="pt-title">No point selected</h2>
+      <div class="grid2">
+        <label><span>x</span><input id="pt-x" type="number" step="0.5"></label>
+        <label><span>z</span><input id="pt-z" type="number" step="0.5"></label>
+      </div>
+      <label class="wide"><span>note</span><input id="pt-note" type="text" placeholder="e.g. farm, jump…"></label>
+      <button id="pt-delete" title="Delete">Delete point</button>
+    </section>
+
+    <section>
+      <h2>Road</h2>
+      <div id="settings" class="grid2"></div>
+    </section>
+
+    <section class="help">
+      <h2>Controls</h2>
+      <p><b>Drag</b> a point, <b>S</b> (start) or <b>F</b> (finish)</p>
+      <p><b>Double-click</b> road: add point</p>
+      <p><b>Shift + click</b>: extend road from the end (or from the start if point 0 is selected)</p>
+      <p><b>Delete</b>: remove point · <b>Esc</b>: deselect</p>
+      <p>Top: <b>right drag</b> pan · <b>wheel</b> zoom</p>
+      <p>3D: <b>left</b> rotate · <b>right</b> pan · <b>wheel</b> zoom</p>
+    </section>
+
+    <button id="revert" class="quiet">Revert to saved</button>
+    <div id="status"></div>
+  </aside>
+
+  <main id="viewport">
+    <div id="handles">
+      <div id="mk-start" class="mk" title="Start line">S</div>
+      <div id="mk-finish" class="mk" title="Finish line">F</div>
+    </div>
+    <div id="cursor" hidden></div>
+  </main>
+
+  <script type="module" src="editor.min.js"></script>
+</body>
+</html>

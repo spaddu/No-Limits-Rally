@@ -1,5 +1,5 @@
-// Kehityspalvelin (npm run watch): peli http://localhost:3000 ja ratojen tallennusrajapinta
-// tuleville työkaluille (karttaeditori).
+// Kehityspalvelin (npm run watch): peli http://localhost:3000, karttaeditori /editor ja
+// ratojen tallennusrajapinta.
 //
 //   GET  /api/tracks        radat: [{ id, name }]
 //   GET  /api/tracks/FIN1   radan tiedosto tracks/FIN1.json sellaisenaan
@@ -34,6 +34,8 @@ export async function startDevServer(ctx, { servedir, ports = [3000, 3010] }) {
     if (req.url.startsWith('/api/')) {
       handleApi(req, res, server.address().port).catch((err) => send(res, 500, { error: String(err?.message ?? err) }));
     } else {
+      // Karttaeditori: /editor → editor.html (build.mjs tekee sen seurantatilassa)
+      if (/^\/editor\/?(\?.*)?$/.test(req.url)) req.url = req.url.replace(/^\/editor\/?/, '/editor.html');
       proxy(req, res, es.port);
     }
   });
