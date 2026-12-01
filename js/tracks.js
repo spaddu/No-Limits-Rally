@@ -12,6 +12,7 @@
 //
 //  scenery-asetukset riippuvat teemasta:
 //    forest:  trees, rocks, forestCover (tiheys), clearcuts ja fields [[x, z, säde], …],
+//             edgeTrees = puita myös alueen reunakaistalle (radoille ilman reunavuoria),
 //             farmsteads [{ at, side }] = pihapiiri (2 vanhaa taloa, koivut, maitolaituri)
 //             at metreinä tien alusta, side 1 = tien oikealla, -1 = vasemmalla puolella,
 //             legacyDistance (vain Harju)
@@ -89,7 +90,7 @@ export const TRACKS = [
     theme: 'forest',
     road: FIN3,
     scenery: {
-      trees: 9000, rocks: 540, seed: 77, forestCover: 0.15,
+      trees: 9000, edgeTrees: 5000, rocks: 540, seed: 77, forestCover: 0.15,
       fields: [[-120, 236, 62], [70, 60, 58], [110, -14, 62], [-110, -152, 55], [325, 215, 60], [40, 330, 60], [-320, 170, 55]],
       clearcuts: [[-200, -95, 40], [330, -200, 40], [-250, 330, 40]],
     },

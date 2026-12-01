@@ -47,48 +47,70 @@ export function createScenery(scene, world, RAPIER, terrain, road, options = {},
   const leafColors = ['#2f7d3b', '#3b8f45', '#2a6e3a', '#4a9a3f'].map((c) => new THREE.Color(c));
 
   let placed = 0;
-  let generated = 0;   // arvotut puut (myös pihoilta pois jätetyt), jotta arvontajärjestys pysyy samana
-  for (let attempt = 0; attempt < 120000 && generated < TREE_COUNT; attempt++) {
-    const x = (rand() * 2 - 1) * limit;
-    const z = (rand() * 2 - 1) * limit;
-    const rd = terrain.roadDistanceAt(x, z);
-    if (rd < roadClear) continue;
-    if (layout && layout.zoneAt(x, z) > 0) continue;   // hakkuuaukea tai pelto
 
-    // Metsiköt ryhmiin
-    const f = forest(x * 0.012, z * 0.012) + cover;
-    let chance = f > 0.15 ? 0.6 : f > -0.1 ? 0.3 : 0.015;
-    // Tien varressa vuorottelevat tiheä metsä ja aukeat kohdat
-    if (rd < 40) {
-      const dense = roadside(x * 0.018, z * 0.018) > -0.25;
-      if (dense) chance = Math.max(chance, 1 - (rd - roadClear) * 0.012);
+  /**
+   * Arpoo puita alueelle: sample(rnd) palauttaa [x, z] tai null (ei kelpaa), count = montako
+   * puuta arvotaan. Sama metsän tiheys, tien varsi ja rinne-/korkeusrajat kaikkialla.
+   */
+  const plantTrees = (rnd, count, maxAttempts, sample) => {
+    let made = 0;
+    for (let attempt = 0; attempt < maxAttempts && made < count; attempt++) {
+      const p = sample(rnd);
+      if (!p) continue;
+      const [x, z] = p;
+      const rd = terrain.roadDistanceAt(x, z);
+      if (rd < roadClear) continue;
+      if (layout && layout.zoneAt(x, z) > 0) continue;   // hakkuuaukea tai pelto
+
+      // Metsiköt ryhmiin
+      const f = forest(x * 0.012, z * 0.012) + cover;
+      let chance = f > 0.15 ? 0.6 : f > -0.1 ? 0.3 : 0.015;
+      // Tien varressa vuorottelevat tiheä metsä ja aukeat kohdat
+      if (rd < 40) {
+        const dense = roadside(x * 0.018, z * 0.018) > -0.25;
+        if (dense) chance = Math.max(chance, 1 - (rd - roadClear) * 0.012);
+      }
+      if (rnd() > chance) continue;
+
+      if (slopeAt(x, z) > 0.5) continue;
+      if (baseH(x, z) > 22) continue;
+
+      const s = 0.8 + rnd() * 0.7;
+      const sy = s * (0.85 + rnd() * 0.35);
+      const yaw = rnd() * Math.PI * 2;
+      col.copy(leafColors[Math.floor(rnd() * leafColors.length)]).multiplyScalar(0.9 + rnd() * 0.2);
+      made++;
+      if (clearAt && clearAt(x, z)) continue;   // piha
+
+      const h = terrain.heightAt(x, z);
+      pos.set(x, h - 0.15, z);
+      q.setFromAxisAngle(up, yaw);
+      scl.set(s, sy, s);
+      m.compose(pos, q, scl);
+      trunks.add(m);
+      leavesA.add(m, col);
+      leavesB.add(m, col);
+
+      world.createCollider(
+        RAPIER.ColliderDesc.cylinder(1.6 * sy, 0.35 * s).setTranslation(x, h + 1.6 * sy, z),
+        fixedBody,
+      );
+      placed++;
     }
-    if (rand() > chance) continue;
+    return made;
+  };
 
-    if (slopeAt(x, z) > 0.5) continue;
-    if (baseH(x, z) > 22) continue;
+  // Pääalue reunavuorten alkuun asti (arvontajärjestys sama kuin ennen: rand)
+  plantTrees(rand, TREE_COUNT, 120000, (rnd) => [(rnd() * 2 - 1) * limit, (rnd() * 2 - 1) * limit]);
 
-    const s = 0.8 + rand() * 0.7;
-    const sy = s * (0.85 + rand() * 0.35);
-    const yaw = rand() * Math.PI * 2;
-    col.copy(leafColors[Math.floor(rand() * leafColors.length)]).multiplyScalar(0.9 + rand() * 0.2);
-    generated++;
-    if (clearAt && clearAt(x, z)) continue;   // piha
-
-    const h = terrain.heightAt(x, z);
-    pos.set(x, h - 0.15, z);
-    q.setFromAxisAngle(up, yaw);
-    scl.set(s, sy, s);
-    m.compose(pos, q, scl);
-    trunks.add(m);
-    leavesA.add(m, col);
-    leavesB.add(m, col);
-
-    world.createCollider(
-      RAPIER.ColliderDesc.cylinder(1.6 * sy, 0.35 * s).setTranslation(x, h + 1.6 * sy, z),
-      fixedBody,
-    );
-    placed++;
+  // Reunakaista (options.edgeTrees): radoille, joiden reunoilla ei ole vuoria. Oma arvonta,
+  // joten pääalueen puut ja kivet pysyvät täsmälleen ennallaan.
+  if (options.edgeTrees) {
+    const outer = terrain.half - 3;
+    plantTrees(mulberry32((options.seed ?? 99) + 7919), options.edgeTrees, options.edgeTrees * 30, (rnd) => {
+      const x = (rnd() * 2 - 1) * outer, z = (rnd() * 2 - 1) * outer;
+      return Math.max(Math.abs(x), Math.abs(z)) > limit ? [x, z] : null;
+    });
   }
   for (const batch of [trunks, leavesA, leavesB]) batch.build(scene);
 
