@@ -11,7 +11,8 @@
 //  tien reitti tiedostossa tracks/<id>.json. Täällä ovat maisema, tunnelma ja vesi.
 //
 //  scenery-asetukset riippuvat teemasta:
-//    forest:  trees, rocks, forestCover (tiheys), clearcuts ja fields [[x, z, säde], …],
+//    forest:  trees, rocks, forestCover (tiheys), treeScale (kuusten koko, oletus 2),
+//             clearcuts ja fields [[x, z, säde], …],
 //             edgeTrees = puita myös alueen reunakaistalle (radoille ilman reunavuoria),
 //             farmsteads [{ at, side }] = pihapiiri (2 vanhaa taloa, koivut, maitolaituri)
 //             cottages [{ at, side }] = mummonmökki (mökki, puuvaja, lipputanko, koivut)

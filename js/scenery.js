@@ -34,6 +34,7 @@ export function createScenery(scene, world, RAPIER, terrain, road, options = {},
 
   // --- Puut ------------------------------------------------------------------
   const TREE_COUNT = options.trees ?? 2600;
+  const TREE_SCALE = options.treeScale ?? 2;   // kuusten koko (1 = alkuperäinen pieni kuusi)
   const trunkGeo = new THREE.CylinderGeometry(0.2, 0.3, 1.6, 6).translate(0, 0.8, 0);
   const leafGeoA = new THREE.ConeGeometry(1.5, 2.6, 7).translate(0, 2.6, 0);
   const leafGeoB = new THREE.ConeGeometry(1.05, 2.0, 7).translate(0, 3.8, 0);
@@ -75,7 +76,7 @@ export function createScenery(scene, world, RAPIER, terrain, road, options = {},
       if (slopeAt(x, z) > 0.5) continue;
       if (baseH(x, z) > 22) continue;
 
-      const s = 0.8 + rnd() * 0.7;
+      const s = (0.8 + rnd() * 0.7) * TREE_SCALE;
       const sy = s * (0.85 + rnd() * 0.35);
       const yaw = rnd() * Math.PI * 2;
       col.copy(leafColors[Math.floor(rnd() * leafColors.length)]).multiplyScalar(0.9 + rnd() * 0.2);
@@ -83,7 +84,7 @@ export function createScenery(scene, world, RAPIER, terrain, road, options = {},
       if (clearAt && clearAt(x, z)) continue;   // piha
 
       const h = terrain.heightAt(x, z);
-      pos.set(x, h - 0.15, z);
+      pos.set(x, h - 0.15 * TREE_SCALE, z);   // runko hieman maan sisään rinteessä
       q.setFromAxisAngle(up, yaw);
       scl.set(s, sy, s);
       m.compose(pos, q, scl);
