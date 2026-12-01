@@ -14,6 +14,9 @@
 //    forest:  trees, rocks, forestCover (tiheys), clearcuts ja fields [[x, z, säde], …],
 //             edgeTrees = puita myös alueen reunakaistalle (radoille ilman reunavuoria),
 //             farmsteads [{ at, side }] = pihapiiri (2 vanhaa taloa, koivut, maitolaituri)
+//             cottages [{ at, side }] = mummonmökki (mökki, puuvaja, lipputanko, koivut)
+//             logcamps [{ at, side }] = tukkikämppä (kämppä, tukkipinot, kärry, työkalut)
+//             yellowHouses [{ at, side }] = Ouninpohjan keltainen talo
 //             at metreinä tien alusta, side 1 = tien oikealla, -1 = vasemmalla puolella,
 //             legacyDistance (vain Harju)
 //    tuscany: houses, vineyards, landmark [x, z], village { from, to } (m tien alusta),
@@ -66,7 +69,10 @@ export const TRACKS = [
     color: '#3f8f4a',
     theme: 'forest',
     road: FIN1,
-    scenery: { trees: 2600, seed: 99, legacyDistance: true, farmsteads: [{ at: 519, side: -1 }] },
+    scenery: {
+      trees: 2600, seed: 99, legacyDistance: true, farmsteads: [{ at: 519, side: -1 }],
+      cottages: [{ at: 1695, side: 1 }],   // mummonmökki maalin jälkeen oikealla
+    },
   },
   {
     id: 'FIN2',
@@ -79,12 +85,13 @@ export const TRACKS = [
     scenery: {
       trees: 4200, seed: 41, forestCover: 0.25,
       clearcuts: [[-130, 150, 45], [20, 15, 42], [120, -110, 45], [70, -200, 40], [-135, -125, 42]],
+      logcamps: [{ at: 1150, side: -1 }],   // vanha tukkikämppä hakkuuaukealla
     },
   },
   {
     id: 'FIN3',
     country: 'Finland',
-    name: 'Ouninpohja (LONG)',
+    name: 'Ouninpohja',
     description: 'The long one: fast straights, tight corners, forests and open fields',
     color: '#5c8a3c',
     theme: 'forest',
@@ -93,6 +100,7 @@ export const TRACKS = [
       trees: 9000, edgeTrees: 5000, rocks: 540, seed: 77, forestCover: 0.15,
       fields: [[-120, 236, 62], [70, 60, 58], [110, -14, 62], [-110, -152, 55], [325, 215, 60], [40, 330, 60], [-320, 170, 55]],
       clearcuts: [[-200, -95, 40], [330, -200, 40], [-250, 330, 40]],
+      yellowHouses: [{ at: 1765, side: -1 }],   // keltaisen talon hyppy
     },
   },
 
