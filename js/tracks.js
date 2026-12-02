@@ -21,7 +21,9 @@
 //             at metreinä tien alusta, side 1 = tien oikealla, -1 = vasemmalla puolella,
 //             legacyDistance (vain Harju)
 //    tuscany: houses, vineyards, landmark [x, z], village { from, to } (m tien alusta),
-//             meadow (niittyjen osuus), groves, pines, cypressRows, bales, rocks
+//             meadow (niittyjen osuus), groves, pines, cypressRows, bales, rocks,
+//             woods (tammimetsiköitä), shrubs (pensaita aukeille), moreHouses (taloja tien lähelle),
+//             edgeWoods / edgeShrubs (metsiköitä ja pensaita alueen reunakaistalle)
 //    desert:  pyramids [[x, z, kanta, korkeus], …], houses, palms, rocks,
 //             oases [[x, z, säde], …] (keitaat: palmut ja kasvillisuus),
 //             delta [dx, dz, siirtymä, leveys] (Niilin suiston pellot suunnan (dx, dz) puolella)
@@ -114,7 +116,11 @@ export const TRACKS = [
     color: '#c27a43',
     theme: 'tuscany',
     road: ITA1,
-    scenery: { seed: 12, houses: 10, vineyards: 15, cypressRows: 7, groves: 8, pines: 45, bales: 70, rocks: 80, landmark: [-55, -110] },
+    scenery: {
+      seed: 12, houses: 10, vineyards: 15, cypressRows: 7, groves: 8, pines: 45, bales: 70, rocks: 80, landmark: [-55, -110],
+      woods: 350, shrubs: 1700, moreHouses: 15,   // metsiköt, pensaat aukeille ja lisää taloja tien lähelle
+      edgeWoods: 60, edgeShrubs: 400,   // reunakaista (vuoret poistettu)
+    },
   },
   {
     id: 'ITA2',

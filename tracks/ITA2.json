@@ -3,8 +3,8 @@
   "name": "Tricarico",
   "about": "Kapea vuoristotie laaksosta vuoren yli, viinitarhoja rinteillä.",
   "closed": false,
-  "startAt": 15,
-  "finishAt": -45,
+  "startAt": 137,
+  "finishAt": -115,
   "width": 6,
   "shoulder": 1.5,
   "blend": 7,
@@ -32,7 +32,7 @@
     [115, -80],
     [85, -95],
     [60, -75],
-    [30, -90],
+    [33.2, -97],
     [10, -120],
     [-20, -140],
     [-55, -158],
@@ -56,11 +56,12 @@
     [-120, 210],
     [-120, 165],
     [-128, 125],
-    [-132, 85]
+    [-133, 89.9],
+    [-120.5, 47.7]
   ],
   "notes": {
     "0": "lähtöalue",
     "28": "jatko vuoren länsirinnettä alas",
-    "44": "tien loppu (maali ennen tätä)"
+    "45": "tien loppu (maali ennen tätä)"
   }
 }

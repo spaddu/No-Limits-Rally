@@ -1,8 +1,11 @@
 // Italian kukkulat (Torrevecchia): pellot, viinitarhat, maatalot, sypressit,
 // oliivipuut, pinjat, heinäpaalit ja vanha torni mäen laella.
+// Lisäksi (omalla arvonnallaan, ei muuta muuta maisemaa): options.woods = tammimetsiköiden
+// määrä, options.shrubs = pensaita aukeille, options.moreHouses = maataloja lisää tien lähelle,
+// options.edgeWoods / edgeShrubs = metsiköitä ja pensaita alueen reunakaistalle.
 
 import * as THREE from 'three';
-import { createNoise2D, smoothstep } from './noise.js';
+import { createNoise2D, mulberry32, smoothstep } from './noise.js';
 import {
   UP, slopeAt, flatMaterial, InstanceBatch, addCylinderCollider, addBoxCollider,
   gableRoofGeometry, scatterRocks,
@@ -93,6 +96,11 @@ export function planTuscany(terrain, road, options, rand) {
     plots.push({ cx, cz, ang, ca, sa, hw, hd });
   }
 
+  /** Onko viinitarha lähempänä kuin r metriä (talon paikan tarkistus). */
+  const layout0 = {
+    plotNear: (x, z, r) => plots.some((p) => Math.hypot(p.cx - x, p.cz - z) < Math.hypot(p.hw, p.hd) + r),
+  };
+
   /** Viinitarha ja rivinumero kohdassa (x, z), tai null. */
   const plotAt = (x, z) => {
     for (const p of plots) {
@@ -118,8 +126,27 @@ export function planTuscany(terrain, road, options, rand) {
     }
   }
 
+  // --- Lisää maataloja tien lähelle (options.moreHouses, oma arvonta) ------------------
+  const extraHouses = [];
+  if (options.moreHouses) {
+    const r2 = mulberry32((options.seed ?? 1) * 31 + 7);
+    const all = () => [...houses, ...extraHouses];
+    for (let attempt = 0; attempt < 2000 && extraHouses.length < options.moreHouses; attempt++) {
+      const s = Math.floor(sampleRange[0] + r2() * (sampleRange[1] - sampleRange[0]));
+      const sd = r2() < 0.5 ? -1 : 1;
+      const [x, z] = offsetPoint(s, sd * (18 + r2() * 10));
+      if (terrain.roadDistanceAt(x, z) < 16) continue;
+      if (villageAt(x, z) || layout0.plotNear(x, z, 12)) continue;
+      if (slopeAt(terrain, x, z) > 0.16 || slopeAt(terrain, x + 5, z + 5) > 0.22 || slopeAt(terrain, x - 5, z - 5) > 0.22) continue;
+      if (all().some((h) => Math.hypot(h.x - x, h.z - z) < 60)) continue;
+      if (tower && Math.hypot(tower.x - x, tower.z - z) < 30) continue;
+      const yaw = Math.atan2(road.xs[s] - x, road.zs[s] - z);
+      extraHouses.push({ x, z, yaw, roadS: s });
+    }
+  }
+
   const roadAlt = village ? { from: village.s0, to: village.s1, palette: COBBLES } : null;
-  return { fieldAt, plotAt, plots, houses, tower, village, villageAt, roadAlt };
+  return { fieldAt, plotAt, plots, houses, extraHouses, tower, village, villageAt, roadAlt };
 }
 
 /** Maaston väri Italian kukkuloille. */
@@ -177,6 +204,7 @@ export function buildTuscany({ scene, world, RAPIER, terrain, road, layout, rand
   const H = (x, z) => terrain.heightAt(x, z);
   const taken = [];   // varatut paikat [x, z, säde], ettei puita tule talojen päälle
   const free = (x, z, r) => !taken.some(([tx, tz, tr]) => Math.hypot(tx - x, tz - z) < tr + r) && !layout.plotAt(x, z) && !layout.villageAt(x, z);
+  for (const h of layout.extraHouses) taken.push([h.x, h.z, 13]);   // lisätalojen paikat varataan heti
 
   // --- Viinitarhat: rivit pensaita, päätytolpat, rivikohtaiset törmäysmuodot -----
   const vines = new InstanceBatch(new THREE.DodecahedronGeometry(0.5, 0), flatMaterial('#ffffff'));
@@ -216,8 +244,8 @@ export function buildTuscany({ scene, world, RAPIER, terrain, road, layout, rand
   const roofMat = flatMaterial('#b5532f');
   const darkMat = flatMaterial('#4a3828');
   const shutterMat = flatMaterial('#5d7a4a');
-  const cypressPts = [];
-  for (const h of layout.houses) {
+  /** Maatalo ja sypressikuja talolta tielle (kujan puut listaan cypressOut). */
+  const buildHouse = (h, cypressOut) => {
     const g = new THREE.Group();
     const base = Math.min(H(h.x, h.z), H(h.x + 6, h.z), H(h.x - 6, h.z), H(h.x, h.z + 6), H(h.x, h.z - 6)) - 0.6;
     g.position.set(h.x, base, h.z);
@@ -261,10 +289,12 @@ export function buildTuscany({ scene, world, RAPIER, terrain, road, layout, rand
       for (const sd of [-3.2, 3.2]) {
         const x = h.x + dx * d - dz * sd, z = h.z + dz * d + dx * sd;
         if (terrain.roadDistanceAt(x, z) < flat + 2.5) continue;
-        cypressPts.push([x, z]);
+        cypressOut.push([x, z]);
       }
     }
-  }
+  };
+  const cypressPts = [];
+  for (const h of layout.houses) buildHouse(h, cypressPts);
 
   // --- Torni ----------------------------------------------------------------------
   if (layout.tower) {
@@ -316,22 +346,27 @@ export function buildTuscany({ scene, world, RAPIER, terrain, road, layout, rand
     cypressPts.push([x, z]);
     if (rand() < 0.5) cypressPts.push([x + 3 + rand() * 2, z + rand() * 3]);
   }
-  const cypress = new InstanceBatch(new THREE.IcosahedronGeometry(1, 0), flatMaterial('#ffffff'), { tag: 'tree' });
-  const cypressTrunk = new InstanceBatch(new THREE.CylinderGeometry(0.15, 0.2, 1.2, 5).translate(0, 0.6, 0), flatMaterial('#6a4e34'), { tag: 'tree' });
   const cypressGreens = ['#2f4d28', '#36552c', '#2a4524', '#3b5a2f'].map((c) => new THREE.Color(c));
-  for (const [x, z] of cypressPts) {
-    if (!free(x, z, 1)) continue;
-    const y = H(x, z);
-    const hgt = 3.4 + rand() * 1.6;
-    m.compose(p.set(x, y + 0.6 + hgt, z), q.setFromAxisAngle(UP, rand() * 6.28), s.set(0.85 + rand() * 0.2, hgt, 0.85 + rand() * 0.2));
-    cypress.add(m, col.copy(cypressGreens[(rand() * 4) | 0]));
-    m.compose(p.set(x, y - 0.1, z), q.identity(), s.set(1, 1, 1));
-    cypressTrunk.add(m);
-    addCylinderCollider(world, RAPIER, body, x, y, z, hgt * 1.6, 0.55);
-    taken.push([x, z, 1.2]);
-  }
-  cypress.build(scene);
-  cypressTrunk.build(scene);
+  /** Sypressit annettuihin kohtiin (rnd = arvonta). */
+  const plantCypresses = (pts, rnd) => {
+    const cypress = new InstanceBatch(new THREE.IcosahedronGeometry(1, 0), flatMaterial('#ffffff'), { tag: 'tree' });
+    const cypressTrunk = new InstanceBatch(new THREE.CylinderGeometry(0.15, 0.2, 1.2, 5).translate(0, 0.6, 0), flatMaterial('#6a4e34'), { tag: 'tree' });
+    for (const [x, z] of pts) {
+      if (!free(x, z, 1)) continue;
+      const y = H(x, z);
+      const hgt = 3.4 + rnd() * 1.6;
+      // Latvuksen alakärki (ikosaedrin alin kärki on 0,85 × korkeus keskeltä) rungon sisään
+      m.compose(p.set(x, y + 0.75 + hgt * 0.85, z), q.setFromAxisAngle(UP, rnd() * 6.28), s.set(0.85 + rnd() * 0.2, hgt, 0.85 + rnd() * 0.2));
+      cypress.add(m, col.copy(cypressGreens[(rnd() * 4) | 0]));
+      m.compose(p.set(x, y - 0.1, z), q.identity(), s.set(1, 1, 1));
+      cypressTrunk.add(m);
+      addCylinderCollider(world, RAPIER, body, x, y, z, hgt * 1.6, 0.55);
+      taken.push([x, z, 1.2]);
+    }
+    cypress.build(scene);
+    cypressTrunk.build(scene);
+  };
+  plantCypresses(cypressPts, rand);
 
   // --- Oliivilehdot ja pinjat ---------------------------------------------------
   const oliveTrunk = new InstanceBatch(new THREE.CylinderGeometry(0.18, 0.3, 1.8, 5).translate(0, 0.9, 0), flatMaterial('#6e5c47'), { tag: 'tree' });
@@ -396,10 +431,95 @@ export function buildTuscany({ scene, world, RAPIER, terrain, road, layout, rand
   scatterRocks(scene, world, RAPIER, body, terrain, rand, {
     count: options.rocks ?? 50, clear: flat + 3, limit, sizeMax: 1.4,
     colorFn: (r) => new THREE.Color().setHSL(0.1, 0.12, 0.62 + r() * 0.12),
-    skip: layout.villageAt,
+    skip: (x, z) => layout.villageAt(x, z) || layout.extraHouses.some((h) => Math.hypot(h.x - x, h.z - z) < 10),
   });
 
   if (layout.village) buildVillage({ scene, world, RAPIER, terrain, road, layout, rand, body });
+
+  // ===== Lisäykset omalla arvonnalla: muu maisema pysyy ennallaan =====================
+  const r2 = mulberry32((options.seed ?? 1) * 17 + 101);
+
+  // --- Lisää maataloja tien lähelle ---------------------------------------------------
+  if (layout.extraHouses.length) {
+    const pts = [];
+    for (const h of layout.extraHouses) buildHouse(h, pts);
+    plantCypresses(pts, r2);
+  }
+
+  // --- Tammimetsiköt: pieniä tiheitä puuryhmiä aukeiden välissä -----------------------
+  // Reunakaista (options.edgeWoods / edgeShrubs): radoille, joiden reunoilta vuoret on
+  // poistettu. Oma arvonta, joten keskialueen metsiköt pysyvät ennallaan.
+  const edge = terrain.half - 4;
+  const inner = () => [(r2() * 2 - 1) * limit, (r2() * 2 - 1) * limit];
+  const ringRand = mulberry32((options.seed ?? 1) * 13 + 977);
+  const ring = () => {
+    for (;;) {
+      const x = (ringRand() * 2 - 1) * edge, z = (ringRand() * 2 - 1) * edge;
+      if (Math.max(Math.abs(x), Math.abs(z)) > limit) return [x, z];
+    }
+  };
+  const oakTrunk = new InstanceBatch(new THREE.CylinderGeometry(0.2, 0.32, 1, 6).translate(0, 0.5, 0), flatMaterial('#5e4a36'), { tag: 'tree' });
+  const oakCrown = new InstanceBatch(new THREE.IcosahedronGeometry(1, 0), flatMaterial('#ffffff'), { tag: 'tree' });
+  const oakGreens = ['#4f6b33', '#5b7a3a', '#46602e', '#62803f', '#55703a'].map((c) => new THREE.Color(c));
+  const plantWoods = (count, rnd, sample, maxAttempts = 3000) => {
+    let made = 0;
+    for (let attempt = 0; attempt < maxAttempts && made < count; attempt++) {
+      const [cx, cz] = sample();
+      const R = 11 + rnd() * 13;
+      const rd = terrain.roadDistanceAt(cx, cz);
+      if (rd < flat + 8 + R * 0.4 || slopeAt(terrain, cx, cz) > 0.5 || !free(cx, cz, R * 0.5)) continue;
+      made++;
+      const n = Math.round(R * R * 0.045);
+      let placed = 0;
+      for (let i = 0; i < n * 3 && placed < n; i++) {
+        const a = rnd() * 6.28, d = Math.sqrt(rnd()) * R;
+        const x = cx + Math.cos(a) * d, z = cz + Math.sin(a) * d * (0.7 + rnd() * 0.3);
+        if (Math.max(Math.abs(x), Math.abs(z)) > terrain.half - 2) continue;
+        if (terrain.roadDistanceAt(x, z) < flat + 4 || slopeAt(terrain, x, z) > 0.6 || !free(x, z, 2.2)) continue;
+        const y = H(x, z);
+        const hgt = 4 + rnd() * 3.5, cw = 2.2 + rnd() * 1.4;
+        m.compose(p.set(x, y - 0.2, z), q.identity(), s.set(1, hgt, 1));
+        oakTrunk.add(m);
+        const c = oakGreens[(rnd() * oakGreens.length) | 0];
+        m.compose(p.set(x, y + hgt + cw * 0.35, z), q.setFromAxisAngle(UP, rnd() * 6.28), s.set(cw, cw * 0.85, cw));
+        oakCrown.add(m, col.copy(c).multiplyScalar(0.9 + rnd() * 0.2));
+        const ox = (rnd() - 0.5) * cw, oz = (rnd() - 0.5) * cw;   // toinen latvus vinosti
+        m.compose(p.set(x + ox, y + hgt + cw * 0.9, z + oz), q.setFromAxisAngle(UP, rnd() * 6.28), s.set(cw * 0.7, cw * 0.6, cw * 0.7));
+        oakCrown.add(m, col.copy(c).multiplyScalar(0.95 + rnd() * 0.2));
+        addCylinderCollider(world, RAPIER, body, x, y, z, hgt + 1, 0.35);
+        taken.push([x, z, 2.2]);
+        placed++;
+      }
+    }
+  };
+  if (options.woods) plantWoods(options.woods, r2, inner);
+
+  // --- Pensaat aukeilla: matalia macchia-pensaita pieninä ryhminä (ei törmäysmuotoja) ----
+  const bush = new InstanceBatch(new THREE.IcosahedronGeometry(1, 0), flatMaterial('#ffffff'), { castShadow: false });
+  const bushGreens = ['#6f7f45', '#7d8b4e', '#5f7240', '#8a9358', '#6a7a3f'].map((c) => new THREE.Color(c));
+  const plantShrubs = (count, rnd, sample) => {
+    let made = 0;
+    for (let attempt = 0; attempt < count * 8 && made < count; attempt++) {
+      const [gx, gz] = sample();
+      const group = 1 + Math.floor(rnd() * 4);
+      for (let k = 0; k < group; k++) {
+        const x = gx + (rnd() - 0.5) * 5, z = gz + (rnd() - 0.5) * 5;
+        if (terrain.roadDistanceAt(x, z) < flat + 2.5 || slopeAt(terrain, x, z) > 0.7 || !free(x, z, 1.2)) continue;
+        const sc = 0.45 + rnd() * 0.6;
+        m.compose(p.set(x, H(x, z) + sc * 0.35, z), q.setFromAxisAngle(UP, rnd() * 6.28), s.set(sc * 1.3, sc * 0.8, sc * 1.1));
+        bush.add(m, col.copy(bushGreens[(rnd() * bushGreens.length) | 0]));
+        made++;
+      }
+    }
+  };
+  if (options.shrubs) plantShrubs(options.shrubs, r2, inner);
+
+  // Reunakaista: metsiköt ja pensaat omalla arvonnallaan
+  if (options.edgeWoods) plantWoods(options.edgeWoods, ringRand, ring);
+  if (options.edgeShrubs) plantShrubs(options.edgeShrubs, ringRand, ring);
+  oakTrunk.build(scene);
+  oakCrown.build(scene);
+  bush.build(scene);
 }
 
 // --- Italialainen kylä: talot kujan molemmin puolin ja kirkontorni -------------------
