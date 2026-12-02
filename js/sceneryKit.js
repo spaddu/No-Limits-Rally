@@ -75,6 +75,12 @@ export class InstanceBatch {
   }
 }
 
+// Törmäysryhmät (Rapier: ylä 16 bittiä = jäsenyys, ala 16 = kenen kanssa törmää).
+// Kaiteet (guardrails.js) ovat omassa ryhmässään, jota renkaiden säteet eivät näe: muuten
+// kaidetta vasten nojaavan auton renkaat nousisivat kaiteen päälle ja auto kaatuisi.
+export const RAIL_GROUPS = (0x0002 << 16) | 0xffff;
+export const WHEEL_RAY_GROUPS = (0x0001 << 16) | (0xffff & ~0x0002);
+
 /** Pystysuora sylinteri-törmäysmuoto (pohja kohdassa y). */
 export function addCylinderCollider(world, RAPIER, body, x, y, z, height, radius) {
   world.createCollider(

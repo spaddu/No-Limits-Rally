@@ -31,6 +31,8 @@
 //             canalShrubs = pensaiden väli (m) peltolohkojen välisillä kanavilla
 //    arizona: forest { from, to, radius }, houses [{ at, side }], overpass { at, height },
 //             pines, shrubs, rocks, formations (kalliomuodostelmat)
+//             guardrails (puukaiteet jyrkkien pudotusten kohdalle, katso guardrails.js):
+//               { drop, minLength, extra, gap, add: [{ from, to, side }], skip: [[from, to]] }
 //    tropical: palms, jungle (0…1), trees, bushes, rocks, huts (olkikattomajat),
 //             formations (kalkkikivimuodostelmat), village { from, to }
 //    highlands (Skotlanti): heather, grass, gorse, birches, rocks, pebbles, cairns, outcrops,
@@ -210,7 +212,7 @@ export const TRACKS = [
     color: '#a5532f',
     theme: 'arizona',
     road: USA2,
-    scenery: { seed: 83, shrubs: 1300, rocks: 650, formations: 18 },
+    scenery: { seed: 83, shrubs: 1300, rocks: 650, formations: 18, guardrails: { drop: 7 } },
   },
   {
     id: 'USA3',

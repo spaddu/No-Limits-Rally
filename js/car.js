@@ -5,6 +5,7 @@
 
 import * as THREE from 'three';
 import { mergeStatic } from './staticBatch.js';
+import { WHEEL_RAY_GROUPS } from './sceneryKit.js';
 import { buildHatchBody, addHatchRim } from './modelHatch.js';
 import { buildRetroBody, addRetroRim } from './modelRetro.js';
 import { buildWrcBody, addWrcRim } from './modelWrc.js';
@@ -395,7 +396,7 @@ export class Car {
       v.setWheelSteering(i, front ? this.steer : 0);
     }
 
-    v.updateVehicle(dt);
+    v.updateVehicle(dt, undefined, WHEEL_RAY_GROUPS);   // renkaat eivät nouse kaiteiden päälle
 
     // 3. Pyörähdyssuoja: verrataan kiertymisnopeutta siihen, mitä ohjaus ja vauhti selittävät
     //    (polkupyörämalli: yaw = v · tan(ohjaus) / akseliväli) ja vaimennetaan ylimenevä osa

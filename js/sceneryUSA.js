@@ -14,6 +14,7 @@ import { createNoise2D, smoothstep } from './noise.js';
 import {
   UP, slopeAt, flatMaterial, InstanceBatch, addCylinderCollider, addBoxCollider, gableRoofGeometry, scatterRocks,
 } from './sceneryKit.js';
+import { buildGuardrails } from './guardrails.js';
 
 // Kalliokerrosten värit alhaalta ylös (toistuvat)
 const STRATA = ['#9b4a2a', '#a8573a', '#b8663d', '#c47a4c', '#cf8f60', '#bf7448', '#ad5e3b', '#9e5032'].map((c) => new THREE.Color(c));
@@ -259,6 +260,7 @@ export function buildArizona({ scene, world, RAPIER, terrain, road, layout, rand
   for (const fr of layout.houses) buildHouse({ scene, world, RAPIER, terrain, road, fr, rand, body });
   for (const b of road.bridges) buildDeckBridge({ scene, world, RAPIER, terrain, road, b, body });
   if (options.overpass) buildOverpass({ scene, world, RAPIER, terrain, road, o: options.overpass, body, rand });
+  if (options.guardrails) layout.guardrails = buildGuardrails({ scene, world, RAPIER, terrain, road, options: options.guardrails });
 }
 
 // --- Amerikkalainen omakotitalo: lautaverhous, kuisti, autotalli ja postilaatikko -----------
