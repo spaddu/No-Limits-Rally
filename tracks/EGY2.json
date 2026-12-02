@@ -3,8 +3,8 @@
   "name": "Giza",
   "about": "Jyrkkiä dyynejä ja rinteitä, pyramidit koillisessa.",
   "closed": false,
-  "startAt": 15,
-  "finishAt": -45,
+  "startAt": 24,
+  "finishAt": -81,
   "width": 7.5,
   "shoulder": 1.5,
   "blend": 8,
@@ -22,7 +22,8 @@
     [-90, 100],
     [-75, 65],
     [-100, 35],
-    [-130, 10],
+    [-131.8, 10.8],
+    [-155.3, -1.4],
     [-175, -5],
     [-215, -35],
     [-225, -80],
@@ -45,12 +46,12 @@
     [212, 150],
     [165, 185],
     [115, 155],
-    [65, 190],
-    [20, 165]
+    [54.3, 196.8],
+    [18.9, 165.5]
   ],
   "notes": {
     "0": "lähtöalue",
-    "23": "pyramidien eteläpuolelta itään",
-    "34": "tien loppu (maali ennen tätä)"
+    "24": "pyramidien eteläpuolelta itään",
+    "35": "tien loppu (maali ennen tätä)"
   }
 }

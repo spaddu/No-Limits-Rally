@@ -3,7 +3,7 @@
 // Lisäksi Niilin suiston pellot ja talot (Ghamrin) sekä pyramidit (Giza).
 
 import * as THREE from 'three';
-import { createNoise2D, smoothstep } from './noise.js';
+import { createNoise2D, mulberry32, smoothstep } from './noise.js';
 import {
   UP, slopeAt, flatMaterial, InstanceBatch, addCylinderCollider, addBoxCollider, scatterRocks,
 } from './sceneryKit.js';
@@ -181,7 +181,7 @@ export function buildDesert({ scene, world, RAPIER, terrain, road, layout, rand,
   trunk.build(scene);
   fronds.build(scene);
 
-  // --- Kaktukset: runko ja 0–2 haaraa, kaikki samasta sylinteristä ------------------
+  // --- Kaktukset: yksi kaksihaarainen malli, koko ja kierto vaihtelevat ------------------
   const cactus = new InstanceBatch(new THREE.CylinderGeometry(0.85, 1, 1, 7).translate(0, 0.5, 0), flatMaterial('#ffffff'));
   const cactusGreens = ['#4e7d3a', '#5a8a42', '#47723a'].map((c) => new THREE.Color(c));
   let cacti = 0;
@@ -190,24 +190,27 @@ export function buildDesert({ scene, world, RAPIER, terrain, road, layout, rand,
     if (terrain.roadDistanceAt(x, z) < flat + 3 || layout.oasisAt(x, z) > 0.25 || slopeAt(terrain, x, z) > 0.45 || !free(x, z, 1.5)) continue;
     if (layout.deltaAt(x, z) > 0.4) continue;   // ei kaktuksia pelloille
     const y = H(x, z);
-    const hgt = 2.2 + rand() * 2.8;
-    const r = 0.26 + rand() * 0.12;
+    // Arvonnat kuten ennen (rand-järjestys pysyy, joten muu maisema ei siirry), mutta
+    // kaktus on aina sama kaksihaarainen malli: vain koko ja kierto vaihtelevat
+    rand(); rand();                                  // (vanha korkeus ja paksuus)
     const yaw = rand() * 6.28;
     const g = col.copy(cactusGreens[(rand() * 3) | 0]);
+    if (rand() >= 0.25) { const n = rand() < 0.6 ? 1 : 2; for (let j = 0; j < n * 3; j++) rand(); }
+    const vary = mulberry32(((x * 73856093) ^ (z * 19349663)) | 0);
+    const k = 0.75 + vary() * 0.55;                  // koko
+    const hgt = 3.6 * k, r = 0.32 * k;
     m.compose(p.set(x, y - 0.2, z), q.identity(), s.set(r, hgt, r));
     cactus.add(m, g);
-    const arms = rand() < 0.25 ? 0 : rand() < 0.6 ? 1 : 2;
-    for (let k = 0; k < arms; k++) {
-      const dir = yaw + k * Math.PI;
-      const dx = Math.cos(dir), dz = Math.sin(dir);
-      const ah = hgt * (0.35 + rand() * 0.25);
-      const len = 0.55 + rand() * 0.3;
+    // Kaksi haaraa vastakkaisille puolille: [korkeus osuutena, tyngän pituus, haaran pituus]
+    for (const [side, at, stub, up] of [[1, 0.42, 0.7, 1.4], [-1, 0.58, 0.6, 1.1]]) {
+      const dx = Math.cos(yaw) * side, dz = Math.sin(yaw) * side;
+      const ah = hgt * at, len = stub * k;
       // Vaakasuora tynkä
       q.setFromAxisAngle(new THREE.Vector3(-dz, 0, dx), -Math.PI / 2);
       m.compose(p.set(x, y + ah, z), q, s.set(r * 0.7, len, r * 0.7));
       cactus.add(m, g);
       // Pystysuora haara ylöspäin
-      m.compose(p.set(x + dx * len, y + ah - 0.1, z + dz * len), q.identity(), s.set(r * 0.7, 0.9 + rand() * 1.1, r * 0.7));
+      m.compose(p.set(x + dx * len, y + ah - 0.1, z + dz * len), q.identity(), s.set(r * 0.7, up * k, r * 0.7));
       cactus.add(m, g);
     }
     addCylinderCollider(world, RAPIER, body, x, y, z, hgt, r + 0.1);
