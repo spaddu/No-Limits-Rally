@@ -24,7 +24,8 @@ const watch = process.argv.includes('--watch');
 function copyStatic() {
   let html = fs.readFileSync('index.html', 'utf8')
     .replace(/\s*<script type="importmap">[\s\S]*?<\/script>/, '')
-    .replace('src="js/main.js"', 'src="main.min.js"');
+    // Skriptin versio (?v=…, välimuistin ohitus) säilyy bundlen osoitteessa
+    .replace(/src="js\/main\.js(\?[^"]*)?"/, (_, v = '') => `src="main.min.js${v}"`);
   // Seurantatilassa sivu päivittyy itsestään, kun js-koodi muuttuu (vain localhostissa)
   if (watch) html = html.replace('</body>', `  <script>if (location.hostname === 'localhost') new EventSource('/esbuild').addEventListener('change', () => location.reload());</script>\n</body>`);
   if (html.includes('js/main.js')) throw new Error('index.html: skriptin polkua ei löytynyt');
