@@ -2,7 +2,8 @@
 // oliivipuut, pinjat, heinäpaalit ja vanha torni mäen laella.
 // Lisäksi (omalla arvonnallaan, ei muuta muuta maisemaa): options.woods = tammimetsiköiden
 // määrä, options.shrubs = pensaita aukeille, options.moreHouses = maataloja lisää tien lähelle,
-// options.edgeWoods / edgeShrubs = metsiköitä ja pensaita alueen reunakaistalle.
+// options.edgeWoods / edgeShrubs = metsiköitä ja pensaita alueen reunakaistalle,
+// options.roadWoods = metsiköitä tien lähelle.
 
 import * as THREE from 'three';
 import { createNoise2D, mulberry32, smoothstep } from './noise.js';
@@ -493,6 +494,17 @@ export function buildTuscany({ scene, world, RAPIER, terrain, road, layout, rand
     }
   };
   if (options.woods) plantWoods(options.woods, r2, inner);
+
+  // Metsiköt tien lähelle (options.roadWoods): keskipiste 12–40 m tien reunasta
+  if (options.roadWoods) {
+    const roadRand = mulberry32((options.seed ?? 1) * 19 + 433);
+    const nearRoad = () => {
+      const k = Math.floor(roadRand() * road.count);
+      const off = (roadRand() < 0.5 ? -1 : 1) * (flat + 12 + roadRand() * 28);
+      return [road.xs[k] - road.tz[k] * off, road.zs[k] + road.tx[k] * off];
+    };
+    plantWoods(options.roadWoods, roadRand, nearRoad, options.roadWoods * 25);
+  }
 
   // --- Pensaat aukeilla: matalia macchia-pensaita pieninä ryhminä (ei törmäysmuotoja) ----
   const bush = new InstanceBatch(new THREE.IcosahedronGeometry(1, 0), flatMaterial('#ffffff'), { castShadow: false });

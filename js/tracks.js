@@ -23,7 +23,8 @@
 //    tuscany: houses, vineyards, landmark [x, z], village { from, to } (m tien alusta),
 //             meadow (niittyjen osuus), groves, pines, cypressRows, bales, rocks,
 //             woods (tammimetsiköitä), shrubs (pensaita aukeille), moreHouses (taloja tien lähelle),
-//             edgeWoods / edgeShrubs (metsiköitä ja pensaita alueen reunakaistalle)
+//             edgeWoods / edgeShrubs (metsiköitä ja pensaita alueen reunakaistalle),
+//             roadWoods (metsiköitä tien lähelle)
 //    desert:  pyramids [[x, z, kanta, korkeus], …], houses, palms, rocks,
 //             oases [[x, z, säde], …] (keitaat: palmut ja kasvillisuus),
 //             delta [dx, dz, siirtymä, leveys] (Niilin suiston pellot suunnan (dx, dz) puolella)
@@ -130,7 +131,10 @@ export const TRACKS = [
     color: '#9a6a48',
     theme: 'tuscany',
     road: ITA2,
-    scenery: { seed: 23, houses: 5, vineyards: 20, meadow: 0.6, groves: 5, pines: 24, cypressRows: 4, bales: 18, rocks: 200 },
+    scenery: {
+      seed: 23, houses: 5, vineyards: 20, meadow: 0.6, groves: 5, pines: 24, cypressRows: 4, bales: 18, rocks: 200,
+      woods: 60, roadWoods: 80, shrubs: 900,   // metsiköt (erityisesti tien lähelle) ja pensaat
+    },
   },
   {
     id: 'ITA3',

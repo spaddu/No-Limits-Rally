@@ -3,8 +3,8 @@
   "name": "Durazzano",
   "about": "Viinitarhoja ja mäen laella kylä, jonka läpi kulkee kapea, loivasti kiemurteleva kuja (n. 222–348 m).",
   "closed": false,
-  "startAt": 15,
-  "finishAt": -45,
+  "startAt": 26,
+  "finishAt": -88,
   "width": 6,
   "shoulder": 1.2,
   "blend": 7,
@@ -12,10 +12,11 @@
   "maxGrade": 0.3,
   "spacing": 1,
   "points": [
-    [-238, 150],
+    [-232.8, 140.3],
     [-246, 190],
-    [-215, 222],
-    [-175, 212],
+    [-216.7, 223.5],
+    [-200.8, 227],
+    [-181, 210.9],
     [-150, 175],
     [-136, 142],
     [-122, 127],
@@ -50,14 +51,15 @@
     [145, 160],
     [175, 205],
     [125, 225],
-    [85, 195],
-    [40, 225]
+    [103.1, 207.7],
+    [76.2, 186.7],
+    [33.6, 235.9]
   ],
   "notes": {
     "0": "lähtöalue",
-    "6": "kylä alkaa",
-    "12": "kylä loppuu",
-    "26": "jatko itäisille viinitarhoille",
-    "39": "tien loppu (maali ennen tätä)"
+    "7": "kylä alkaa",
+    "13": "kylä loppuu",
+    "27": "jatko itäisille viinitarhoille",
+    "41": "tien loppu (maali ennen tätä)"
   }
 }
