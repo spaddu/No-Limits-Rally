@@ -4,7 +4,7 @@
   "about": "Niilin suiston peltotiet lännessä, hiekkadyynit idässä.",
   "closed": false,
   "startAt": 15,
-  "finishAt": -45,
+  "finishAt": -85,
   "width": 7.5,
   "shoulder": 1.5,
   "blend": 8,
@@ -23,15 +23,16 @@
     [-98, -78],
     [-50, -80],
     [-15, -72],
-    [15, -60],
+    [11.5, -59.2],
     [45, -40],
     [80, -55],
     [115, -30],
     [140, 0],
     [120, 35],
     [80, 40],
+    [60.4, 47],
     [45, 70],
-    [10, 95],
+    [2.1, 102.1],
     [-30, 90],
     [-75, 100],
     [-120, 95],
@@ -50,12 +51,13 @@
     [190, 140],
     [225, 100],
     [195, 62],
-    [230, 30],
-    [205, -10]
+    [232, 32],
+    [264.2, 5.9],
+    [267.2, -39.7]
   ],
   "notes": {
     "0": "lähtöalue",
-    "27": "suiston eteläreunaa itään",
-    "39": "tien loppu (maali ennen tätä)"
+    "28": "suiston eteläreunaa itään",
+    "41": "tien loppu (maali ennen tätä)"
   }
 }
