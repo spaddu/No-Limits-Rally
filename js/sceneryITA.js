@@ -3,7 +3,7 @@
 // Lisäksi (omalla arvonnallaan, ei muuta muuta maisemaa): options.woods = tammimetsiköiden
 // määrä, options.shrubs = pensaita aukeille, options.moreHouses = maataloja lisää tien lähelle,
 // options.edgeWoods / edgeShrubs = metsiköitä ja pensaita alueen reunakaistalle,
-// options.roadWoods = metsiköitä tien lähelle.
+// options.roadWoods = metsiköitä tien lähelle, options.villageHouses = taloja kylän ympärille.
 
 import * as THREE from 'three';
 import { createNoise2D, mulberry32, smoothstep } from './noise.js';
@@ -140,6 +140,25 @@ export function planTuscany(terrain, road, options, rand) {
       if (villageAt(x, z) || layout0.plotNear(x, z, 12)) continue;
       if (slopeAt(terrain, x, z) > 0.16 || slopeAt(terrain, x + 5, z + 5) > 0.22 || slopeAt(terrain, x - 5, z - 5) > 0.22) continue;
       if (all().some((h) => Math.hypot(h.x - x, h.z - z) < 60)) continue;
+      if (tower && Math.hypot(tower.x - x, tower.z - z) < 30) continue;
+      const yaw = Math.atan2(road.xs[s] - x, road.zs[s] - z);
+      extraHouses.push({ x, z, yaw, roadS: s });
+    }
+  }
+
+  // --- Taloja kylän ympärille (options.villageHouses, oma arvonta) ----------------------
+  if (village && options.villageHouses) {
+    const r3 = mulberry32((options.seed ?? 1) * 23 + 59);
+    const extra = Math.round(80 / road.spacing);
+    const lo = Math.max(sampleRange[0], village.s0 - extra), hi = Math.min(sampleRange[1], village.s1 + extra);
+    const target = extraHouses.length + options.villageHouses;
+    for (let attempt = 0; attempt < 3000 && extraHouses.length < target; attempt++) {
+      const s = Math.floor(lo + r3() * (hi - lo));
+      const sd = r3() < 0.5 ? -1 : 1;
+      const [x, z] = offsetPoint(s, sd * (village.R + 6 + r3() * 22));
+      if (terrain.roadDistanceAt(x, z) < 16 || villageAt(x, z) || layout0.plotNear(x, z, 10)) continue;
+      if (slopeAt(terrain, x, z) > 0.2 || slopeAt(terrain, x + 5, z + 5) > 0.28 || slopeAt(terrain, x - 5, z - 5) > 0.28) continue;
+      if ([...houses, ...extraHouses].some((h) => Math.hypot(h.x - x, h.z - z) < 28)) continue;
       if (tower && Math.hypot(tower.x - x, tower.z - z) < 30) continue;
       const yaw = Math.atan2(road.xs[s] - x, road.zs[s] - z);
       extraHouses.push({ x, z, yaw, roadS: s });

@@ -24,7 +24,7 @@
 //             meadow (niittyjen osuus), groves, pines, cypressRows, bales, rocks,
 //             woods (tammimetsiköitä), shrubs (pensaita aukeille), moreHouses (taloja tien lähelle),
 //             edgeWoods / edgeShrubs (metsiköitä ja pensaita alueen reunakaistalle),
-//             roadWoods (metsiköitä tien lähelle)
+//             roadWoods (metsiköitä tien lähelle), villageHouses (taloja kylän ympärille)
 //    desert:  pyramids [[x, z, kanta, korkeus], …], houses, palms, rocks,
 //             oases [[x, z, säde], …] (keitaat: palmut ja kasvillisuus),
 //             delta [dx, dz, siirtymä, leveys] (Niilin suiston pellot suunnan (dx, dz) puolella)
@@ -147,6 +147,9 @@ export const TRACKS = [
     scenery: {
       seed: 17, houses: 7, vineyards: 20, meadow: 0.45, cypressRows: 7, groves: 8, pines: 45, bales: 70, rocks: 80,
       village: { from: 222, to: 348 },
+      villageHouses: 6,                                      // taloja kylän ympärille
+      woods: 120, roadWoods: 80, shrubs: 1200,               // metsiköt (myös tien lähelle) ja pensaat
+      edgeWoods: 60, edgeShrubs: 400,                        // reunakaista (vuoret poistettu)
     },
   },
 
