@@ -3,8 +3,8 @@
   "name": "Flagstaff",
   "about": "Mäntymetsän mutkat ja mäet, pari omakotitaloa, sitten karumpaan aavikkomaastoon.",
   "closed": false,
-  "startAt": 15,
-  "finishAt": -45,
+  "startAt": 25,
+  "finishAt": -72,
   "width": 6.5,
   "shoulder": 1.5,
   "blend": 8,
@@ -12,7 +12,7 @@
   "maxGrade": 0.3,
   "spacing": 1,
   "points": [
-    [-245, -220],
+    [-258, -215.7],
     [-205, -215],
     [-170, -180],
     [-195, -140],
@@ -27,7 +27,7 @@
     [-75, 60],
     [-105, 100],
     [-160, 115],
-    [-200, 160],
+    [-205.7, 164],
     [-160, 205],
     [-105, 185],
     [-60, 215],
@@ -38,8 +38,9 @@
     [100, 115],
     [150, 85],
     [130, 40],
-    [95, -5],
-    [85, -60],
+    [98.1, 4.7],
+    [87.3, -32.8],
+    [84.4, -61.3],
     [130, -95],
     [180, -60],
     [215, -100],
@@ -52,6 +53,6 @@
     "8": "omakotitalo (n. 405 m)",
     "13": "toinen talo (n. 635 m)",
     "20": "metsä loppuu",
-    "33": "tien loppu (maali ennen tätä)"
+    "34": "tien loppu (maali ennen tätä)"
   }
 }
