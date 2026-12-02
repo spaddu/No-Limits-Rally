@@ -19,7 +19,8 @@ const DELTA_COLORS = ['#5f9a3a', '#7aad44', '#93b84e', '#c9b65f', '#6e5a40'].map
 
 /**
  * options.oases = keitaat [[x, z, säde], …], options.delta = suiston pellot [dx, dz, siirtymä, leveys],
- * options.pyramids = [[x, z, kanta, korkeus], …], options.houses = talojen määrä suistossa.
+ * options.pyramids = [[x, z, kanta, korkeus], …], options.houses = talojen määrä suistossa,
+ * options.canalShrubs = pensaiden väli (m) peltolohkojen välisillä kanavilla (ei = ei pensaita).
  */
 export function planDesert(terrain, road, options, rand, track) {
   const oases = (options.oases ?? []).map(([x, z, r]) => ({ x, z, r }));
@@ -28,13 +29,15 @@ export function planDesert(terrain, road, options, rand, track) {
   const deltaAt = low
     ? (x, z) => smoothstep(low[2] - low[3] / 2, low[2] + low[3] / 2, x * low[0] + z * low[1])
     : () => 0;
+  /** Peltolohkojen ruudukko: kulma, lohkon koko (m) ja kanavan leveys (osuus lohkosta). */
+  const grid = { A: 0.12, du: 28, dv: 16, cu: 0.05, cv: 0.06 };
   /** Suiston peltolohko: värin indeksi ja onko kohdalla kastelukanava. */
   const plotAt = (x, z) => {
-    const A = 0.12;
-    const u = (x * Math.cos(A) + z * Math.sin(A)) / 28;
-    const v = (-x * Math.sin(A) + z * Math.cos(A)) / 16;
+    const { A } = grid;
+    const u = (x * Math.cos(A) + z * Math.sin(A)) / grid.du;
+    const v = (-x * Math.sin(A) + z * Math.cos(A)) / grid.dv;
     const iu = Math.floor(u), iv = Math.floor(v);
-    return { type: Math.floor(hash2(iu, iv) * 5), canal: u - iu < 0.05 || v - iv < 0.06 };
+    return { type: Math.floor(hash2(iu, iv) * 5), canal: u - iu < grid.cu || v - iv < grid.cv };
   };
   /** 0…1: kuinka "keidasta" kohta on (1 = keskellä). */
   const oasisAt = (x, z) => {
@@ -45,7 +48,7 @@ export function planDesert(terrain, road, options, rand, track) {
     }
     return best;
   };
-  return { oases, oasisAt, deltaAt, plotAt, pyramids: options.pyramids ?? [] };
+  return { oases, oasisAt, deltaAt, plotAt, grid, pyramids: options.pyramids ?? [] };
 }
 
 export function desertColorFn(layout) {
@@ -369,4 +372,35 @@ function buildDelta({ scene, world, RAPIER, terrain, road, layout, rand, body, o
   }
   trunk.build(scene);
   fronds.build(scene);
+
+  // --- Pensaat peltolohkojen välisille kanaville (options.canalShrubs = väli metreinä) ------
+  // Oma arvonta, joten muu maisema pysyy ennallaan. Ei törmäysmuotoja: läpi voi ajaa.
+  if (options.canalShrubs && options.delta) {
+    const r2 = mulberry32((options.seed ?? 1) * 29 + 211);
+    const { A, du, dv, cu, cv } = layout.grid;
+    const ca = Math.cos(A), sa = Math.sin(A);
+    const world2 = (U, V) => [ca * U - sa * V, sa * U + ca * V];   // (u, v) metreinä → (x, z)
+    const reach = terrain.half * 1.5;
+    const step = options.canalShrubs;
+    const bush = new InstanceBatch(new THREE.DodecahedronGeometry(0.5, 0), flatMaterial('#ffffff'), { castShadow: false });
+    const bushGreens = ['#3f6a2c', '#4a7a32', '#365e27', '#557f36', '#43702e'].map((c) => new THREE.Color(c));
+    const plant = (x, z) => {
+      if (Math.abs(x) > terrain.half - 2 || Math.abs(z) > terrain.half - 2) return;
+      if (layout.deltaAt(x, z) < 0.66 || slopeAt(terrain, x, z) > 0.4) return;
+      if (terrain.roadDistanceAt(x, z) < flat + 1.5 || !free(x, z, 0.8)) return;
+      const sc = 0.9 + r2() * 1.1;
+      m.compose(p.set(x, H(x, z) + sc * 0.12, z), q.setFromAxisAngle(UP, r2() * 6.28), s.set(sc * 1.5, sc * (0.7 + r2() * 0.5), sc * 1.3));
+      bush.add(m, col.copy(bushGreens[(r2() * bushGreens.length) | 0]).multiplyScalar(0.9 + r2() * 0.2));
+    };
+    // Kanavat u-suunnassa (lohkojen pitkät reunat) ja v-suunnassa
+    for (let iu = Math.floor(-reach / du); iu <= reach / du; iu++) {
+      const U = (iu + cu / 2) * du;
+      for (let V = -reach; V < reach; V += step * (0.6 + r2() * 0.8)) plant(...world2(U + (r2() - 0.5) * 0.8, V));
+    }
+    for (let iv = Math.floor(-reach / dv); iv <= reach / dv; iv++) {
+      const V = (iv + cv / 2) * dv;
+      for (let U = -reach; U < reach; U += step * (0.6 + r2() * 0.8)) plant(...world2(U, V + (r2() - 0.5) * 0.8));
+    }
+    bush.build(scene);
+  }
 }

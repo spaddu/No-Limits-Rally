@@ -27,7 +27,8 @@
 //             roadWoods (metsiköitä tien lähelle), villageHouses (taloja kylän ympärille)
 //    desert:  pyramids [[x, z, kanta, korkeus], …], houses, palms, rocks,
 //             oases [[x, z, säde], …] (keitaat: palmut ja kasvillisuus),
-//             delta [dx, dz, siirtymä, leveys] (Niilin suiston pellot suunnan (dx, dz) puolella)
+//             delta [dx, dz, siirtymä, leveys] (Niilin suiston pellot suunnan (dx, dz) puolella),
+//             canalShrubs = pensaiden väli (m) peltolohkojen välisillä kanavilla
 //    arizona: forest { from, to, radius }, houses [{ at, side }], overpass { at, height },
 //             pines, shrubs, rocks, formations (kalliomuodostelmat)
 //    tropical: palms, jungle (0…1), trees, bushes, rocks, huts (olkikattomajat),
@@ -183,7 +184,7 @@ export const TRACKS = [
     color: '#7f9f4a',
     theme: 'desert',
     road: EGY3,
-    scenery: { seed: 19, houses: 28, palms: 160, delta: [-0.95, 0.31, 10, 90] },
+    scenery: { seed: 19, houses: 28, palms: 160, delta: [-0.95, 0.31, 10, 90], canalShrubs: 2.4 },
   },
 
   // --- USA ----------------------------------------------------------------------------
