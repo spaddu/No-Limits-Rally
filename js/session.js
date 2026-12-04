@@ -61,8 +61,9 @@ export class RaceSession {
     const atmo = resolveAtmosphere(theme.atmosphere, track);
     this.atmo = atmo;
     // Udun näkyvyys ja piirtoetäisyys: oletukset settings.js:stä, muuten tunnelman omat
-    const visibility = GRAPHICS.fogVisibility ?? atmo.fog.visibility;
-    const drawDistance = GRAPHICS.drawDistance ?? visibility * 1.25;
+    // Muu kuin luku (esim. null tai teksti) = tunnelman oma arvo
+    const visibility = Number.isFinite(GRAPHICS.fogVisibility) ? GRAPHICS.fogVisibility : atmo.fog.visibility;
+    const drawDistance = Number.isFinite(GRAPHICS.drawDistance) ? GRAPHICS.drawDistance : visibility * 1.25;
     const horizon = new THREE.Color(atmo.sky.horizon);
     scene.background = horizon;
     scene.fog = new THREE.FogExp2(horizon, fogDensity(visibility));   // sama väri kuin taivaan horisontti

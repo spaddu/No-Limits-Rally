@@ -58,6 +58,7 @@ export class Menu {
     this.settingsWrap = document.getElementById('settings-cards');
     this.settingsBtn = document.getElementById('menu-settings');
     this.prevStep = 'car';          // mihin vaiheeseen asetuksista palataan
+    this.shell = document.querySelector('#menu .menu-shell');
     this.root = document.getElementById('menu');
     this.stepStage = document.getElementById('step-stage');
     this.stepCar = document.getElementById('step-car');
@@ -104,6 +105,9 @@ export class Menu {
     });
     this.backBtn.addEventListener('click', () => this.goCar());
     addEventListener('keydown', (e) => this.onKey(e), true);
+    // Valikon korkeus pysyy samana kaikissa näkymissä (mitataan uudelleen ikkunan koon muuttuessa)
+    addEventListener('resize', () => requestAnimationFrame(() => this.fitHeight()));
+    document.fonts?.ready.then(() => this.fitHeight());
     this.root.addEventListener('pointerdown', (e) => { this.lastPointer = e.pointerType; }, true);
     this.update();
   }
@@ -221,7 +225,7 @@ export class Menu {
       const p = GRAPHICS_PRESETS[key];
       const rows = [
         ['Resolution', `${Math.round(p.pixelRatio * 100)} %`],
-        ['View distance', `${p.drawDistance}`],
+        ['View distance', p.viewLabel ?? `${p.drawDistance} m`],
         ['Post-processing', onOff(p.postFx), 'Bloom, colour grading and vignette'],
         ['Clouds', onOff(p.clouds)],
         ['Anti-aliasing', onOff(p.antialias), 'Smooth edges (applies after restarting the game)'],
@@ -360,7 +364,31 @@ export class Menu {
     this.root.hidden = false;
     document.body.classList.add('menu-open');
     this.update();
+    this.fitHeight();
     this.nextBtn.focus({ preventScroll: true });
+  }
+
+  /**
+   * Asettaa valikolle vähimmäiskorkeuden, joka on korkeimman näkymän (auto, etappi, asetukset)
+   * korkeus, jotta paneeli ei hypi näkymää vaihdettaessa. Painikkeet pysyvät alareunassa.
+   */
+  fitHeight() {
+    if (!this.isOpen) return;
+    const shell = this.shell;
+    const steps = [this.stepCar, this.stepStage, this.stepSettings];
+    const was = steps.map((s) => s.hidden);
+    const scroll = shell.scrollTop;
+    shell.style.minHeight = '';
+    let max = 0;
+    for (const s of steps) {
+      steps.forEach((o) => { o.hidden = o !== s; });
+      max = Math.max(max, shell.offsetHeight);
+    }
+    steps.forEach((s, i) => { s.hidden = was[i]; });
+    const cap = parseFloat(getComputedStyle(shell).maxHeight);
+    if (Number.isFinite(cap)) max = Math.min(max, cap);
+    shell.style.minHeight = `${max}px`;
+    shell.scrollTop = scroll;
   }
 
   close() {

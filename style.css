@@ -369,6 +369,8 @@ body.paused #route-warning {
 
 .menu-shell {
   position: relative;
+  display: flex;
+  flex-direction: column;
   width: min(1120px, 100%);
   max-height: calc(100vh - 32px);
   overflow-y: auto;
@@ -1133,6 +1135,10 @@ body.paused #route-warning {
   font-style: italic;
   letter-spacing: 1.5px;
   text-transform: uppercase;
+}
+
+.menu-step {
+  flex: 1 0 auto;   /* täyttää vähimmäiskorkeuden (menu.js: fitHeight), painikkeet alareunassa */
 }
 
 .menu-step[hidden] {

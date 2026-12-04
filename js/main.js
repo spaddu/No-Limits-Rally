@@ -122,9 +122,9 @@ function applyGraphics() {
   if (session) {
     session.setRoadside(GRAPHICS.roadside);
     session.sky.setClouds(GRAPHICS.clouds);
-    const visibility = GRAPHICS.fogVisibility ?? session.atmo.fog.visibility;
+    const visibility = Number.isFinite(GRAPHICS.fogVisibility) ? GRAPHICS.fogVisibility : session.atmo.fog.visibility;
     session.setFogVisibility(visibility);
-    session.setDrawDistance(GRAPHICS.drawDistance ?? visibility * 1.25);
+    session.setDrawDistance(Number.isFinite(GRAPHICS.drawDistance) ? GRAPHICS.drawDistance : visibility * 1.25);
   }
 }
 

@@ -15,10 +15,11 @@ export const GRAPHICS_PRESETS = {
     bloom: true,          // bloom, kun jälkikäsittely on päällä
     shadows: false,       // auringon varjot
     pixelRatio: 0.75,     // tarkkuus: enintään näin monta pikseliä per CSS-pikseli
-    drawDistance: 'Min',    // m: kameran piirtoetäisyys (null = tunnelman oma, 1,25 × udun näkyvyys)
+    drawDistance: 150,    // m: kameran piirtoetäisyys (null = tunnelman oma, 1,25 × udun näkyvyys); oltava luku
+    viewLabel: 'Min',     // valikossa näkyvä teksti näköetäisyydelle (pelkkä näyttöteksti)
     fogVisibility: 160,   // m: udun näkyvyys (null = tunnelman oma, atmosphere.js fog.visibility)
     clouds: false,        // pilvet taivaalla (atmosphere.js: taivaan shader laskee kohinaa joka pikselille)
-    roadside: false,      // tienvarren ruohotupsut ja pikkukivet (roadside.js)
+    roadside: true,      // tienvarren ruohotupsut ja pikkukivet (roadside.js)
     antialias: false,     // reunanpehmennys (MSAA); vaihtuu vasta kun peli käynnistetään uudelleen
     particles: 0.5,       // pölyn ja sorahiukkasten määrän kerroin (dust.js)
   },
@@ -29,7 +30,8 @@ export const GRAPHICS_PRESETS = {
     bloom: true,
     shadows: false,
     pixelRatio: 1,
-    drawDistance: 'Medium',
+    drawDistance: 200,
+    viewLabel: 'Medium',
     fogVisibility: 220,
     clouds: true,
     roadside: true,
@@ -43,7 +45,8 @@ export const GRAPHICS_PRESETS = {
     bloom: true,
     shadows: false,
     pixelRatio: 1,
-    drawDistance: 'Max',
+    drawDistance: 250,
+    viewLabel: 'Max',
     fogVisibility: 320,
     clouds: true,
     roadside: true,
