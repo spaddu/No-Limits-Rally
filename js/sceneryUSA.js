@@ -7,10 +7,11 @@
 //   forest   { from, to, radius }: mäntymetsä tien varrella välillä from–to (m tien alusta)
 //   houses   [{ at, side }]: omakotitalo tien varteen (side 1 = oikealla, -1 = vasemmalla)
 //   overpass { at, height }: rautatiesilta tien yllä (height = korkeus tiestä, m)
+//   sawmill  { at, side, off }: vanha hylätty saha (off = keskipisteen etäisyys tiestä, m)
 //   pines, shrubs, rocks, formations: määrät
 
 import * as THREE from 'three';
-import { createNoise2D, smoothstep } from './noise.js';
+import { createNoise2D, mulberry32, smoothstep } from './noise.js';
 import {
   UP, slopeAt, flatMaterial, InstanceBatch, addCylinderCollider, addBoxCollider, gableRoofGeometry, scatterRocks,
 } from './sceneryKit.js';
@@ -38,15 +39,30 @@ function houseFrame(road, h) {
   };
 }
 
-/** Tasanteet taloille (heightmap.js:n buildHeightfield). */
+/** Sahan kehys ja keskipiste (sahan paikallinen x = tien suuntaan, z = poispäin tiestä). */
+function millFrame(road, o) {
+  const fr = houseFrame(road, o);
+  return { ...fr, off: o.off ?? 30 };
+}
+const MILL_R = 20;   // sahan pihan säde (m)
+
+/** Tasanteet taloille ja sahalle (heightmap.js:n buildHeightfield). */
 export function arizonaPads(road, options, naturalHeight) {
-  return (options.houses ?? []).map((h) => {
+  const pads = [];
+  if (options.sawmill) {
+    const fr = millFrame(road, options.sawmill);
+    const [x, z] = fr.world(-2, fr.off + 1);
+    let sum = 0, n = 0;
+    for (let u = -16; u <= 14; u += 3) for (let v = -12; v <= 12; v += 3) { sum += naturalHeight(...fr.world(u - 2, fr.off + 1 + v)); n++; }
+    pads.push({ x, z, r: 17, falloff: 9, h: sum / n * 0.5 + (fr.roadH - 3) * 0.5 });
+  }
+  return pads.concat((options.houses ?? []).map((h) => {
     const fr = houseFrame(road, h);
     const [x, z] = fr.world(0, HOUSE_OFFSET);
     let sum = 0, n = 0;
     for (let u = -6; u <= 6; u += 2) for (let v = -6; v <= 6; v += 2) { sum += naturalHeight(...fr.world(u, HOUSE_OFFSET + v)); n++; }
     return { x, z, r: 10, falloff: 7, h: sum / n * 0.5 + (fr.roadH + 0.5) * 0.5 };
-  });
+  }));
 }
 
 /** Metsävyöhyke, talot ja sillan kansi. */
@@ -85,8 +101,15 @@ export function planArizona(terrain, road, options) {
     : () => 0;
 
   const houses = (options.houses ?? []).map((h) => houseFrame(road, h));
-  /** Pihan ja ajotien kohta: 2 = sorapiha/ajotie, 1 = pihanurmi. */
+  const mill = options.sawmill ? millFrame(road, options.sawmill) : null;
+  const yardNoise = createNoise2D(4242);
+  /** Pihan ja ajotien kohta: 3 = sahan piha, 2 = sorapiha/ajotie, 1 = pihanurmi. */
   const yardAt = (x, z) => {
+    if (mill) {
+      const [u, v] = mill.local(x, z);
+      if (Math.abs(u - 3) < 2.2 + yardNoise(x * 0.2, z * 0.2) * 0.4 && v > 0 && v < mill.off) return 2;   // ajoura
+      if (Math.hypot(u + 2, v - mill.off - 1) < MILL_R - 2 + yardNoise(x * 0.06, z * 0.06) * 4) return 3;
+    }
     for (const fr of houses) {
       const [u, v] = fr.local(x, z);
       if (Math.abs(u - 5.5) < 1.8 && v > 0 && v < HOUSE_OFFSET) return 2;   // ajotie autotallille
@@ -95,7 +118,7 @@ export function planArizona(terrain, road, options) {
     return 0;
   };
   const roadAlt = road.bridges.map((b) => ({ from: b.s0, to: b.s1, palette: WOOD_DECK }));
-  return { forestAt, houses, yardAt, roadAlt: roadAlt.length ? roadAlt : null };
+  return { forestAt, houses, mill, yardAt, roadAlt: roadAlt.length ? roadAlt : null };
 }
 
 export function arizonaColorFn(layout) {
@@ -112,6 +135,7 @@ export function arizonaColorFn(layout) {
   const cVerge = new THREE.Color('#a86a45');
   const cYard = new THREE.Color('#8f9150');
   const cGravel = new THREE.Color('#b09a80');
+  const cMillYard = new THREE.Color('#9a7d5c');
   const tmp = new THREE.Color();
   return (col, t) => {
     const n = patch(t.x * 0.025, t.z * 0.025) * 0.5 + 0.5;
@@ -129,7 +153,8 @@ export function arizonaColorFn(layout) {
     if (f > 0) col.lerp(tmp.copy(cForestA).lerp(cForestB, n), f * 0.85 * smoothstep(0.72, 0.86, t.slope));
     // Talojen pihat
     const y = layout.yardAt(t.x, t.z);
-    if (y === 2) col.copy(cGravel);
+    if (y === 3) col.lerp(cMillYard, 0.8);
+    else if (y === 2) col.copy(cGravel);
     else if (y === 1) col.lerp(cYard, 0.55);
     // Tien reuna
     col.lerp(cWorn, smoothstep(t.flat + 4, t.flat + 1, t.rd) * 0.6);
@@ -158,6 +183,11 @@ export function buildArizona({ scene, world, RAPIER, terrain, road, layout, rand
   const taken = [];   // [x, z, säde]: talot ja kalliomuodostelmat
   const free = (x, z, r) => !taken.some(([tx, tz, tr]) => Math.hypot(tx - x, tz - z) < tr + r);
   for (const fr of layout.houses) taken.push([...fr.world(0, HOUSE_OFFSET), 14]);
+  if (layout.mill) {
+    const mf = layout.mill;
+    taken.push([...mf.world(-2, mf.off + 1), MILL_R]);
+    for (let v = 0; v < mf.off; v += 3) taken.push([...mf.world(3, v), 2.5]);
+  }
 
   // --- Kalliomuodostelmat: mesat, pylväät ja hoodoot ------------------------------------
   const nForm = options.formations ?? 16;
@@ -258,6 +288,7 @@ export function buildArizona({ scene, world, RAPIER, terrain, road, layout, rand
   });
 
   for (const fr of layout.houses) buildHouse({ scene, world, RAPIER, terrain, road, fr, rand, body });
+  if (layout.mill) buildSawmill({ scene, world, RAPIER, terrain, fr: layout.mill, body });
   for (const b of road.bridges) buildDeckBridge({ scene, world, RAPIER, terrain, road, b, body });
   if (options.overpass) buildOverpass({ scene, world, RAPIER, terrain, road, o: options.overpass, body, rand });
   if (options.guardrails) layout.guardrails = buildGuardrails({ scene, world, RAPIER, terrain, road, options: options.guardrails });
@@ -348,6 +379,223 @@ function buildHouse({ scene, world, RAPIER, terrain, road, fr, rand, body }) {
   mb(new THREE.CylinderGeometry(0.2, 0.2, 0.5, 10, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).rotateY(Math.PI / 2), '#3b3f45', 0, 1.15, 0);
   mb(box(0.4, 0.22, 0.5), '#3b3f45', 0, 1.06, 0);
   mb(box(0.05, 0.25, 0.08), '#c23b2b', 0.22, 1.25, 0.1);
+}
+
+// --- Vanha hylätty saha (Flagstaffin seudun mäntymetsien sahat) ----------------------------
+// Avoin sahahalli ruosteisella peltikatolla (osa pelleistä puuttuu), sisällä vannesahan
+// pyörösaha ja tukkivaunun kiskot, ruosteinen "wigwam"-purunpolttouuni kuljettimineen,
+// tukkipinot, lautapinot, toimistokoppi, purukasa ja vanha romuttunut tukkirekka.
+function buildSawmill({ scene, world, RAPIER, terrain, fr, body }) {
+  const rnd = mulberry32(fr.s * 7 + 13);
+  const off = fr.off;
+  const G = (x, z) => terrain.heightAt(...fr.world(x, off + z));   // maan korkeus sahan koordinaateissa
+  const g = new THREE.Group();
+  const [cx, cz] = fr.world(0, off);
+  g.position.set(cx, 0, cz);
+  g.rotation.y = fr.yaw;
+  scene.add(g);
+  const mats = {};
+  const M = (c) => (mats[c] ??= flatMaterial(c));
+  const add = (geo, color, x, y, z, ry = 0, rx = 0, rz = 0) => {
+    const mesh = new THREE.Mesh(geo, M(color));
+    mesh.position.set(x, y, z);
+    mesh.rotation.set(rx, ry, rz, 'YXZ');
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    g.add(mesh);
+    return mesh;
+  };
+  const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
+  const pick = (arr) => arr[(rnd() * arr.length) | 0];
+  const lowHigh = (x, z, w, d) => {
+    let lo = Infinity, hi = -Infinity;
+    for (let a = -0.5; a <= 0.5; a += 0.25) for (let b = -0.5; b <= 0.5; b += 0.25) {
+      const h = G(x + a * w, z + b * d); lo = Math.min(lo, h); hi = Math.max(hi, h);
+    }
+    return [lo, hi];
+  };
+  const collider = (x, z, y0, y1, hx, hz, rot = 0) => {
+    const [wx, wz] = fr.world(x, off + z);
+    addBoxCollider(world, RAPIER, body, wx, (y0 + y1) / 2, wz, hx, (y1 - y0) / 2, hz, fr.yaw + rot);
+  };
+  /** Palkki paikallisesta pisteestä a pisteeseen b (THREE.Vector3), poikkileikkaus w × h. */
+  const X = new THREE.Vector3(1, 0, 0);
+  const beam = (a, b, w, h, color) => {
+    const d = new THREE.Vector3().subVectors(b, a);
+    const mesh = add(box(d.length(), h, w), color, (a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2);
+    mesh.quaternion.setFromUnitVectors(X, d.normalize());
+    return mesh;
+  };
+  const RUST = ['#8b4a2b', '#7a4128', '#96603a', '#7d5236', '#6f6458', '#84553a'];
+  const OLDWOOD = ['#7b6a58', '#6c5c4b', '#857261', '#73614f', '#5f5243'];
+  const V = (x, y, z) => new THREE.Vector3(x, y, z);
+
+  // --- Sahahalli: 18 × 10 m, avoin etuseinä, ruosteinen harjakatto -----------------------
+  const SX = -2, SZ = 3, SL = 18, SD = 10, eave = 4.8, rise = 1.9;
+  const [slo, shi] = lowHigh(SX, SZ, SL, SD);
+  const floor = shi + 0.1;
+  add(box(SL + 0.6, floor - slo + 0.4, SD + 0.6), '#8f8a80', SX, (floor + slo - 0.4) / 2, SZ);   // betonilaatta
+  for (let i = 0; i <= 4; i++) {
+    const x = SX - SL / 2 + (SL / 4) * i;
+    for (const sz of [-1, 1]) {
+      const z = SZ + sz * SD / 2;
+      add(box(0.3, eave, 0.3), '#5a4632', x, floor + eave / 2, z);
+      collider(x, z, floor - 0.5, floor + eave, 0.18, 0.18);
+    }
+    // Kattotuoli: vaakapalkki ja lappeet
+    beam(V(x, floor + eave, SZ - SD / 2), V(x, floor + eave, SZ + SD / 2), 0.2, 0.25, '#4f3d2b');
+    beam(V(x, floor + eave, SZ - SD / 2), V(x, floor + eave + rise, SZ), 0.18, 0.22, '#4f3d2b');
+    beam(V(x, floor + eave, SZ + SD / 2), V(x, floor + eave + rise, SZ), 0.18, 0.22, '#4f3d2b');
+  }
+  for (const sz of [-1, 1]) beam(V(SX - SL / 2, floor + eave, SZ + sz * SD / 2), V(SX + SL / 2, floor + eave, SZ + sz * SD / 2), 0.22, 0.3, '#4f3d2b');
+  // Peltilevyt (1 m leveitä), osa puuttuu ja osa on vinossa
+  const slopeLen = Math.hypot(SD / 2 + 0.6, rise + 0.2);
+  const tilt = Math.atan2(rise + 0.2, SD / 2 + 0.6);
+  for (const sz of [-1, 1]) {
+    for (let x = SX - SL / 2 - 0.4; x < SX + SL / 2 + 0.4; x += 0.95) {
+      const r = rnd();
+      if (r < 0.13) continue;   // reikä katossa
+      const loose = r > 0.93 ? (rnd() - 0.5) * 0.25 : 0;
+      add(box(1.0, 0.05, slopeLen), pick(RUST), x + 0.47, floor + eave + rise / 2 + 0.1, SZ + sz * (SD / 4 + 0.15), loose, sz * tilt, 0);
+    }
+  }
+  // Takaseinä ja vasen pääty pystylaudoista; osa laudoista puuttuu tai on katkennut
+  const planks = (x0, z0, x1, z1) => {
+    const len = Math.hypot(x1 - x0, z1 - z0), ry = -Math.atan2(z1 - z0, x1 - x0);
+    for (let t = 0.15; t < len; t += 0.32) {
+      const r = rnd();
+      if (r < 0.16) continue;
+      const h = r < 0.3 ? eave * (0.3 + rnd() * 0.5) : eave;
+      const x = x0 + (x1 - x0) * t / len, z = z0 + (z1 - z0) * t / len;
+      add(box(0.3, h, 0.05), pick(OLDWOOD), x, floor + h / 2, z, ry);
+    }
+  };
+  planks(SX - SL / 2, SZ + SD / 2, SX + SL / 2, SZ + SD / 2);
+  planks(SX - SL / 2, SZ - SD / 2, SX - SL / 2, SZ + SD / 2);
+  collider(SX, SZ + SD / 2, floor - 0.5, floor + eave, SL / 2, 0.15);
+  collider(SX - SL / 2, SZ, floor - 0.5, floor + eave, 0.15, SD / 2);
+  // Sisällä: tukkivaunun kiskot, vaunu ja tukki, sahan runko ja ruosteinen pyörösaha
+  for (const rz of [SZ - 0.6, SZ + 0.6]) add(box(SL - 2, 0.12, 0.12), '#4a4440', SX, floor + 0.06, rz);
+  add(box(3.2, 0.5, 1.6), '#5b4a3a', SX - 4, floor + 0.45, SZ);
+  add(new THREE.CylinderGeometry(0.45, 0.5, 5.5, 9).rotateZ(Math.PI / 2), '#7d6a55', SX - 4, floor + 1.15, SZ);
+  add(box(1.6, 2.4, 1.0), '#3d3a36', SX + 2.5, floor + 1.2, SZ + 1.4);
+  add(new THREE.CylinderGeometry(1.2, 1.2, 0.06, 24).rotateX(Math.PI / 2), '#7a5a48', SX + 2.5, floor + 1.45, SZ + 0.75);
+  add(new THREE.CylinderGeometry(0.2, 0.2, 0.3, 8).rotateX(Math.PI / 2), '#2f2c29', SX + 2.5, floor + 1.45, SZ + 0.75);
+  collider(SX + 2.5, SZ + 1.2, floor, floor + 2.4, 0.8, 0.7);
+
+  // --- Wigwam-polttouuni: ruosteinen kartio, verkkokupu ja ovi; kuljetin hallista ----------
+  const BX = 13, BZ = 6, BR = 4.2, BH = 11.5;
+  const by = Math.min(G(BX, BZ), floor) - 0.2;
+  add(new THREE.CylinderGeometry(BR + 0.4, BR + 0.6, 0.8, 18), '#8f8a80', BX, by + 0.2, BZ);   // betonirengas
+  add(new THREE.CylinderGeometry(1.35, BR, BH, 18), '#8a4a2c', BX, by + 0.6 + BH / 2, BZ);
+  for (const t of [0.22, 0.47, 0.72]) {
+    const r = BR + (1.35 - BR) * t;
+    add(new THREE.CylinderGeometry(r + 0.04 - 0.03, r + 0.04, 0.18, 18), '#5e3320', BX, by + 0.6 + BH * t, BZ);
+  }
+  add(new THREE.SphereGeometry(1.55, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2), '#3b3632', BX, by + 0.6 + BH, BZ);
+  add(box(1.3, 1.9, 0.3), '#2a2420', BX - 0.3, by + 1.6, BZ - BR + 0.2, 0.1);
+  addCylinderCollider(world, RAPIER, body, ...(() => { const [x, z] = fr.world(BX, off + BZ); return [x, by, z]; })(), BH, BR - 0.4);
+  // Kuljetin: kalteva kouru hallin päädystä uunin kylkeen, kaksi tukijalkaa
+  const c0 = V(SX + SL / 2 - 1, floor + 2.2, SZ + 2), c1 = V(BX - 1.9, by + BH * 0.8, BZ - 0.3);
+  beam(c0, c1, 0.9, 0.5, '#6f4a33');
+  beam(c0.clone().setY(c0.y + 0.4), c1.clone().setY(c1.y + 0.4), 0.06, 0.06, '#4a4440').position.z += 0.42;
+  for (const t of [0.35, 0.7]) {
+    const p = c0.clone().lerp(c1, t);
+    const gy = G(p.x, p.z);
+    add(box(0.2, p.y - gy, 0.2), '#5a4632', p.x, (p.y + gy) / 2, p.z - 0.3);
+    add(box(0.2, p.y - gy, 0.2), '#5a4632', p.x, (p.y + gy) / 2, p.z + 0.3);
+    collider(p.x, p.z, gy, p.y, 0.15, 0.4);
+  }
+  // Purukasa uunin takana
+  add(new THREE.ConeGeometry(4.5, 1.8, 10).scale(1, 1, 0.8), '#b49468', 3, G(3, 12) + 0.6, 12.5, rnd());
+
+  // --- Tukkipinot (kolmiopinot) ja muutama irrallinen tukki -----------------------------
+  const logGeo = new THREE.CylinderGeometry(1, 1, 1, 8).rotateX(Math.PI / 2);
+  const logs = new InstanceBatch(logGeo, flatMaterial('#ffffff'));
+  const logCols = ['#7d6a55', '#6f5d4a', '#8a7660', '#75624c'].map((c) => new THREE.Color(c));
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), sc = new THREE.Vector3(), lc = new THREE.Color();
+  const local = (x, y, z) => { const [wx, wz] = fr.world(x, off + z); return p.set(wx, y, wz); };
+  const logAt = (x, y, z, r, len, yaw) => {
+    q.setFromAxisAngle(UP, fr.yaw + yaw);
+    m.compose(local(x, y, z), q, sc.set(r, r, len));
+    logs.add(m, lc.copy(pick(logCols)).multiplyScalar(0.9 + rnd() * 0.2));
+  };
+  for (const [px, pz, rows] of [[-16.5, -1, 4], [-16.5, 6.5, 3]]) {
+    const [lo] = lowHigh(px, pz, 5, 7);
+    const r = 0.42, len = 7;
+    for (let row = 0; row < rows; row++) {
+      for (let i = 0; i < rows - row + 1; i++) {
+        const x = px - (rows - row) * r + i * 2 * r + (rnd() - 0.5) * 0.05;
+        logAt(x, lo + r + row * r * 1.75, pz + (rnd() - 0.5) * 0.6, r * (0.9 + rnd() * 0.2), len, (rnd() - 0.5) * 0.05);
+      }
+    }
+    collider(px, pz, lo - 0.5, lo + rows * r * 1.75 + 0.2, (rows + 1) * r, len / 2);
+  }
+  for (let i = 0; i < 5; i++) {
+    const x = -12 + rnd() * 5, z = -5 + rnd() * 16, r = 0.35 + rnd() * 0.15;
+    logAt(x, G(x, z) + r * 0.8, z, r, 4 + rnd() * 3, rnd() * 3);
+  }
+
+  // --- Lautapinot välipuineen --------------------------------------------------------------
+  for (const [lx, lz, ry] of [[-6, -6.5, 0.05], [-1, -6.8, -0.08], [-3.5, -10, 0.3]]) {
+    const [lo] = lowHigh(lx, lz, 4.5, 1.5);
+    let y = lo;
+    const layers = 3 + ((rnd() * 3) | 0);
+    for (let k = 0; k < layers; k++) {
+      add(box(4.2, 0.28, 1.4), pick(OLDWOOD), lx, y + 0.14, lz, ry + (rnd() - 0.5) * 0.04);
+      y += 0.28;
+      for (const sx of [-1.6, 0, 1.6]) add(box(0.08, 0.08, 1.45), '#4b3f33', lx + sx * Math.cos(ry), y + 0.04, lz - sx * Math.sin(ry), ry);
+      y += 0.08;
+    }
+    collider(lx, lz, lo - 0.3, y, 2.1, 0.7, ry);
+  }
+
+  // --- Toimistokoppi: pulpettikatto, rikkinäinen ikkuna, raollaan oleva ovi -----------------
+  {
+    const KX = -15, KZ = -10.5, KW = 4.5, KD = 3.5;
+    const [lo, hi] = lowHigh(KX, KZ, KW, KD);
+    const fl = hi + 0.3;
+    add(box(KW, fl - lo + 0.1, KD), '#6a6258', KX, (fl + lo) / 2, KZ);
+    add(box(KW, 2.6, KD), '#7d6b57', KX, fl + 1.3, KZ);
+    for (let y = 0.3; y < 2.6; y += 0.28) add(box(KW + 0.03, 0.03, KD + 0.03), '#62533f', KX, fl + y, KZ);
+    add(box(KW + 0.6, 0.1, KD + 0.8), '#7a4128', KX, fl + 2.85, KZ, 0, 0.12);
+    add(box(1.3, 1.0, 0.06), '#1f2326', KX - 0.8, fl + 1.5, KZ - KD / 2 - 0.02);
+    add(box(0.6, 0.5, 0.07), '#2f3a40', KX - 1.1, fl + 1.25, KZ - KD / 2 - 0.04, 0, 0, 0.5);   // lasinsiru
+    add(box(0.9, 2.0, 0.06), '#5b4a3a', KX + 1.45, fl + 1.0, KZ - KD / 2 - 0.35, 0.9);         // ovi raollaan
+    add(box(0.9, 1.0, 0.08), '#c8bfa8', KX, fl + 3.25, KZ - KD / 2 - 0.15);                    // haalistunut kyltti
+    add(box(0.75, 0.12, 0.09), '#8a3a2a', KX, fl + 3.4, KZ - KD / 2 - 0.2);
+    for (const sx of [-0.35, 0.35]) add(box(0.08, 0.9, 0.08), '#4f3d2b', KX + sx, fl + 2.85, KZ - KD / 2 - 0.12);
+    collider(KX, KZ, lo - 0.3, fl + 2.7, KW / 2, KD / 2);
+  }
+
+  // --- Vanha tukkirekka: haalistunut ohjaamo, ruosteinen lava ja litteät renkaat ------------
+  {
+    const TX = 7, TZ = -8, ry = 0.25;
+    const ty = Math.max(G(TX - 2.5, TZ), G(TX + 2.5, TZ), G(TX, TZ)) - 0.15;   // vajonnut hieman
+    const tg = new THREE.Group();
+    tg.position.set(TX, ty, TZ);
+    tg.rotation.set(0.0, ry, 0.04);
+    g.add(tg);
+    const t = (geo, color, x, y, z, rx = 0, rz = 0) => {
+      const mesh = new THREE.Mesh(geo, M(color));
+      mesh.position.set(x, y, z); mesh.rotation.set(rx, 0, rz); mesh.castShadow = true; mesh.receiveShadow = true;
+      tg.add(mesh);
+    };
+    t(box(7.0, 0.3, 1.0), '#3a302a', 0, 0.75, 0);                       // runko
+    t(box(1.9, 1.5, 2.1), '#5f8178', -2.6, 1.85, 0);                     // ohjaamo
+    t(box(1.3, 0.7, 1.9), '#1d2225', -3.0, 2.15, 0);                     // tuulilasi / ikkunat
+    t(box(1.6, 1.1, 1.8), '#7e3d23', -4.25, 1.4, 0);                     // konepelti (ruosteinen)
+    t(box(0.15, 0.8, 1.7), '#2a2622', -5.08, 1.3, 0);                    // säleikkö
+    t(box(4.6, 0.15, 2.3), '#6e4a30', 1.2, 1.0, 0);                      // lava
+    for (const sx of [-0.8, 1.2, 3.2]) for (const sz of [-1, 1]) t(box(0.12, 1.0, 0.12), '#4a3a2c', sx, 1.55, sz * 1.08);
+    t(new THREE.CylinderGeometry(0.42, 0.45, 5.2, 9).rotateZ(Math.PI / 2), '#7d6a55', 1.3, 1.55, -0.45);
+    t(new THREE.CylinderGeometry(0.38, 0.4, 4.8, 9).rotateZ(Math.PI / 2), '#6f5d4a', 1.1, 1.52, 0.45);
+    const wheel = new THREE.CylinderGeometry(0.48, 0.48, 0.35, 12).rotateX(Math.PI / 2).scale(1, 0.85, 1);
+    for (const wx of [-3.9, 1.0, 2.4]) for (const sz of [-1, 1]) t(wheel, '#1e1d1c', wx, 0.38, sz * 1.0);
+    const [wx, wz] = fr.world(TX, off + TZ);
+    addBoxCollider(world, RAPIER, body, wx, ty + 1.2, wz, 3.6, 1.2, 1.15, fr.yaw + ry);
+  }
+  logs.build(scene);
 }
 
 // --- Puusilta kanjonin yli: kansi, kaiteet ja pukkituet kanjonin pohjaan asti ---------------

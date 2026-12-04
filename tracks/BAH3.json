@@ -4,7 +4,7 @@
   "about": "Viidakkoa, rantahietikkoa ja mäkiä. Tie kulkee kylän läpi n. 815–950 m kohdalla.",
   "closed": false,
   "startAt": 15,
-  "finishAt": -45,
+  "finishAt": -64,
   "width": 6.5,
   "shoulder": 1.5,
   "blend": 8,
@@ -41,12 +41,14 @@
     [40, 222],
     [-10, 198],
     [-60, 225],
-    [-105, 195]
+    [-93.1, 210.2],
+    [-110.1, 190.6],
+    [-98.3, 149.9]
   ],
   "notes": {
     "0": "lähtöalue",
     "15": "kylä",
     "16": "kylä",
-    "29": "tien loppu (maali ennen tätä)"
+    "31": "tien loppu (maali ennen tätä)"
   }
 }

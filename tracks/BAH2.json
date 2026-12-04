@@ -4,7 +4,7 @@
   "about": "Lähtö länsirannan läheltä, serpentiineillä vuoren huipulle (n. 53 m) ja alas saaren itärannan lähelle.",
   "closed": false,
   "startAt": 15,
-  "finishAt": -45,
+  "finishAt": -81,
   "width": 6.5,
   "shoulder": 1.5,
   "blend": 8,
@@ -16,7 +16,7 @@
     [-165, 10],
     [-180, 55],
     [-145, 90],
-    [-105, 115],
+    [-114.4, 114.9],
     [-120, 150],
     [-80, 165],
     [-30, 150],
@@ -48,11 +48,13 @@
     [95, -160],
     [125, -120],
     [160, -95],
-    [170, -50]
+    [175.1, -71.9],
+    [187.6, -42.9],
+    [181.1, -2.3]
   ],
   "notes": {
     "0": "lähtöalue (länsiranta)",
     "20": "vuoren huippu",
-    "36": "tien loppu (maali ennen tätä)"
+    "38": "tien loppu (maali ennen tätä)"
   }
 }

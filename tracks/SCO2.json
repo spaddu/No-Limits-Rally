@@ -3,8 +3,8 @@
   "name": "Fort William",
   "about": "Kapea sola korkeiden kukkuloiden välissä (terrain.roadCanyon 0–1350 m), lopussa tie nousee solasta ylös karuille kukkuloille.",
   "closed": false,
-  "startAt": 15,
-  "finishAt": -45,
+  "startAt": 24,
+  "finishAt": -73,
   "width": 6.5,
   "shoulder": 1.5,
   "blend": 8,
@@ -12,7 +12,7 @@
   "maxGrade": 0.3,
   "spacing": 1,
   "points": [
-    [-290, 270],
+    [-308.1, 281.8],
     [-250, 245],
     [-262, 200],
     [-225, 170],
@@ -45,8 +45,9 @@
     [-100, -260],
     [-145, -282],
     [-185, -250],
-    [-230, -275],
-    [-270, -240]
+    [-266, -258.6],
+    [-275.7, -243.6],
+    [-311.2, -254.8]
   ],
   "notes": {}
 }

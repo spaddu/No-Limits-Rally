@@ -4,7 +4,7 @@
   "about": "Alkuosa kanjonin pohjaa (kanjoni seuraa tietä, tracks.js: roadCanyon), vanha rautatiesilta tien yllä, puolivälissä nousu kanjonista ja loppu tiheää mäntymetsää.",
   "closed": false,
   "startAt": 15,
-  "finishAt": -45,
+  "finishAt": -93,
   "width": 6.5,
   "shoulder": 1.5,
   "blend": 8,
@@ -45,13 +45,14 @@
     [130, 175],
     [180, 160],
     [220, 200],
-    [175, 235]
+    [151.5, 253.3],
+    [94.7, 232.4]
   ],
   "notes": {
     "0": "lähtöalue, kanjonin pohja",
     "6": "rautatiesilta tien yllä",
     "15": "nousu kanjonista",
     "17": "mäntymetsä alkaa",
-    "33": "tien loppu (maali ennen tätä)"
+    "34": "tien loppu (maali ennen tätä)"
   }
 }

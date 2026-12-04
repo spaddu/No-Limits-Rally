@@ -30,6 +30,7 @@
 //             delta [dx, dz, siirtymä, leveys] (Niilin suiston pellot suunnan (dx, dz) puolella),
 //             canalShrubs = pensaiden väli (m) peltolohkojen välisillä kanavilla
 //    arizona: forest { from, to, radius }, houses [{ at, side }], overpass { at, height },
+//             sawmill { at, side, off } (vanha hylätty saha, off = etäisyys tiestä),
 //             pines, shrubs, rocks, formations (kalliomuodostelmat)
 //             guardrails (puukaiteet jyrkkien pudotusten kohdalle, katso guardrails.js):
 //               { drop, minLength, extra, gap, add: [{ from, to, side }], skip: [[from, to]] }
@@ -225,6 +226,7 @@ export const TRACKS = [
     scenery: {
       seed: 97, forest: { from: 880, to: 1800, radius: 120 }, overpass: { at: 330, height: 13 },
       pines: 3800, shrubs: 1200, rocks: 550, formations: 12,
+      sawmill: { at: 1010, side: 1, off: 30 }, houses: [{ at: 1117, side: -1 }],
     },
   },
 
@@ -237,7 +239,7 @@ export const TRACKS = [
     color: '#2fb5c0',
     theme: 'tropical',
     road: BAH1,
-    scenery: { seed: 29, palms: 700, jungle: 0.25, trees: 300, bushes: 700, rocks: 90, huts: 6 },
+    scenery: { seed: 29, palms: 1700, jungle: 0.25, trees: 1200, bushes: 1400, rocks: 150, huts: 10 },
   },
   {
     id: 'BAH2',
@@ -247,7 +249,7 @@ export const TRACKS = [
     color: '#4f9a6a',
     theme: 'tropical',
     road: BAH2,
-    scenery: { seed: 37, palms: 500, jungle: 0.4, trees: 350, bushes: 700, rocks: 160, formations: 22 },
+    scenery: { seed: 37, palms: 500, jungle: 0.4, trees: 350, bushes: 1700, rocks: 160, formations: 22 },
   },
   {
     id: 'BAH3',
@@ -257,7 +259,7 @@ export const TRACKS = [
     color: '#d9b84a',
     theme: 'tropical',
     road: BAH3,
-    scenery: { seed: 43, palms: 550, jungle: 1, trees: 700, bushes: 1200, rocks: 100, village: { from: 815, to: 950 } },
+    scenery: { seed: 43, palms: 1250, jungle: 1, trees: 1200, bushes: 1500, rocks: 100, village: { from: 815, to: 950 } },
   },
 
   // --- Scotland -----------------------------------------------------------------------

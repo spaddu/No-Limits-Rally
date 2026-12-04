@@ -4,7 +4,7 @@
   "about": "Pitkä kapea saari: tie kulkee pohjoispuolta itäpäähän ja palaa eteläpuolta, mutkitellen saaren keskellä ja rantojen tuntumassa. Alue on 800 m (tracks.js).",
   "closed": false,
   "startAt": 15,
-  "finishAt": -45,
+  "finishAt": -85,
   "width": 6.5,
   "shoulder": 1.5,
   "blend": 8,
@@ -18,10 +18,10 @@
     [-195, -121],
     [-151, -138],
     [-120, -128],
-    [-108, -81],
-    [-81, -64],
-    [-39, -84],
-    [-9, -72],
+    [-107.3, -69.2],
+    [-81.2, -66.2],
+    [-32.4, -82],
+    [-7.2, -71.3],
     [6, -26],
     [35, -13],
     [79, -33],
@@ -44,8 +44,8 @@
     [74, 108],
     [55, 71],
     [35, 37],
-    [-1, 39],
-    [-42, 53],
+    [-1, 39.7],
+    [-48.2, 52],
     [-70, 37],
     [-86, -4],
     [-112, -28],
@@ -54,11 +54,12 @@
     [-212, -44],
     [-226, -85],
     [-256, -98],
-    [-299, -85]
+    [-317.5, -82.5],
+    [-349.1, -132]
   ],
   "notes": {
     "0": "lähtöalue (saaren länsipää)",
     "21": "saaren itäpää, käännös",
-    "42": "tien loppu (maali ennen tätä)"
+    "43": "tien loppu (maali ennen tätä)"
   }
 }

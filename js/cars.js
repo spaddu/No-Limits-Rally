@@ -181,7 +181,7 @@ export const CARS = [
 
         airLevel: 4000,               // Nm, ilmassa auto oikaisee itseään
         airLevelDamping: 1200,
-        airYaw: 1500,                 // Nm, ilmassa A/D kääntää autoa
+        airYaw: 0,                 // Nm, ilmassa A/D kääntää autoa
 
         // Alusta: soratiellä käytetään yllä olevia pitoarvoja, maastossa näitä kertoimia
         offroadGrip: 0.85,            // pidon kerroin tien ulkopuolella

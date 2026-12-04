@@ -4,7 +4,7 @@
   "about": "Pitkä kapea järvi (terrain.lake), jonka eteläpuolella tie kiemurtelee nummilla. Rannalla linnan rauniot n. 300 m kohdalla, järven puolella muutama mökki. Pidä tie vähintään ~25 m päässä vesirajasta: järveen ajava auto hyytyy.",
   "closed": false,
   "startAt": 15,
-  "finishAt": -45,
+  "finishAt": -77,
   "width": 6.5,
   "shoulder": 1.5,
   "blend": 8,
@@ -50,8 +50,9 @@
     [-140, 285],
     [-95, 262],
     [-60, 280],
-    [-20, 255],
-    [30, 285]
+    [-22.7, 259.1],
+    [23.7, 287.1],
+    [76.6, 263.1]
   ],
   "notes": {}
 }

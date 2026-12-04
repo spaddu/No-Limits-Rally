@@ -14,8 +14,9 @@
   "points": [
     [-240, -230],
     [-200, -240],
-    [-160, -205],
-    [-195, -165],
+    [-168.7, -224.3],
+    [-159.4, -202.9],
+    [-187, -154.3],
     [-170, -120],
     [-125, -140],
     [-95, -185],
@@ -48,9 +49,9 @@
   ],
   "notes": {
     "0": "lähtöalue",
-    "14": "puusilta kanjonin yli alkaa",
-    "15": "silta päättyy",
-    "32": "tien loppu (maali ennen tätä)"
+    "15": "puusilta kanjonin yli alkaa",
+    "16": "silta päättyy",
+    "33": "tien loppu (maali ennen tätä)"
   },
   "bridges": [
     {
