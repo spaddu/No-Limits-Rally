@@ -158,16 +158,16 @@ export const CARS = [
         suspensionRelaxation: 3.6,    // vaimennus palautuessa
         maxSuspensionForce: 100000,
 
-        frictionFront: 1.05,
-        frictionRear: 1.00,
+        frictionFront: 0.95,
+        frictionRear: 0.90,
         frictionHandbrake: 0.4,
 
         driveFront: 0.4,              // vetävien renkaiden jako: 1 = etuveto, 0 = takaveto
-        tractionControl: 0.0,           // luistonesto 0…1 (0 = pois, 1 = puolet pidosta varataan ohjaukselle)
+        tractionControl: 0.2,           // luistonesto 0…1 (0 = pois, 1 = puolet pidosta varataan ohjaukselle)
         engineForce: 4600,            // keskimäärin per rengas (koko voima = 4 ×)
         reverseForce: 3200,
         maxSpeed: 30,                 // m/s (~115 km/h)
-        maxReverseSpeed: 12,
+        maxReverseSpeed: 15,
 
         brake: 80,
         coastBrake: 1.2,              // hidastuu itsestään kun kaasu ei ole pohjassa
@@ -176,7 +176,7 @@ export const CARS = [
 
         maxSteer: 0.6,               // rad paikallaan
         minSteer: 0.1,                // rad vähintään
-        steerFalloff: 20,             // m/s; kääntökulma puolittuu tällä nopeudella
+        steerFalloff: 30,             // m/s; kääntökulma puolittuu tällä nopeudella
         steerSpeed: 10,
 
         airLevel: 4000,               // Nm, ilmassa auto oikaisee itseään
