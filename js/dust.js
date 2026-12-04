@@ -3,6 +3,7 @@
 // ja jarrutuksesta sekä siitä, onko rengas soralla vai ruoholla.
 
 import * as THREE from 'three';
+import { GRAPHICS } from './settings.js';
 
 // Kaikki pölyn säädöt yhdessä paikassa. Määrät ovat hiukkasia sekunnissa per rengas.
 export const DUST_CONFIG = {
@@ -237,8 +238,8 @@ export class DustSystem {
       const lock = locked ? C.lock * speed : 0;
       const violent = slide + spin + lock;
 
-      this.dustAcc[i] += (cruise + violent) * (onRoad ? 1 : 0.7) * dt;
-      this.debrisAcc[i] += violent * C.debris * dt;
+      this.dustAcc[i] += (cruise + violent) * (onRoad ? 1 : 0.7) * dt * GRAPHICS.particles;   // settings.js
+      this.debrisAcc[i] += violent * C.debris * dt * GRAPHICS.particles;
 
       // Revittäessä hiukkaset lentävät taaksepäin, luisussa sivulle
       const kick = spin > 0 ? -Math.sign(car.throttle) * (2 + spin * 0.08) : 0;

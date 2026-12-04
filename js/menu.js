@@ -1,4 +1,5 @@
 // Päävalikko kahdessa vaiheessa: 1) auto, 2) etappi (maa valitaan välilehdeltä, sen alla etapit).
+// Yläreunan Settings-napista aukeaa asetusnäkymä (grafiikkataso, settings.js).
 // HTML-elementit canvaksen päällä.
 // Näppäimet: ←/→ valitsee etapin tai auton, Q/E, Tab tai ↑/↓ vaihtaa maata,
 // Enter = seuraava / aja, Esc = takaisin autovalintaan (etappivaiheessa).
@@ -9,6 +10,7 @@ import { CARS } from './cars.js';
 import { buildRoad } from './road.js';
 import { routeKey, loadBest, formatTime } from './stage.js';
 import { renderCarThumbnails } from './carPreview.js';
+import { GRAPHICS_PRESETS, GRAPHICS, STARTUP_ANTIALIAS, graphicsPreset, setGraphicsPreset } from './settings.js';
 
 const SAVE_KEY = 'autopeli-valinta';
 const DRIVE_SHORT = { 'Front-wheel drive': 'FWD', 'Rear-wheel drive': 'RWD', 'All-wheel drive': 'AWD' };
@@ -49,8 +51,13 @@ const flag = (country) => `<i class="flag flag-${country.toLowerCase()}"></i>`;
 const km = (m) => `${(m / 1000).toFixed(2)} km`;
 
 export class Menu {
-  constructor({ onStart }) {
+  constructor({ onStart, onGraphics }) {
     this.onStart = onStart;
+    this.onGraphics = onGraphics;   // kutsutaan, kun grafiikkataso vaihtuu
+    this.stepSettings = document.getElementById('step-settings');
+    this.settingsWrap = document.getElementById('settings-cards');
+    this.settingsBtn = document.getElementById('menu-settings');
+    this.prevStep = 'car';          // mihin vaiheeseen asetuksista palataan
     this.root = document.getElementById('menu');
     this.stepStage = document.getElementById('step-stage');
     this.stepCar = document.getElementById('step-car');
@@ -88,7 +95,13 @@ export class Menu {
     this.buildTabs();
     this.buildStageCards();
     this.buildCarCards();
-    this.nextBtn.addEventListener('click', () => (this.step === 'car' ? this.goStage() : this.start()));
+    this.buildSettingsCards();
+    this.settingsBtn.addEventListener('click', () => (this.step === 'settings' ? this.closeSettings() : this.openSettings()));
+    this.nextBtn.addEventListener('click', () => {
+      if (this.step === 'settings') this.closeSettings();
+      else if (this.step === 'car') this.goStage();
+      else this.start();
+    });
     this.backBtn.addEventListener('click', () => this.goCar());
     addEventListener('keydown', (e) => this.onKey(e), true);
     this.root.addEventListener('pointerdown', (e) => { this.lastPointer = e.pointerType; }, true);
@@ -200,6 +213,54 @@ export class Menu {
     });
   }
 
+  /** Grafiikkatasojen kortit: nimi, kuvaus ja lista käytössä olevista ominaisuuksista. */
+  buildSettingsCards() {
+    const onOff = (v) => (v ? 'On' : 'Off');
+    this.presetKeys = Object.keys(GRAPHICS_PRESETS);
+    this.presetCards = this.presetKeys.map((key) => {
+      const p = GRAPHICS_PRESETS[key];
+      const rows = [
+        ['Resolution', `${Math.round(p.pixelRatio * 100)} %`],
+        ['View distance', `${p.drawDistance}`],
+        ['Post-processing', onOff(p.postFx), 'Bloom, colour grading and vignette'],
+        ['Clouds', onOff(p.clouds)],
+        ['Anti-aliasing', onOff(p.antialias), 'Smooth edges (applies after restarting the game)'],
+      ];
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = 'card settings-card';
+      card.innerHTML = `
+        <div class="card-body">
+          <div class="card-name">${p.label}${key === 'medium' ? ' <span class="preset-tag">Default</span>' : ''}</div>
+          <div class="card-desc">${p.desc}</div>
+          <ul class="preset-list">${rows.map(([k, v, title]) =>
+            `<li${v === 'Off' ? ' class="off"' : ''}${title ? ` title="${title}"` : ''}><span>${k}</span><b>${v}</b></li>`).join('')}</ul>
+        </div>`;
+      card.addEventListener('click', () => this.selectPreset(key));
+      this.settingsWrap.appendChild(card);
+      return card;
+    });
+    this.settingsNote = document.querySelector('#step-settings .settings-note');
+  }
+
+  selectPreset(key) {
+    if (setGraphicsPreset(key)) this.onGraphics?.();
+    this.update();
+  }
+
+  openSettings() {
+    if (this.step !== 'settings') this.prevStep = this.step;
+    this.step = 'settings';
+    this.update();
+    this.nextBtn.focus({ preventScroll: true });
+  }
+
+  closeSettings() {
+    this.step = this.prevStep;
+    this.update();
+    this.nextBtn.focus({ preventScroll: true });
+  }
+
   selectTrack(i) {
     this.track = i;
     this.lastInCountry[this.countryOf(i)] = i;
@@ -213,10 +274,19 @@ export class Menu {
   update() {
     // Vaihe 1 = auto, vaihe 2 = etappi
     const onStage = this.step === 'stage';
+    const onSettings = this.step === 'settings';
     this.stepStage.hidden = !onStage;
-    this.stepCar.hidden = onStage;
-    this.stepEls[0].className = `step ${onStage ? 'done' : 'active'}`;
+    this.stepCar.hidden = this.step !== 'car';
+    this.stepSettings.hidden = !onSettings;
+    this.stepEls[0].className = `step ${onSettings ? '' : onStage ? 'done' : 'active'}`;
     this.stepEls[1].className = `step ${onStage ? 'active' : ''}`;
+    this.settingsBtn.classList.toggle('active', onSettings);
+    this.presetCards.forEach((card, k) => card.classList.toggle('selected', this.presetKeys[k] === graphicsPreset));
+    const restart = GRAPHICS.antialias !== STARTUP_ANTIALIAS;
+    this.settingsNote.textContent = restart
+      ? 'Saved. Restart the game (reload the page) to apply the anti-aliasing change; everything else applies right away.'
+      : 'Changes apply right away and are saved on this device.';
+    this.settingsNote.classList.toggle('warn', restart);
 
     const ci = this.countryOf(this.track);
     this.tabEls.forEach((tab, k) => {
@@ -259,9 +329,12 @@ export class Menu {
         <div>Stages done<b>${TRACKS.filter((_, ti) => this.bestOnTrack(ti, this.car)).length}/${TRACKS.length}</b></div>
       </div>`;
 
-    this.nextBtn.innerHTML = onStage ? 'Race &#9656;' : 'Select stage &#9656;';
+    this.nextBtn.innerHTML = onSettings ? 'Done' : onStage ? 'Race &#9656;' : 'Select stage &#9656;';
     this.backBtn.hidden = !onStage;
-    if (document.body.classList.contains('touch')) {
+    if (onSettings) {
+      this.keysEl.innerHTML = document.body.classList.contains('touch') ? 'Tap a quality level'
+        : '<b>←</b><b>→</b> quality · <b>Enter</b> <b>Esc</b> done';
+    } else if (document.body.classList.contains('touch')) {
       this.keysEl.textContent = onStage ? 'Tap a stage, tap again to race' : 'Tap a car, tap again to continue';
     } else {
       this.keysEl.innerHTML = onStage
@@ -279,6 +352,7 @@ export class Menu {
    * tai 'stage' (ajosta palattaessa suoraan etapin valintaan).
    */
   open({ current = null, step = 'car' } = {}) {
+    this.prevStep = step;
     this.isOpen = true;
     this.current = current;
     if (current) { this.selectTrack(current.track); this.car = current.car; }
@@ -327,6 +401,7 @@ export class Menu {
 
   onKey(e) {
     if (!this.isOpen || (e.repeat && e.code !== 'Tab')) return;
+    if (this.step === 'settings') return this.onSettingsKey(e);
     const onStage = this.step === 'stage';
     switch (e.code) {
       case 'ArrowLeft': case 'KeyA':
@@ -358,5 +433,23 @@ export class Menu {
     }
     e.preventDefault();
     this.update();
+  }
+
+  onSettingsKey(e) {
+    const k = this.presetKeys.indexOf(graphicsPreset);
+    switch (e.code) {
+      case 'ArrowLeft': case 'KeyA': case 'ArrowUp': case 'KeyW':
+        this.selectPreset(this.presetKeys[Math.max(0, k - 1)]);
+        break;
+      case 'ArrowRight': case 'KeyD': case 'ArrowDown': case 'KeyS':
+        this.selectPreset(this.presetKeys[Math.min(this.presetKeys.length - 1, k + 1)]);
+        break;
+      case 'Enter': case 'NumpadEnter': case 'Escape': case 'Backspace':
+        this.closeSettings();
+        break;
+      default:
+        return;
+    }
+    e.preventDefault();
   }
 }

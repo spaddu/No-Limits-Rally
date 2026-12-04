@@ -74,7 +74,7 @@ addEventListener('unhandledrejection', (e) => showError(e.reason));
 await RAPIER.init();
 
 // --- Renderöinti -------------------------------------------------------------
-const renderer = new THREE.WebGLRenderer({ antialias: true });
+const renderer = new THREE.WebGLRenderer({ antialias: GRAPHICS.antialias });   // settings.js (vaatii uudelleenkäynnistyksen)
 renderer.setPixelRatio(Math.min(devicePixelRatio, GRAPHICS.pixelRatio));   // settings.js
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
@@ -113,7 +113,23 @@ function buildSession(trackIdx, carIdx) {
   postfx.configure(session.atmo);
 }
 
+/** Ottaa valikossa valitun grafiikkatason käyttöön heti (settings.js). */
+function applyGraphics() {
+  perf.setPixelRatio(Math.min(devicePixelRatio, GRAPHICS.pixelRatio));
+  if (new URLSearchParams(location.search).get('fx') == null) perf.setPostFx(GRAPHICS.postFx);
+  perf.setBloom(GRAPHICS.bloom && (postfx.bloom?.strength ?? 1) > 0);
+  perf.setShadows(GRAPHICS.shadows);
+  if (session) {
+    session.setRoadside(GRAPHICS.roadside);
+    session.sky.setClouds(GRAPHICS.clouds);
+    const visibility = GRAPHICS.fogVisibility ?? session.atmo.fog.visibility;
+    session.setFogVisibility(visibility);
+    session.setDrawDistance(GRAPHICS.drawDistance ?? visibility * 1.25);
+  }
+}
+
 const menu = new Menu({
+  onGraphics: applyGraphics,
   async onStart(trackIdx, carIdx) {
     const c = session?.choice;
     // Rakennetaan alusta, jos rata tai auto vaihtui tai kehittäjän paneelin poistamat puut palautetaan
@@ -159,11 +175,27 @@ const results = new ResultsMenu({
 });
 
 function openPause() {
-  if (session.mapView.active) session.mapView.toggle();
+  if (session.mapView.active) session.mapView.toggle();   // kartta kiinni (ääni jää tauolle)
   touch.releaseAll();
   input.releaseAll();
   audio.setPaused(true);
   pause.open();
+}
+
+/** Kartta (M) auki tai kiinni. Kartan ollessa auki peli seisoo kuten taukovalikossa. */
+function toggleMap() {
+  const map = session.mapView;
+  map.toggle();
+  if (map.active) {
+    map.update(session.car);   // auton nuoli oikeaan kohtaan
+    touch.releaseAll();
+    input.releaseAll();
+    audio.setPaused(true);
+  } else {
+    audio.setPaused(false);
+    input.clearEvents();
+    last = performance.now();
+  }
 }
 
 function closePause() {
@@ -242,7 +274,10 @@ renderer.setAnimationLoop((now) => {
   } else {
     if (results.isOpen) input.clearEvents();   // auto jarruttaa pysähdyksiin tulosikkunan takana
     if (input.consumeMenu()) openPause();
-    else {
+    else if (input.consumeMap() && !results.isOpen) toggleMap();
+    if (pause.isOpen || session.mapView.active) {
+      input.clearEvents();        // kartta auki: peli seisoo, vain kuva piirretään
+    } else {
       session.drive(dt, input);
       audio.update(dt, session.car, session.controls(input), session.drowned);
       // Maaliin tultua tulosikkuna aukeaa hetken päästä

@@ -94,6 +94,10 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><path class="note" d="M9 18V6l10-2v12"/><circle class="note" cx="6.5" cy="18" r="2.5"/><circle class="note" cx="16.5" cy="16" r="2.5"/><path class="cross" d="m15.5 9.5 5 5m0-5-5 5"/></svg>
           <span>Music on</span>
         </button>
+        <button type="button" id="menu-settings" class="sound-btn" aria-label="Settings">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.6M12 18.6v2.6M2.8 12h2.6M18.6 12h2.6M5.5 5.5l1.8 1.8M16.7 16.7l1.8 1.8M5.5 18.5l1.8-1.8M16.7 7.3l1.8-1.8"/><circle cx="12" cy="12" r="6.5"/></svg>
+          <span>Settings</span>
+        </button>
       </header>
 
       <section id="step-car" class="menu-step">
@@ -106,6 +110,12 @@
         <div class="cards stage-cards" id="stage-cards"></div>
       </section>
 
+      <section id="step-settings" class="menu-step" hidden>
+        <h2 class="settings-title">Graphics quality</h2>
+        <div class="cards settings-cards" id="settings-cards"></div>
+        <p class="settings-note">Changes apply right away and are saved on this device.</p>
+      </section>
+
       <footer class="menu-actions">
         <span class="menu-keys" id="menu-keys"></span>
         <button type="button" id="menu-back" class="btn" hidden>Select car</button>
@@ -116,7 +126,7 @@
         <span><b>&#9664;</b><b>&#9654;</b> steer</span>
         <span><b>Gas</b><b>Brake</b> brake &amp; reverse</span>
         <span><b>Hand brake</b> slide into hairpins</span>
-        <span><b>Reset</b><b>Road</b><b>Map</b><b>Retry</b><b>Menu</b> top right</span>
+        <span><b>Pause</b> top right: restart &amp; menu</span>
       </div>
       <div class="menu-controls menu-controls-keys">
         <span class="menu-controls-title">Controls</span>

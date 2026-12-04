@@ -53,7 +53,7 @@ export class PostFX {
     const size = renderer.getDrawingBufferSize(new THREE.Vector2());
     const target = new THREE.WebGLRenderTarget(size.x, size.y, {
       type: THREE.HalfFloatType,
-      samples: mobile ? 2 : 4,
+      samples: GRAPHICS.antialias ? (mobile ? 2 : 4) : 0,   // settings.js (reunanpehmennys)
     });
     this.composer = new EffectComposer(renderer, target);
     this.renderPass = new RenderPass(new THREE.Scene(), new THREE.PerspectiveCamera());

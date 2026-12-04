@@ -114,6 +114,7 @@ export class RaceSession {
     // Tien reunan ruohotupsut ja pikkukivet (roadside.js); oma siemen, ettei muu maisema muutu
     this.sea = track.env?.sea ?? theme.sea ?? null;   // rata voi tuoda oman vetensä (esim. järvi)
     buildRoadside(scene, this.terrain, road, theme.roadside, (options.seed ?? 99) + 1000, this.sea);
+    this.setRoadside(GRAPHICS.roadside);   // Low-tasolla piilossa (settings.js)
     this.stage = new Stage(scene, world, RAPIER, road, carDef.id);
 
     // --- Auto ------------------------------------------------------------------------
@@ -292,6 +293,11 @@ export class RaceSession {
     this.camera.far = far;
     this.camera.updateProjectionMatrix();
     this.sky.mesh.scale.setScalar((far * 0.92) / this.skyRadius);
+  }
+
+  /** Tienvarren ruohot ja pikkukivet näkyviin tai piiloon (grafiikkataso). */
+  setRoadside(on) {
+    this.scene.traverse((o) => { if (o.userData.tag === 'roadside') o.visible = on; });
   }
 
   /** Udun näkyvyys (m): tätä kauempana kaikki on utua (~96 %). */

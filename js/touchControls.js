@@ -4,7 +4,7 @@
 //   Vasen alakulma  ohjaus: STEER_MODE = 'buttons' → vasen/oikea-napit (kuten näppäimistö),
 //                   'slider' → liukuohjaus (sormen vaakasiirtymä kosketuskohdasta = analoginen kulma)
 //   Oikea alakulma  kaasu, jarru/peruutus ja käsijarru (sormen voi liu'uttaa napilta toiselle)
-//   Yläreuna        auton nosto (R), tielle (T), kartta (M), uusi yritys (Enter) ja valikko (Esc)
+//   Yläreuna        vain taukonappi (Esc): taukovalikosta jatko, uusi yritys ja päävalikko
 //
 // Ohjaimet tulevat näkyviin ensimmäisestä kosketuksesta (tai heti, jos laite on pelkkä
 // kosketuslaite). Silloin bodyyn lisätään luokka "touch", jolla valikko ja viestit vaihtavat
@@ -74,11 +74,7 @@ export class TouchControls {
         <button type="button" class="t-btn t-gas" data-key="forward">Gas</button>
       </div>
       <div class="t-top">
-        <button type="button" data-act="reset" aria-label="Reset car">${ICONS.reset}<span>Reset</span></button>
-        <button type="button" data-act="road" aria-label="Back to road">${ICONS.road}<span>Road</span></button>
-        <button type="button" data-act="map" aria-label="Map">${ICONS.map}<span>Map</span></button>
-        <button type="button" data-act="retry" aria-label="Restart stage">${ICONS.retry}<span>Retry</span></button>
-        <button type="button" data-act="menu" aria-label="Menu">${ICONS.menu}<span>Menu</span></button>
+        <button type="button" data-act="menu" aria-label="Pause">${ICONS.menu}</button>
       </div>`;
     document.body.appendChild(root);
     this.root = root;

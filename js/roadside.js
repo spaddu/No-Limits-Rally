@@ -81,7 +81,7 @@ export function buildRoadside(scene, terrain, road, style, seed = 7, sea = null)
       side: plant && item.type !== 'shrub' ? THREE.DoubleSide : THREE.FrontSide,
     });
     // Pienet kappaleet: ei varjoja (näkyisivät tuskin) ja isot ruudut, jotta piirtokutsuja on vähän
-    const batch = new InstanceBatch(geo, material, { castShadow: false, cell: 240 });
+    const batch = new InstanceBatch(geo, material, { castShadow: false, cell: 240, tag: 'roadside' });
     const colors = item.colors.map((c) => new THREE.Color(c));
     const [s0, s1] = item.size ?? [0.4, 0.8];
     const [b0, b1] = item.band ?? [0.2, 4];

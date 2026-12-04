@@ -1404,9 +1404,11 @@ body.touch:not(.menu-open):not(.paused):not(.results-open) #touch {
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
   gap: 1px;
-  width: 50px;
-  padding: 6px 0 4px;
+  width: 46px;
+  height: 46px;
+  padding: 0;
   border: 0;
   background: rgba(14, 15, 18, 0.5);
   color: #fff;
@@ -1441,7 +1443,7 @@ body.touch:not(.menu-open):not(.paused):not(.results-open) #touch {
   touch-action: pan-x;
 }
 
-/* Kosketuksella vasen alakulma on ohjausta varten: mittaristo vasempaan yläkulmaan, pienempänä */
+/* Kosketuksella vasen alakulma on ohjausta varten: aika vasempaan yläkulmaan, mittaristo piiloon */
 body.touch #hud {
   top: calc(10px + env(safe-area-inset-top));
   bottom: auto;
@@ -1449,17 +1451,13 @@ body.touch #hud {
 }
 
 body.touch #gauges {
-  transform: scale(0.6);
-  transform-origin: left top;
+  display: none;
 }
 
 @media (max-width: 700px) {
-  .t-top button span {
-    display: none;
-  }
   .t-top button {
     width: 42px;
-    padding: 8px 0;
+    height: 42px;
   }
 }
 
@@ -1962,4 +1960,115 @@ body.touch #route-warning {
 @media (max-height: 420px) {
   .res-time { font-size: 44px; }
   .res-info { font-size: 15px; }
+}
+
+/* ------------------------------------------------------- Asetukset (Settings) */
+
+#menu-settings {
+  margin-left: 4px;
+}
+
+#menu-settings.active {
+  background: rgba(255, 194, 26, 0.14);
+  box-shadow: inset 0 -3px 0 var(--rally);
+}
+
+.settings-title {
+  margin: 0 0 12px;
+  font-size: 22px;
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.settings-card .card-body {
+  padding: 14px 16px 14px;
+}
+
+.preset-tag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 2px 7px;
+  background: rgba(255, 255, 255, 0.12);
+  font-size: 12px;
+  font-style: normal;
+  letter-spacing: 1px;
+  vertical-align: middle;
+}
+
+.settings-card.selected .preset-tag {
+  background: var(--rally);
+  color: var(--ink);
+}
+
+.preset-list {
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 14px;
+}
+
+.preset-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 5px 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.preset-list li span {
+  opacity: 0.75;
+}
+
+.preset-list li b {
+  font-weight: 700;
+}
+
+.preset-list li.off b {
+  opacity: 0.45;
+  font-weight: 400;
+}
+
+.settings-card.selected .preset-list li:not(.off) b {
+  color: var(--rally);
+}
+
+.settings-note.warn {
+  color: var(--rally);
+  opacity: 1;
+}
+
+.settings-note {
+  margin: 12px 0 0;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 13px;
+  opacity: 0.6;
+}
+
+/* Kapeammalla näytöllä yläreunan napeissa vain kuvake, jotta logo mahtuu yhdelle riville */
+@media (max-width: 1240px) {
+  #menu-settings span,
+  #menu-music span,
+  #menu-sound span {
+    display: none;
+  }
+}
+
+@media (max-height: 520px) {
+  .settings-title {
+    margin-bottom: 6px;
+    font-size: 17px;
+  }
+  .preset-list {
+    margin-top: 6px;
+    font-size: 12px;
+  }
+  .preset-list li {
+    padding: 2px 0;
+  }
+  .settings-note {
+    margin-top: 6px;
+  }
 }

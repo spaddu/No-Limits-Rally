@@ -5,8 +5,8 @@
 
 import * as THREE from 'three';
 
-/** Uusintaohje: kosketuslaitteella Retry-nappi, muuten Enter. */
-const retryHint = () => (document.body.classList.contains('touch') ? 'Tap RETRY to try again' : 'Enter = try again');
+/** Uusintaohje: kosketuslaitteella taukovalikon Restart, muuten Enter. */
+const retryHint = () => (document.body.classList.contains('touch') ? 'Tap PAUSE › Restart to try again' : 'Enter = try again');
 
 const NEAR_ROAD = 6;   // m: tätä kauempana tiestä eteneminen ei kasva
 const MAX_SKIP = 25;    // m: suurin sallittu hyppäys eteenpäin kerralla

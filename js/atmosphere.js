@@ -27,6 +27,7 @@
 // =============================================================================
 
 import * as THREE from 'three';
+import { GRAPHICS } from './settings.js';
 
 export const ATMOSPHERES = {
   // --- Suomi: kesäilta, matala lämmin aurinko ja vaaleanpunertava horisontti ---------
@@ -254,6 +255,7 @@ const SKY_FRAG = /* glsl */ `
     // Aurinko
     float sunDisc = smoothstep(uSunCos - 0.00012, uSunCos + 0.00004, mu);
     // Pilvet: tasoon projisoitu fBm-kohina, joka liikkuu tuulen mukana
+    #ifdef CLOUDS
     if (h > 0.0) {
       vec2 uv = d.xz / (h + 0.18) * uCloudScale * 2.4 + uWind * uTime;
       float n = fbm(uv);
@@ -268,6 +270,7 @@ const SKY_FRAG = /* glsl */ `
       sky = mix(sky, cloud, cov * uCloudOpacity);
       sunDisc *= 1.0 - cov;
     }
+    #endif
     gl_FragColor = vec4(sky + uSunColor * sunDisc * uSunBright, 1.0);
   }
 `;
@@ -308,6 +311,8 @@ export class Sky {
         side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false,
       }),
     );
+    this.clouds = GRAPHICS.clouds && Cl.cover > 0;   // settings.js; ilman pilviä kohinaa ei lasketa lainkaan
+    if (this.clouds) this.mesh.material.defines.CLOUDS = '';
     this.mesh.renderOrder = -1000;
     this.mesh.frustumCulled = false;
     scene.add(this.mesh);
@@ -339,6 +344,8 @@ export class Sky {
         vertexShader: m.vertexShader, fragmentShader: m.fragmentShader,
         side: m.side, depthTest: false, depthWrite: false,
       });
+      // Utuun pilvet vain, jos ne kuultavat vuorten läpi (muuten kohinaa ei lasketa turhaan)
+      if (this.clouds && this.fogCloudsThrough) this.fogMaterial.defines.CLOUDS = '';
       this.skyMesh = new THREE.Mesh(this.mesh.geometry, this.fogMaterial);
       this.skyMesh.frustumCulled = false;
       this.skyScene.add(this.skyMesh);
@@ -352,6 +359,18 @@ export class Sky {
     renderer.setRenderTarget(prev);
     FOG_GLOW.fogSkyTex.value = this.rt.texture;
     FOG_GLOW.fogFar.value = camera.far;
+  }
+
+  /** Pilvet päälle tai pois (grafiikkataso, settings.js). */
+  setClouds(on) {
+    on = on && this.uniforms.uCover.value > 0;
+    if (on === this.clouds) return;
+    this.clouds = on;
+    for (const [m, want] of [[this.mesh.material, on], [this.fogMaterial, on && this.fogCloudsThrough]]) {
+      if (!m) continue;
+      if (want) m.defines.CLOUDS = ''; else delete m.defines.CLOUDS;
+      m.needsUpdate = true;
+    }
   }
 
   dispose() {
