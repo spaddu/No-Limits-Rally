@@ -40,15 +40,15 @@ export const CARS = [
         suspensionRelaxation: 3.6,    // vaimennus palautuessa
         maxSuspensionForce: 100000,
 
-        frictionFront: 1.15,
-        frictionRear: 1.2,
+        frictionFront: 0.95,
+        frictionRear: 0.9,
         frictionHandbrake: 0.4,
 
         driveFront: 1.0,              // vetävien renkaiden jako: 1 = etuveto, 0 = takaveto
         tractionControl: 0,           // luistonesto 0…1 (0 = pois, 1 = puolet pidosta varataan ohjaukselle)
-        engineForce: 3000,            // keskimäärin per rengas (koko voima = 4 ×)
+        engineForce: 4000,            // keskimäärin per rengas (koko voima = 4 ×)
         reverseForce: 2200,
-        maxSpeed: 25,                 // m/s (~115 km/h)
+        maxSpeed: 24,                 // m/s (~115 km/h)
         maxReverseSpeed: 8,
 
         brake: 50,
@@ -56,18 +56,31 @@ export const CARS = [
         holdBrake: 40,                // pitää auton paikallaan rinteessä
         handbrake: 60,
 
-        maxSteer: 0.5,               // rad paikallaan
+        maxSteer: 0.55,               // rad paikallaan
         minSteer: 0.1,                // rad vähintään
-        steerFalloff: 12,             // m/s; kääntökulma puolittuu tällä nopeudella
+        steerFalloff: 20,             // m/s; kääntökulma puolittuu tällä nopeudella
         steerSpeed: 10,
 
         airLevel: 4000,               // Nm, ilmassa auto oikaisee itseään
         airLevelDamping: 1200,
-        airYaw: 1500,                 // Nm, ilmassa A/D kääntää autoa
+        airYaw: 0,                 // Nm, ilmassa A/D kääntää autoa
 
         // Alusta: soratiellä käytetään yllä olevia pitoarvoja, maastossa näitä kertoimia
         offroadGrip: 0.85,            // pidon kerroin tien ulkopuolella
         offroadDrag: 0.12,            // vierintävastus tien ulkopuolella (1/s): hidastaa ja laskee huippunopeutta
+        // Sivuluisun apu (car.js, SLIDE_DEFAULTS): puuttuvat arvot tulevat oletuksista
+        slide: {
+            slipStart: 0.1,           // rad (~6°): tähän asti rengas pitää täysin
+            slipFull: 0.42,           // rad (~24°): tästä eteenpäin pito on slideGrip
+            slideGrip: 0.55,          // eturenkaiden sivupito täydessä luisussa (1 = normaali)
+            slideGripRear: 0.8,       // takarenkaiden sama (suurempi = vakaampi)
+            yawTolerance: 0.80,       // rad/s: sallittu ylimääräinen kiertyminen (luisutteluvara)
+            yawDamping: 8,            // 1/s: ylimenevän kiertymisen vaimennus
+            gripRecovery: 0.3,        // 1/s: pidon palautuminen luisun jälkeen
+            slideAlign: 0.4,          // rad/s: nopeusvektorin kääntyminen kohti keulaa luisussa
+            slideAlignThrottle: 0.5,  // kaasun lisävaikutus suuntaukseen
+            slideSpeedKeep: 0.985,    // nopeudesta säilyvä osuus suuntauksessa (per radiaani)
+        },
     },
   },
   {
@@ -99,13 +112,13 @@ export const CARS = [
         suspensionRelaxation: 3.6,    // vaimennus palautuessa
         maxSuspensionForce: 100000,
 
-        frictionFront: 1.1,
-        frictionRear: 1.0,
+        frictionFront: 1.0,
+        frictionRear: 0.7,
         frictionHandbrake: 0.35,
 
-        driveFront: 0.0,              // vetävien renkaiden jako: 1 = etuveto, 0 = takaveto
+        driveFront: 0.1,              // vetävien renkaiden jako: 1 = etuveto, 0 = takaveto
         tractionControl: 0,           // luistonesto 0…1 (0 = pois, 1 = puolet pidosta varataan ohjaukselle)
-        engineForce: 5200,            // keskimäärin per rengas (koko voima = 4 ×)
+        engineForce: 5600,            // keskimäärin per rengas (koko voima = 4 ×)
         reverseForce: 3200,
         maxSpeed: 26,                 // m/s (~115 km/h)
         maxReverseSpeed: 8,
@@ -115,18 +128,34 @@ export const CARS = [
         holdBrake: 40,                // pitää auton paikallaan rinteessä
         handbrake: 60,
 
-        maxSteer: 0.6,               // rad paikallaan
+        maxSteer: 0.65,               // rad paikallaan
         minSteer: 0.1,                // rad vähintään
-        steerFalloff: 15,             // m/s; kääntökulma puolittuu tällä nopeudella
+        steerFalloff: 25,             // m/s; kääntökulma puolittuu tällä nopeudella
         steerSpeed: 11,
 
         airLevel: 4000,               // Nm, ilmassa auto oikaisee itseään
         airLevelDamping: 1200,
-        airYaw: 1500,                 // Nm, ilmassa A/D kääntää autoa
+        airYaw: 0,                 // Nm, ilmassa A/D kääntää autoa
 
         // Alusta: soratiellä käytetään yllä olevia pitoarvoja, maastossa näitä kertoimia
         offroadGrip: 0.85,            // pidon kerroin tien ulkopuolella
         offroadDrag: 0.12,            // vierintävastus tien ulkopuolella (1/s): hidastaa ja laskee huippunopeutta
+        // Sivuluisun apu (car.js, SLIDE_DEFAULTS). Takaveto ilman luistonestoa: perä lähtee
+        // kaasulla helposti, joten takapito pidetään luisussa vahvempana ja se palautuu
+        // nopeammin (ei peräkkäisiä heilahduksia), etupyörillä on enemmän pitoa vastaohjaukseen,
+        // luistokulma kasvaa pehmeämmin ja kaasu oikaisee luisusta ulos voimakkaammin.
+        slide: {
+            slipStart: 0.1,           // rad (~6°): tähän asti rengas pitää täysin
+            slipFull: 0.5,            // rad (~29°): pito heikkenee loivemmin = luisu ennakoitavampi
+            slideGrip: 0.7,           // etupyörät pitävät paremmin: vastaohjaus purree
+            slideGripRear: 0.75,      // perä ei karkaa täysin, vaikka kaasu on pohjassa
+            yawTolerance: 0.65,        // hieman enemmän luisutteluvaraa kuin muilla
+            yawDamping: 7,            // pyörähdyssuoja vähän pehmeämpi, mutta ottaa vielä kiinni
+            gripRecovery: 0.6,        // pito palaa nopeammin: ei jälkiheilahdusta toiseen suuntaan
+            slideAlign: 0.5,          // auto oikaisee luisusta hieman nopeammin
+            slideAlignThrottle: 0.8,  // kaasulla ulos luisusta (takavedon tapa ajaa)
+            slideSpeedKeep: 0.99,     // luisu syö vähemmän vauhtia
+        },
     },
   },
   {
@@ -158,13 +187,13 @@ export const CARS = [
         suspensionRelaxation: 3.6,    // vaimennus palautuessa
         maxSuspensionForce: 100000,
 
-        frictionFront: 0.95,
+        frictionFront: 1.05,
         frictionRear: 0.90,
         frictionHandbrake: 0.4,
 
         driveFront: 0.4,              // vetävien renkaiden jako: 1 = etuveto, 0 = takaveto
         tractionControl: 0.2,           // luistonesto 0…1 (0 = pois, 1 = puolet pidosta varataan ohjaukselle)
-        engineForce: 4600,            // keskimäärin per rengas (koko voima = 4 ×)
+        engineForce: 4800,            // keskimäärin per rengas (koko voima = 4 ×)
         reverseForce: 3200,
         maxSpeed: 30,                 // m/s (~115 km/h)
         maxReverseSpeed: 15,
@@ -186,6 +215,19 @@ export const CARS = [
         // Alusta: soratiellä käytetään yllä olevia pitoarvoja, maastossa näitä kertoimia
         offroadGrip: 0.85,            // pidon kerroin tien ulkopuolella
         offroadDrag: 0.12,            // vierintävastus tien ulkopuolella (1/s): hidastaa ja laskee huippunopeutta
+        // Sivuluisun apu (car.js, SLIDE_DEFAULTS): puuttuvat arvot tulevat oletuksista
+        slide: {
+            slipStart: 0.1,           // rad (~6°): tähän asti rengas pitää täysin
+            slipFull: 0.42,           // rad (~24°): tästä eteenpäin pito on slideGrip
+            slideGrip: 0.55,          // eturenkaiden sivupito täydessä luisussa (1 = normaali)
+            slideGripRear: 0.8,       // takarenkaiden sama (suurempi = vakaampi)
+            yawTolerance: 0.80,       // rad/s: sallittu ylimääräinen kiertyminen (luisutteluvara)
+            yawDamping: 8,            // 1/s: ylimenevän kiertymisen vaimennus
+            gripRecovery: 0.3,        // 1/s: pidon palautuminen luisun jälkeen
+            slideAlign: 0.4,          // rad/s: nopeusvektorin kääntyminen kohti keulaa luisussa
+            slideAlignThrottle: 0.5,  // kaasun lisävaikutus suuntaukseen
+            slideSpeedKeep: 0.985,    // nopeudesta säilyvä osuus suuntauksessa (per radiaani)
+        },
     },
   },
 ];
