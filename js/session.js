@@ -21,6 +21,14 @@ import { mergeStatic } from './staticBatch.js';
 import { GRAPHICS } from './settings.js';
 
 export const STEP = 1 / 60;
+/**
+ * Pelin ajan kerroin: 1 = normaali, 0.9 = kaikki fysiikka 90 % nopeudella, 1.1 = 10 % nopeammin.
+ * Fysiikka-askel pysyy samana (STEP), vain askelia otetaan sekunnissa vähemmän tai enemmän,
+ * joten auto käyttäytyy täsmälleen samoin. Etapin aika kulkee pelin ajassa. Pöly ja hiukkaset
+ * seuraavat kerrointa, kamera ja äänet eivät. Kehittäjän paneelista (E) arvoa voi säätää lennossa.
+ */
+export const TIME_SCALE = 1;
+export const timeControl = { scale: TIME_SCALE };   // nykyinen kerroin (paneeli muuttaa tätä)
 const DROWN_DEPTH = 0.55;   // m: tätä syvemmässä vedessä auto hyytyy
 const STALLED = { forward: false, back: false, left: false, right: false, handbrake: true };
 // Maaliin tulon jälkeen: ohjaimet pois käytöstä ja jarru päällä
@@ -258,7 +266,8 @@ export class RaceSession {
     if (input.consumeMap()) this.mapView.toggle();
     if (input.consumeRestart()) this.restart();
 
-    this.accumulator += dt;
+    const gdt = dt * timeControl.scale;   // pelin aika (fysiikka, ajanotto, pöly)
+    this.accumulator += gdt;
     const physicsStart = performance.now();
     let steps = 0;
     while (this.accumulator >= STEP) {
@@ -270,7 +279,7 @@ export class RaceSession {
     this.perf.steps = steps;
     const car = this.car;
     car.syncVisual(this.accumulator / STEP);
-    this.dust.emit(car, dt);
+    this.dust.emit(car, gdt);
     // Roiskeet matalassa vedessä
     if (this.sea && !this.drowned && Math.abs(car.speed) > 3 && this.waterDepthAt(car.position.x, car.position.z) > 0.05) {
       for (let i = 0; i < 3; i++) {
@@ -278,7 +287,7 @@ export class RaceSession {
           (Math.random() - 0.5) * 2, 1.5 + Math.random() * 2.5, (Math.random() - 0.5) * 2, 0.6, 0.35 + Math.random() * 0.4, SPLASH);
       }
     }
-    this.dust.update(dt, this.camera.position);
+    this.dust.update(gdt, this.camera.position);
     this.chase.update(dt, car.position, car.forward, this.cameraMotion(car));
     this.mapView.update(car);
     this.stage.updateHud();

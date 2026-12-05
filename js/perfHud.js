@@ -3,6 +3,7 @@ import { ColliderView } from './colliderView.js';
 import { fogDensity } from './atmosphere.js';
 import { SLIDE_ASSIST } from './car.js';
 import { GRAPHICS } from './settings.js';
+import { timeControl, TIME_SCALE } from './session.js';
 
 // Kehittäjän suorituskykymittarit (E-näppäin tai osoite ?perf). Näyttää oikeassa
 // yläkulmassa ruudunpäivityksen (FPS ja käyrä), aikajaon (fysiikka, päivitys, piirto,
@@ -108,10 +109,10 @@ export class PerfHud {
     this.inputs.resolution = select;
 
     // Piirtoetäisyys ja utu (m). Arvot palaavat radan omiin, kun rata vaihtuu.
-    const slider = (key, label, min, max, onInput) => {
+    const slider = (key, label, min, max, onInput, step = 10) => {
       const wrap = document.createElement('label');
       wrap.className = 'perf-slider';
-      const input = Object.assign(document.createElement('input'), { type: 'range', min, max, step: 10 });
+      const input = Object.assign(document.createElement('input'), { type: 'range', min, max, step });
       const value = document.createElement('span');
       input.addEventListener('input', () => { onInput(Number(input.value)); this.syncControls(); });
       input.addEventListener('change', () => input.blur());
@@ -125,6 +126,10 @@ export class PerfHud {
     this.fogNote = document.createElement('div');
     this.fogNote.className = 'perf-note';
     box.appendChild(this.fogNote);
+    // Pelin ajan kerroin (session.js: TIME_SCALE); tuplaklikkaus palauttaa oletukseen
+    slider('time', 'Game speed', 50, 150, (v) => { timeControl.scale = v / 100; }, 5);
+    this.inputs.time.addEventListener('dblclick', () => { timeControl.scale = TIME_SCALE; this.syncControls(); });
+    this.inputs.time.title = 'Physics speed (double-click to reset)';
     this.shadows = GRAPHICS.shadows;
     this.trees = true;
     this.colliderMode = 'off';
@@ -257,6 +262,8 @@ export class PerfHud {
       const cover = 1 - Math.exp(-((d * view.far) ** 2));
       this.fogNote.textContent = `Fog at draw edge ${(cover * 100).toFixed(cover > 0.99 ? 1 : 0)} %  (≥ 98 % hides the edge)`;
     }
+    i.time.value = Math.round(timeControl.scale * 100);
+    i.timeValue.textContent = `${Math.round(timeControl.scale * 100)} %`;
     const pr = this.renderer.getPixelRatio();
     if (![...i.resolution.options].some((o) => Number(o.value) === pr)) i.resolution.add(new Option(`${pr}x`, String(pr)));
     i.resolution.value = String(pr);
