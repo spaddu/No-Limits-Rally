@@ -47,6 +47,10 @@ export function buildHeightfield(road, naturalHeight, pads = [], grid = makeGrid
   const roadDist = new Float32Array(N * N).fill(1e6);
   const roadH = new Float32Array(N * N);
   const onBridge = road.bridges?.length ? new Uint8Array(N * N) : null;   // lähin tienkohta on silta
+  const bridgeEnd = onBridge ? new Float32Array(N * N) : null;            // etäisyys sillan lähimpään päähän (m)
+  // Jokaiselle tien näytteelle: sillan alku ja loppu (näyteindeksit), jos näyte on sillalla
+  const bridgeOf = onBridge ? new Int32Array(road.count).fill(-1) : null;
+  if (onBridge) road.bridges.forEach((b, n) => { for (let s = b.s0; s <= b.s1; s++) bridgeOf[s] = n; });
 
   for (let i = 0; i < N; i++) {
     const z = -HALF + i * CELL;
@@ -70,6 +74,7 @@ export function buildHeightfield(road, naturalHeight, pads = [], grid = makeGrid
   }
 
   // --- Etäisyyskenttä: käydään läpi tien janat ja niiden lähiruudut ------
+  const BRIDGE_END_FILL = 2;   // m: sillan päissä maasto täytetään kannen tasoon näin pitkältä
   const flat = road.halfWidth + road.shoulder;  // tasainen osa keskilinjasta
   const reach = flat + road.blend + 2;          // kuinka kauas tie vaikuttaa
   const { xs, zs, hs, count } = road;
@@ -95,7 +100,13 @@ export function buildHeightfield(road, naturalHeight, pads = [], grid = makeGrid
         if (d < roadDist[k]) {
           roadDist[k] = d;
           roadH[k] = hs[s] + (hs[s2] - hs[s]) * t;
-          if (onBridge) onBridge[k] = road.bridgeSeg[s] & road.bridgeSeg[s2];
+          if (onBridge) {
+            onBridge[k] = road.bridgeSeg[s] & road.bridgeSeg[s2];
+            if (onBridge[k]) {
+              const b = road.bridges[bridgeOf[s]], sf = s + (s2 - s) * t;
+              bridgeEnd[k] = Math.min(sf - b.s0, b.s1 - sf) * road.spacing;
+            }
+          }
         }
       }
     }
@@ -107,9 +118,18 @@ export function buildHeightfield(road, naturalHeight, pads = [], grid = makeGrid
     if (d >= reach) continue;
     const t = smoothstep(flat, flat + road.blend, d);
     if (onBridge && onBridge[k]) {
-      // Sillan alla maastoa ei täytetä (kanjoni jää näkyviin), vain liian korkea maa leikataan
-      heights[k] = Math.min(heights[k], roadH[k] - 0.6 + (heights[k] - roadH[k] + 0.6) * t);
-      if (base) base[k] = Math.min(base[k], roadH[k] - 0.6 + (base[k] - roadH[k] + 0.6) * t);
+      // Sillan alla maastoa ei täytetä (kanjoni jää näkyviin), vain liian korkea maa leikataan.
+      // Sillan päissä (BRIDGE_END_FILL m) maasto täytetään kuten tiellä, aivan kannen pinnan alle,
+      // jotta kannen pään ja maaston väliin ei jää kuoppaa; täyttö häivytetään kohti sillan keskiosaa.
+      const e = smoothstep(BRIDGE_END_FILL, BRIDGE_END_FILL + 4, bridgeEnd[k]);   // 0 = päässä, 1 = keskellä
+      const depth = 0.1 + 0.5 * e;   // kannen pinta jää aina hieman maaston yläpuolelle
+      const blendTo = (h) => {
+        const target = roadH[k] - depth;
+        const filled = target + (h - target) * t;                  // kuten tie: täyttö ja leikkaus
+        return filled + (Math.min(h, filled) - filled) * e;        // keskellä vain leikkaus
+      };
+      heights[k] = blendTo(heights[k]);
+      if (base) base[k] = blendTo(base[k]);
       continue;
     }
     heights[k] = roadH[k] + (heights[k] - roadH[k]) * t;
