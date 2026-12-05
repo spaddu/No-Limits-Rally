@@ -159,6 +159,13 @@ const menu = new Menu({
   },
 });
 
+// Hiirellä klikattava taukonappi (tietokone; kosketuslaitteilla oma nappi touchControls.js:ssä)
+const pauseBtn = document.getElementById('pause-btn');
+pauseBtn.addEventListener('click', () => {
+  pauseBtn.blur();   // välilyönti tai Enter ei paina nappia uudelleen
+  if (!loading && !menu.isOpen && !pause.isOpen && !results.isOpen) input.menuRequested = true;
+});
+
 // Taukovalikko (Esc ajon aikana): jatka, aloita alusta tai päävalikkoon
 const pause = new PauseMenu({
   resume() { closePause(); },

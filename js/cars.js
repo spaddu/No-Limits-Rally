@@ -113,11 +113,11 @@ export const CARS = [
         maxSuspensionForce: 100000,
 
         frictionFront: 1.0,
-        frictionRear: 0.7,
+        frictionRear: 0.85,
         frictionHandbrake: 0.35,
 
         driveFront: 0.1,              // vetävien renkaiden jako: 1 = etuveto, 0 = takaveto
-        tractionControl: 0,           // luistonesto 0…1 (0 = pois, 1 = puolet pidosta varataan ohjaukselle)
+        tractionControl: 0.3,           // luistonesto 0…1 (0 = pois, 1 = puolet pidosta varataan ohjaukselle)
         engineForce: 5600,            // keskimäärin per rengas (koko voima = 4 ×)
         reverseForce: 3200,
         maxSpeed: 26,                 // m/s (~115 km/h)
@@ -151,7 +151,7 @@ export const CARS = [
             slideGripRear: 0.75,      // perä ei karkaa täysin, vaikka kaasu on pohjassa
             yawTolerance: 0.65,        // hieman enemmän luisutteluvaraa kuin muilla
             yawDamping: 7,            // pyörähdyssuoja vähän pehmeämpi, mutta ottaa vielä kiinni
-            gripRecovery: 0.6,        // pito palaa nopeammin: ei jälkiheilahdusta toiseen suuntaan
+            gripRecovery: 0.1,        // pito palaa nopeammin: ei jälkiheilahdusta toiseen suuntaan
             slideAlign: 0.5,          // auto oikaisee luisusta hieman nopeammin
             slideAlignThrottle: 0.8,  // kaasulla ulos luisusta (takavedon tapa ajaa)
             slideSpeedKeep: 0.99,     // luisu syö vähemmän vauhtia
@@ -217,13 +217,13 @@ export const CARS = [
         offroadDrag: 0.12,            // vierintävastus tien ulkopuolella (1/s): hidastaa ja laskee huippunopeutta
         // Sivuluisun apu (car.js, SLIDE_DEFAULTS): puuttuvat arvot tulevat oletuksista
         slide: {
-            slipStart: 0.1,           // rad (~6°): tähän asti rengas pitää täysin
-            slipFull: 0.42,           // rad (~24°): tästä eteenpäin pito on slideGrip
-            slideGrip: 0.55,          // eturenkaiden sivupito täydessä luisussa (1 = normaali)
-            slideGripRear: 0.8,       // takarenkaiden sama (suurempi = vakaampi)
+            slipStart: 0.1,           // rad (~6°): tähän asti rengas pitää täysin (0.1)
+            slipFull: 0.42,           // rad (~24°): tästä eteenpäin pito on slideGrip (0.42)
+            slideGrip: 0.7,          // eturenkaiden sivupito täydessä luisussa (1 = normaali)
+            slideGripRear: 0.6,       // takarenkaiden sama (suurempi = vakaampi)
             yawTolerance: 0.80,       // rad/s: sallittu ylimääräinen kiertyminen (luisutteluvara)
-            yawDamping: 8,            // 1/s: ylimenevän kiertymisen vaimennus
-            gripRecovery: 0.3,        // 1/s: pidon palautuminen luisun jälkeen
+            yawDamping: 9,            // 1/s: ylimenevän kiertymisen vaimennus
+            gripRecovery: 0.03,        // 1/s: pidon palautuminen luisun jälkeen
             slideAlign: 0.4,          // rad/s: nopeusvektorin kääntyminen kohti keulaa luisussa
             slideAlignThrottle: 0.5,  // kaasun lisävaikutus suuntaukseen
             slideSpeedKeep: 0.985,    // nopeudesta säilyvä osuus suuntauksessa (per radiaani)

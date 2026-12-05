@@ -2078,3 +2078,43 @@ body.touch #route-warning {
     margin-top: 6px;
   }
 }
+
+/* ------------------------------------------- Taukonappi (tietokone, hiirellä) */
+
+#pause-btn {
+  position: fixed;
+  top: 14px;
+  right: 14px;
+  z-index: 5;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  border: 0;
+  background: rgba(14, 15, 18, 0.5);
+  color: #fff;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+
+body:not(.touch):not(.menu-open):not(.paused):not(.results-open) #pause-btn {
+  display: flex;
+}
+
+#pause-btn:hover,
+#pause-btn:focus-visible {
+  background: var(--rally);
+  color: var(--ink);
+  outline: none;
+}
+
+#pause-btn svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
