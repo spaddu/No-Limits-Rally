@@ -27,7 +27,7 @@ export const STEP = 1 / 60;
  * joten auto käyttäytyy täsmälleen samoin. Etapin aika kulkee pelin ajassa. Pöly ja hiukkaset
  * seuraavat kerrointa, kamera ja äänet eivät. Kehittäjän paneelista (E) arvoa voi säätää lennossa.
  */
-export const TIME_SCALE = 1;
+export const TIME_SCALE = 0.9;
 export const timeControl = { scale: TIME_SCALE };   // nykyinen kerroin (paneeli muuttaa tätä)
 const DROWN_DEPTH = 0.55;   // m: tätä syvemmässä vedessä auto hyytyy
 const STALLED = { forward: false, back: false, left: false, right: false, handbrake: true };

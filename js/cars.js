@@ -40,15 +40,15 @@ export const CARS = [
         suspensionRelaxation: 3.6,    // vaimennus palautuessa
         maxSuspensionForce: 100000,
 
-        frictionFront: 0.95,
+        frictionFront: 1.0,
         frictionRear: 0.9,
         frictionHandbrake: 0.4,
 
         driveFront: 1.0,              // vetävien renkaiden jako: 1 = etuveto, 0 = takaveto
         tractionControl: 0,           // luistonesto 0…1 (0 = pois, 1 = puolet pidosta varataan ohjaukselle)
-        engineForce: 4000,            // keskimäärin per rengas (koko voima = 4 ×)
+        engineForce: 4200,            // keskimäärin per rengas (koko voima = 4 ×)
         reverseForce: 2200,
-        maxSpeed: 24,                 // m/s (~115 km/h)
+        maxSpeed: 26,                 // m/s (~115 km/h)
         maxReverseSpeed: 8,
 
         brake: 50,
@@ -120,7 +120,7 @@ export const CARS = [
         tractionControl: 0.3,           // luistonesto 0…1 (0 = pois, 1 = puolet pidosta varataan ohjaukselle)
         engineForce: 5600,            // keskimäärin per rengas (koko voima = 4 ×)
         reverseForce: 3200,
-        maxSpeed: 26,                 // m/s (~115 km/h)
+        maxSpeed: 27,                 // m/s (~115 km/h)
         maxReverseSpeed: 8,
 
         brake: 50,
@@ -187,15 +187,15 @@ export const CARS = [
         suspensionRelaxation: 3.6,    // vaimennus palautuessa
         maxSuspensionForce: 100000,
 
-        frictionFront: 1.05,
-        frictionRear: 0.90,
+        frictionFront: 1.30,
+        frictionRear: 1.2,
         frictionHandbrake: 0.4,
 
         driveFront: 0.4,              // vetävien renkaiden jako: 1 = etuveto, 0 = takaveto
-        tractionControl: 0.2,           // luistonesto 0…1 (0 = pois, 1 = puolet pidosta varataan ohjaukselle)
-        engineForce: 4800,            // keskimäärin per rengas (koko voima = 4 ×)
+        tractionControl: 0.3,           // luistonesto 0…1 (0 = pois, 1 = puolet pidosta varataan ohjaukselle)
+        engineForce: 5200,            // keskimäärin per rengas (koko voima = 4 ×)
         reverseForce: 3200,
-        maxSpeed: 30,                 // m/s (~115 km/h)
+        maxSpeed: 32,                 // m/s (~115 km/h)
         maxReverseSpeed: 15,
 
         brake: 80,
@@ -219,12 +219,12 @@ export const CARS = [
         slide: {
             slipStart: 0.1,           // rad (~6°): tähän asti rengas pitää täysin (0.1)
             slipFull: 0.42,           // rad (~24°): tästä eteenpäin pito on slideGrip (0.42)
-            slideGrip: 0.7,          // eturenkaiden sivupito täydessä luisussa (1 = normaali)
-            slideGripRear: 0.6,       // takarenkaiden sama (suurempi = vakaampi)
+            slideGrip: 0.6,          // eturenkaiden sivupito täydessä luisussa (1 = normaali)
+            slideGripRear: 0.7,       // takarenkaiden sama (suurempi = vakaampi)
             yawTolerance: 0.80,       // rad/s: sallittu ylimääräinen kiertyminen (luisutteluvara)
             yawDamping: 9,            // 1/s: ylimenevän kiertymisen vaimennus
-            gripRecovery: 0.03,        // 1/s: pidon palautuminen luisun jälkeen
-            slideAlign: 0.4,          // rad/s: nopeusvektorin kääntyminen kohti keulaa luisussa
+            gripRecovery: 0.3,        // 1/s: pidon palautuminen luisun jälkeen
+            slideAlign: 0.3,          // rad/s: nopeusvektorin kääntyminen kohti keulaa luisussa
             slideAlignThrottle: 0.5,  // kaasun lisävaikutus suuntaukseen
             slideSpeedKeep: 0.985,    // nopeudesta säilyvä osuus suuntauksessa (per radiaani)
         },
