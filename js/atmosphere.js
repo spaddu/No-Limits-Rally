@@ -73,7 +73,7 @@ export const ATMOSPHERES = {
   arizonaAfternoon: {
     sun: { color: '#ffdcae', intensity: 3.4, elevation: 30, azimuth: 235 },
     hemi: { sky: '#cfe0f4', ground: '#9a5a3a', intensity: 1.15 },
-    sky: { zenith: '#3f84d2', horizon: '#eed6bd', gradient: 0.8, glow: '#ffcf96', glowWide: 0.4, glowTight: 0.7, sunSize: 1.3, sunBright: 9 },
+    sky: { zenith: '#389bec', horizon: '#f1d3bf', gradient: 0.8, glow: '#ffcf96', glowWide: 0.4, glowTight: 0.7, sunSize: 1.3, sunBright: 9 },
     clouds: { cover: 0.1, softness: 0.35, opacity: 0.6, scale: 0.7, lit: '#ffffff', shade: '#e2d6c0', wind: [0.008, 0.0] },
     fog: { visibility: 500 },
     exposure: 1.0,
