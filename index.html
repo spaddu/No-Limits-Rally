@@ -60,15 +60,27 @@
     </div>
   </div>
 
+  <!-- Aika ja radan ennätys (stage.js) -->
   <div id="timer">
-    <div id="time">0:00.00</div>
-    <div id="best"></div>
+    <div class="tm-box tm-main"><span class="tm-label">Time</span><span id="time">0:00.00</span></div>
+    <div class="tm-box tm-record" id="record" hidden><span class="tm-label">Record</span><span id="best"></span></div>
+  </div>
+
+  <!-- Etenemispalkki ruudun alareunassa: lähtö, maali ja auton sijainti (stage.js) -->
+  <div id="progress" aria-hidden="true">
+    <span class="pb-start"></span>
+    <div class="pb-track"><div class="pb-fill"></div><div class="pb-car"></div></div>
+    <span class="pb-finish"></span>
   </div>
 
   <!-- Oikaisuvaroitus (stage.js): vilkkuu, kunnes auto palaa reitille -->
-  <div id="route-warning"><b>Missed the route!</b><span class="rw-dist"></span></div>
+  <div id="route-warning"><b>Missed the route!</b><span class="rw-dist"></span>
+    <button type="button" class="rw-back">&#9664; Back to route <kbd>B</kbd></button></div>
 
   <div id="message"></div>
+
+  <!-- Lähtölaskenta 3 → 2 → 1 → GO (stage.js) -->
+  <div id="countdown" aria-live="assertive"></div>
 
   <!-- Taukovalikko ajon aikana (pauseMenu.js) -->
   <div id="pause" hidden>
@@ -155,6 +167,7 @@
         <span><b>Space</b> handbrake</span>
         <span><b>R</b> reset car</span>
         <span><b>T</b> back to road</span>
+        <span><b>B</b> back to route</span>
         <span><b>M</b> map</span>
         <span><b>Enter</b> restart</span>
         <span><b>Esc</b> pause</span>

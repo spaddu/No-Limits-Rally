@@ -272,31 +272,164 @@ canvas {
 
 
 
+/* Aikanäyttö: vinot paneelit kuten valikossa; vieressä radan ennätys */
 #timer {
   position: fixed;
   top: 14px;
   left: 50%;
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
   transform: translateX(-50%);
-  text-align: center;
   pointer-events: none;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+  filter: drop-shadow(4px 4px 0 rgba(0, 0, 0, 0.35));
+}
+
+.tm-box {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 4px 22px 6px;
+  background: var(--grain), var(--panel);
+  background-size: 160px 160px, auto;
+  background-blend-mode: soft-light, normal;
+  box-shadow: inset 0 -4px 0 var(--rally);
+  transform: skewX(-14deg);
+}
+
+.tm-box > * {
+  transform: skewX(14deg);
+}
+
+.tm-label {
+  color: var(--rally);
+  font-size: 12px;
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: 2px;
+  line-height: 1.1;
+  text-transform: uppercase;
 }
 
 #time {
-  font-size: 40px;
-  font-weight: 700;
+  min-width: 5.6ch;
+  font-family: var(--cond);
+  font-size: 46px;
+  font-weight: 800;
+  font-style: italic;
   font-variant-numeric: tabular-nums;
-  line-height: 1;
+  line-height: 0.95;
 }
 
 #time.finished {
-  color: #ffe066;
+  color: var(--rally);
+}
+
+.tm-record {
+  padding: 4px 18px 6px;
+  background: var(--grain), rgba(14, 15, 18, 0.72);
+  background-size: 160px 160px, auto;
+  background-blend-mode: soft-light, normal;
+  box-shadow: inset 0 -4px 0 rgba(255, 255, 255, 0.35);
+}
+
+.tm-record[hidden] {
+  display: none;
 }
 
 #best {
-  margin-top: 4px;
-  font-size: 14px;
+  font-family: var(--cond);
+  font-size: 26px;
+  font-weight: 700;
+  font-style: italic;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
   opacity: 0.9;
+}
+
+/* Uusi radan ennätys maalissa */
+.tm-record.new {
+  box-shadow: inset 0 -4px 0 var(--rally);
+  animation: record-flash 0.5s ease-in-out 3;
+}
+
+.tm-record.new #best {
+  color: var(--rally);
+  opacity: 1;
+}
+
+@keyframes record-flash {
+  50% { background: var(--rally); }
+}
+
+/* Etenemispalkki ruudun alareunassa */
+#progress {
+  position: fixed;
+  left: 50%;
+  bottom: calc(22px + env(safe-area-inset-bottom));
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: min(46vw, 560px);
+  transform: translateX(-50%);
+  pointer-events: none;
+  filter: drop-shadow(2px 2px 0 rgba(0, 0, 0, 0.4));
+}
+
+.pb-track {
+  position: relative;
+  flex: 1;
+  height: 10px;
+  background: rgba(14, 15, 18, 0.6);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25);
+  transform: skewX(-20deg);
+}
+
+.pb-fill {
+  position: absolute;
+  inset: 0;
+  background: var(--rally);
+  transform: scaleX(0);
+  transform-origin: left center;
+}
+
+/* Auton merkki: valkoinen nuoli keltaisella reunalla */
+.pb-car {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 18px;
+  height: 18px;
+  background: #fff;
+  border: 3px solid var(--ink);
+  box-shadow: 0 0 0 2px var(--rally);
+  transform: translate(-50%, -50%) skewX(20deg) rotate(45deg);
+}
+
+.pb-start,
+.pb-finish {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  transform: skewX(-14deg);
+}
+
+.pb-start {
+  background: #34c759;
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.5);
+}
+
+/* Maali: ruutulippu */
+.pb-finish {
+  background: repeating-conic-gradient(#fff 0 25%, #111 0 50%) 0 0 / 8px 8px;
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.5);
+}
+
+/* Kosketuslaitteella alareuna on ohjausta varten: palkki aikanäytön alle */
+body.touch #progress {
+  top: 84px;
+  bottom: auto;
+  width: min(40vw, 420px);
 }
 
 #message {
@@ -340,6 +473,9 @@ canvas {
 
 body.menu-open #hud,
 body.menu-open #timer,
+body.menu-open #progress,
+body.menu-open #countdown,
+body.paused #countdown,
 body.menu-open #message,
 body.paused #message,
 body.results-open #message,
@@ -1886,6 +2022,42 @@ body.touch .pause-keys {
   pointer-events: none;
 }
 
+/* Lapun nappi: auto takaisin kohtaan, josta reitti jäi kesken (B) */
+#route-warning .rw-back {
+  margin-top: 6px;
+  padding: 5px 14px 4px;
+  border: 0;
+  background: #fff;
+  color: #b3201a;
+  font: inherit;
+  font-size: 18px;
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.35);
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+#route-warning .rw-back:hover {
+  background: var(--rally);
+  color: var(--ink);
+}
+
+#route-warning .rw-back kbd {
+  margin-left: 6px;
+  padding: 0 6px;
+  background: rgba(0, 0, 0, 0.12);
+  font: inherit;
+  font-size: 14px;
+  font-style: normal;
+}
+
+body.touch #route-warning .rw-back kbd {
+  display: none;
+}
+
 #route-warning.show {
   display: flex;
   animation: route-blink 0.9s steps(1, end) infinite;
@@ -1906,9 +2078,10 @@ body.touch .pause-keys {
   opacity: 0.9;
 }
 
+/* Vilkkuu taustaväri, jotta teksti ja nappi pysyvät luettavina */
 @keyframes route-blink {
-  0% { opacity: 1; }
-  65% { opacity: 0.25; }
+  0% { background: #d8291f; }
+  65% { background: rgba(120, 20, 14, 0.55); }
 }
 
 body.touch #route-warning {
@@ -2792,4 +2965,63 @@ body:not(.touch):not(.menu-open):not(.paused):not(.results-open) #pause-btn {
   left: -12px;
   font-size: 13px;
   transform-origin: center;
+}
+
+@media (max-height: 520px) {
+  #time { font-size: 34px; }
+  #best { font-size: 20px; }
+  .tm-box { padding: 2px 16px 5px; }
+  body.touch #progress { top: 66px; }
+}
+
+/* Lähtölaskenta: numerot pamahtavat ruudun keskelle, GO vihreänä */
+#countdown {
+  position: fixed;
+  top: 34%;
+  left: 50%;
+  z-index: 4;
+  display: none;
+  font-family: var(--cond);
+  font-size: 150px;
+  font-weight: 900;
+  font-style: italic;
+  line-height: 1;
+  color: #fff;
+  -webkit-text-stroke: 4px var(--ink);
+  paint-order: stroke fill;
+  text-shadow: 6px 6px 0 rgba(0, 0, 0, 0.45), 0 0 40px rgba(255, 194, 26, 0.6);
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+}
+
+#countdown.show {
+  display: block;
+  animation: count-pop 0.9s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+
+#countdown.go {
+  color: var(--rally);
+  font-size: 170px;
+  text-shadow: 6px 6px 0 rgba(0, 0, 0, 0.45), 0 0 60px rgba(255, 194, 26, 0.9);
+  animation: count-go 0.9s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+
+@keyframes count-pop {
+  0% { transform: translate(-50%, -50%) scale(2.6) rotate(-8deg); opacity: 0; }
+  25% { transform: translate(-50%, -50%) scale(0.92) rotate(0); opacity: 1; }
+  40% { transform: translate(-50%, -50%) scale(1.05); }
+  75% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+  100% { transform: translate(-50%, -50%) scale(0.7); opacity: 0; }
+}
+
+@keyframes count-go {
+  0% { transform: translate(-50%, -50%) scale(0.4) skewX(-10deg); opacity: 0; }
+  25% { transform: translate(-50%, -50%) scale(1.15) skewX(-10deg); opacity: 1; }
+  70% { transform: translate(-50%, -50%) scale(1.05) skewX(-10deg); opacity: 1; }
+  100% { transform: translate(-50%, -50%) scale(1.8) skewX(-10deg); opacity: 0; }
+}
+
+@media (max-height: 520px) {
+  #countdown { font-size: 100px; }
+  #countdown.go { font-size: 115px; }
 }

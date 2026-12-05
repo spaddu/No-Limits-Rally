@@ -192,7 +192,7 @@ export const CARS = [
         frictionHandbrake: 0.4,
 
         driveFront: 0.4,              // vetävien renkaiden jako: 1 = etuveto, 0 = takaveto
-        tractionControl: 0.3,           // luistonesto 0…1 (0 = pois, 1 = puolet pidosta varataan ohjaukselle)
+        tractionControl: 0.4,           // luistonesto 0…1 (0 = pois, 1 = puolet pidosta varataan ohjaukselle)
         engineForce: 5200,            // keskimäärin per rengas (koko voima = 4 ×)
         reverseForce: 3200,
         maxSpeed: 32,                 // m/s (~115 km/h)
@@ -224,7 +224,7 @@ export const CARS = [
             yawTolerance: 0.80,       // rad/s: sallittu ylimääräinen kiertyminen (luisutteluvara)
             yawDamping: 9,            // 1/s: ylimenevän kiertymisen vaimennus
             gripRecovery: 0.3,        // 1/s: pidon palautuminen luisun jälkeen
-            slideAlign: 0.3,          // rad/s: nopeusvektorin kääntyminen kohti keulaa luisussa
+            slideAlign: 0.4,          // rad/s: nopeusvektorin kääntyminen kohti keulaa luisussa
             slideAlignThrottle: 0.5,  // kaasun lisävaikutus suuntaukseen
             slideSpeedKeep: 0.985,    // nopeudesta säilyvä osuus suuntauksessa (per radiaani)
         },

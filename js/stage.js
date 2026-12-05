@@ -4,6 +4,7 @@
 // tietä eikä hyppää kerralla kauas eteenpäin. Näin mutkia ei voi oikaista maaston kautta.
 
 import * as THREE from 'three';
+import { CARS } from './cars.js';
 
 /** Uusintaohje: kosketuslaitteella taukovalikon Restart, muuten Enter. */
 const retryHint = () => (document.body.classList.contains('touch') ? 'Tap PAUSE › Restart to try again' : 'Enter = try again');
@@ -11,6 +12,10 @@ const retryHint = () => (document.body.classList.contains('touch') ? 'Tap PAUSE 
 const NEAR_ROAD = 6;   // m: tätä kauempana tiestä eteneminen ei kasva
 const MAX_SKIP = 25;    // m: suurin sallittu hyppäys eteenpäin kerralla
 const MISSED_DELAY = 0.4;   // s: näin kauan reitiltä edellä ennen varoitusta (ei välähdä turhaan)
+// Lähtölaskenta: COUNT_DELAY s taukoa, sitten 3 → 2 → 1 (1 s välein) ja GO; ohjaus ja ajanotto
+// alkavat GO-hetkellä. Laskenta kulkee pelin ajassa (pysähtyy tauolla ja kartan ajaksi).
+const COUNT_FROM = 3;
+const COUNT_DELAY = 0.6;
 
 export function formatTime(t) {
   const m = Math.floor(t / 60);
@@ -66,17 +71,28 @@ export class Stage {
     this.road = road;
     this.startS = Math.round(road.startAt / road.spacing);
     this.finishS = Math.min(road.count - 1, Math.round(road.finishAt / road.spacing));
-    this.spawnS = Math.max(0, this.startS - Math.round(4 / road.spacing)); // auto 4 m ennen viivaa
+    this.spawnS = Math.max(0, this.startS - Math.round(2 / road.spacing)); // auto lähtöviivalla (keskikohta 2 m ennen)
     this.length = (this.finishS - this.startS) * road.spacing;
 
     this.timeEl = document.getElementById('time');
     this.bestEl = document.getElementById('best');
+    this.recordEl = document.getElementById('record');
+    this.pbFill = document.querySelector('#progress .pb-fill');
+    this.pbCar = document.querySelector('#progress .pb-car');
+    this.pbFrac = -1;
     this.msgEl = document.getElementById('message');
     this.warnEl = document.getElementById('route-warning');
     this.warnDistEl = this.warnEl.querySelector('.rw-dist');
+    this.countEl = document.getElementById('countdown');
+    this.onCount = null;   // (n) => {}: lähtölaskennan äänimerkki (n = 3, 2, 1, 0 = GO)
+    // Lapun nappi: auto takaisin reitille (session.js: returnToRoute, sama kuin B)
+    this.warnBtn = this.warnEl.querySelector('.rw-back');
+    this.backRequested = false;
+    this.warnBtn.onclick = () => { this.warnBtn.blur(); this.backRequested = true; };
 
     this.key = routeKey(road, carId);
     this.best = loadBest(this.key);
+    this.recordKeys = CARS.map((c) => routeKey(road, c.id));   // radan ennätys millä tahansa autolla
 
     const fixed = world.createRigidBody(RAPIER.RigidBodyDesc.fixed());
     this.metalColliders = new Set();
@@ -140,9 +156,12 @@ export class Stage {
     scene.add(group);
   }
 
-  /** Uusi yritys: ajastin nollaan, odotetaan lähtöviivan ylitystä. */
+  /** Uusi yritys: ajastin nollaan ja lähtölaskenta alkaa. */
   reset() {
-    this.state = 'ready';
+    this.state = 'countdown';
+    this.countdown = COUNT_FROM + COUNT_DELAY;
+    this.countShown = null;
+    this.showCount(null);
     this.time = 0;
     this.result = null;
     this.furthest = this.spawnS;
@@ -152,8 +171,22 @@ export class Stage {
     this.setWarning(false);
     this.timeEl.textContent = formatTime(0);
     this.timeEl.classList.remove('finished');
-    this.bestEl.textContent = this.best ? `Best ${formatTime(this.best)}` : `Stage ${Math.round(this.length)} m`;
-    this.showMessage('Cross the start line!', 2.5);
+    this.showRecord();
+    this.recordEl.classList.remove('new');
+    this.setProgress(0);
+    this.msgEl.classList.remove('show');
+  }
+
+  /** Lähtölaskennan numero ruudun keskelle (null = piiloon, 0 = GO!). */
+  showCount(n) {
+    clearTimeout(this.countTimer);
+    const el = this.countEl;
+    if (n === null) { el.className = ''; el.textContent = ''; return; }
+    el.textContent = n > 0 ? String(n) : 'GO!';
+    el.className = '';
+    void el.offsetWidth;   // animaatio alusta
+    el.className = n > 0 ? 'show' : 'show go';
+    if (n === 0) this.countTimer = setTimeout(() => { el.className = ''; }, 900);
   }
 
   showMessage(text, seconds = 3) {
@@ -200,10 +233,18 @@ export class Stage {
       this.missed = 0;
     }
 
-    if (this.state === 'ready' && this.furthest >= this.startS) {
-      this.state = 'running';
-      this.time = 0;
-      this.showMessage('Go!', 1.2);
+    if (this.state === 'countdown') {
+      this.countdown -= dt;
+      const n = this.countdown > COUNT_FROM ? null : Math.max(0, Math.ceil(this.countdown));
+      if (n !== this.countShown) {
+        this.countShown = n;
+        if (n !== null) { this.showCount(n); this.onCount?.(n); }
+      }
+      if (this.countdown <= 0) {
+        this.state = 'running';   // GO: ohjaus ja ajanotto käyntiin
+        this.time = 0;
+      }
+      return;
     }
     if (this.state === 'running') {
       this.time += dt;
@@ -224,7 +265,9 @@ export class Stage {
     this.showMessage(`FINISH! <b>${formatTime(t)}</b>`, 1.3);
     this.timeEl.textContent = formatTime(t);
     this.timeEl.classList.add('finished');
-    this.bestEl.textContent = `Best ${formatTime(this.best)}`;
+    const record = this.showRecord();
+    this.recordEl.classList.toggle('new', t <= record);   // uusi radan ennätys
+    this.setProgress(1);
   }
 
   /** Yritys päättyi kesken (esim. auto ajoi veteen): ajastin pysähtyy, vain uusi yritys. */
@@ -237,6 +280,7 @@ export class Stage {
 
   dispose() {
     clearTimeout(this.msgTimer);
+    this.showCount(null);
     this.msgEl.classList.remove('show');
     this.setWarning(false);
   }
@@ -254,9 +298,33 @@ export class Stage {
     }
   }
 
+  /** Radan ennätys (paras aika millä tahansa autolla) aikanäytön viereen; piilossa, jos ei ole. */
+  showRecord() {
+    let record = null;
+    for (const key of this.recordKeys) {
+      const t = loadBest(key);
+      if (t && (record === null || t < record)) record = t;
+    }
+    this.recordEl.hidden = record === null;
+    if (record !== null) this.bestEl.textContent = formatTime(record);
+    return record;
+  }
+
+  /** Etenemispalkki: f = 0 (lähtö) … 1 (maali). */
+  setProgress(f) {
+    f = Math.min(1, Math.max(0, f));
+    if (Math.abs(f - this.pbFrac) < 0.0005) return;
+    this.pbFrac = f;
+    this.pbFill.style.transform = `scaleX(${f})`;
+    this.pbCar.style.left = `${f * 100}%`;
+  }
+
   /** Päivittää ajastimen näytön (kerran ruudunpäivityksessä). */
   updateHud() {
-    if (this.state === 'running') this.timeEl.textContent = formatTime(this.time);
+    if (this.state === 'running') {
+      this.timeEl.textContent = formatTime(this.time);
+      this.setProgress((this.furthest - this.startS) / (this.finishS - this.startS));
+    }
     this.setWarning(this.state === 'running' && this.missedTime >= MISSED_DELAY, this.missed);
   }
 }

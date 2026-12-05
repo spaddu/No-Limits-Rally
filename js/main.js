@@ -11,7 +11,7 @@ import { RaceSession } from './session.js';
 import { TRACKS } from './tracks.js';
 import { CARS } from './cars.js';
 import { PostFX } from './postfx.js';
-import { GRAPHICS } from './settings.js';
+import { GRAPHICS, graphicsPreset } from './settings.js';
 import { PerfHud } from './perfHud.js';
 import { SLIDE_ASSIST } from './car.js';
 import { routeKey, loadBest } from './stage.js';
@@ -100,6 +100,7 @@ const audio = new GameAudio();            // syntetisoidut äänet (käynnistyv�
 let session = null;
 let loading = false;   // radan lataus käynnissä (onStart): pelisilmukka seisoo
 let menuBlank = false; // ajosta päävalikkoon palattu: canvas tyhjä, edellistä ajoa ei piirretä
+let canvasCleared = false;   // valikon tyhjä tausta jo tyhjennetty
 
 /** Tyhjentää canvasin mustaksi (ei jätä edellistä peliruutua näkyviin). */
 function clearCanvas() {
@@ -118,6 +119,7 @@ function buildSession(trackIdx, carIdx) {
   session = new RaceSession(RAPIER, TRACKS[trackIdx], CARS[carIdx]);
   session.choice = { track: trackIdx, car: carIdx };
   session.onImpact = (strength, material) => audio.impact(strength, material);
+  session.stage.onCount = (n) => audio.countBeep(n === 0);   // lähtölaskennan piippaukset
   audio.setCar(CARS[carIdx], TRACKS[trackIdx].theme);
   gauges.setCar(CARS[carIdx], audio.profile.redline);
   postfx.configure(session.atmo);
@@ -229,8 +231,11 @@ function openMenu() {
   if (session.mapView.active) session.mapView.toggle();
   touch.releaseAll();
   audio.setPaused(true);
-  menuBlank = true;
-  clearCanvas();
+  // Taustalle sama maisema kuin pelin alussa: auto lähtöviivalle ja kamera kiertää sitä
+  // (Low-grafiikalla tausta on tyhjä, katso pelisilmukka)
+  session.restart();
+  menuBlank = false;
+  canvasCleared = false;
   menu.open({ current: session.choice, step: 'stage' });
 }
 
@@ -285,9 +290,12 @@ renderer.setAnimationLoop((now) => {
   const updateStart = performance.now();
   session.perf.physics = 0;
   session.perf.steps = 0;
+  // Päävalikon taustamaisema: ei ajon jälkeen (menuBlank) eikä Low-grafiikalla
+  const menuScenery = menu.isOpen && !menuBlank && graphicsPreset !== 'low';
+  if (menu.isOpen && !menuScenery && !canvasCleared) { clearCanvas(); canvasCleared = true; }
   if (menu.isOpen) {
     input.clearEvents();
-    if (!menuBlank) session.idle(dt);
+    if (menuScenery) session.idle(dt);
   } else if (pause.isOpen) {
     input.clearEvents();          // peli seisoo: vain kuva piirretään
   } else {
@@ -326,7 +334,10 @@ renderer.setAnimationLoop((now) => {
   if (!menu.isOpen) gauges.update(session.car, audio);
   perf.beforeRender(session);   // törmäysmuotojen viivat (jos näkyvissä)
   const renderStart = performance.now();
-  if (!(menu.isOpen && menuBlank)) session.render(postfx, dt);   // tyhjä canvas pysyy tyhjänä
+  if (!menu.isOpen || menuScenery) {
+    session.render(postfx, dt);
+    canvasCleared = false;
+  }   // muuten tyhjä canvas pysyy tyhjänä
   const renderEnd = performance.now();
   perf.end(session, {
     update: renderStart - updateStart - session.perf.physics,

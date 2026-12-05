@@ -15,6 +15,7 @@ export class Input {
     this.state = { forward: false, back: false, left: false, right: false, handbrake: false, steer: null };
     this.resetRequested = false;
     this.roadRequested = false;
+    this.routeRequested = false;   // takaisin reitille (B tai "Missed the route" -lapun nappi)
     this.mapToggled = false;
     this.restartRequested = false;
     this.menuRequested = false;
@@ -29,6 +30,7 @@ export class Input {
       if (e.repeat) return;
       if (e.code === 'KeyR') this.resetRequested = true;
       if (e.code === 'KeyT') this.roadRequested = true;
+      if (e.code === 'KeyB') this.routeRequested = true;
       if (e.code === 'KeyM') this.mapToggled = true;
       if (e.code === 'Enter' || e.code === 'NumpadEnter') this.restartRequested = true;
       if (e.code === 'Escape') this.menuRequested = true;
@@ -62,6 +64,12 @@ export class Input {
     return r;
   }
 
+  consumeRoute() {
+    const r = this.routeRequested;
+    this.routeRequested = false;
+    return r;
+  }
+
   consumeRestart() {
     const r = this.restartRequested;
     this.restartRequested = false;
@@ -76,7 +84,7 @@ export class Input {
 
   /** Unohtaa kertapainallukset (esim. valikosta palatessa). */
   clearEvents() {
-    this.resetRequested = this.roadRequested = this.mapToggled = this.restartRequested = this.menuRequested = false;
+    this.resetRequested = this.roadRequested = this.routeRequested = this.mapToggled = this.restartRequested = this.menuRequested = false;
   }
 
   consumeSound() {

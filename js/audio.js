@@ -559,6 +559,27 @@ export class GameAudio {
     o.stop(t + dur + 0.05);
   }
 
+  /** Lähtölaskennan piippaus: go = korkeampi ja pidempi GO-ääni. */
+  countBeep(go = false) {
+    const ctx = this.ctx;
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    const dur = go ? 0.55 : 0.2;
+    const g = this.gainNode(0, this.fxBus);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(go ? 0.32 : 0.25, t + 0.01);
+    g.gain.setValueAtTime(go ? 0.32 : 0.25, t + dur * 0.7);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    const o = ctx.createOscillator();
+    o.type = 'square';
+    o.frequency.setValueAtTime(go ? 1320 : 660, t);
+    const f = this.filterNode('lowpass', 2600, 0.7);
+    o.connect(f);
+    f.connect(g);
+    o.start(t);
+    o.stop(t + dur + 0.05);
+  }
+
   /** Metallinen sointi (peltiä, korin rutinaa): pari epäharmonista ääntä nopeasti vaimeten. */
   ring(freqs, dur, vol, delay = 0) {
     const ctx = this.ctx;

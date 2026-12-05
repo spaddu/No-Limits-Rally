@@ -169,6 +169,17 @@ export class RaceSession {
     this.placeOnRoad(s, along < 0);
   }
 
+  /**
+   * Takaisin reitille oikaisun jälkeen: auto kohtaan, johon asti reitti on ajettu hyväksytysti
+   * (stage.furthest), menosuuntaan. Varoitus poistuu itsestään. Ajanotto jatkuu.
+   */
+  returnToRoute() {
+    this.placeOnRoad(this.stage.furthest);
+    this.stage.hint = this.stage.furthest;
+    this.car.syncVisual(1);
+    this.chase.snap(this.car.position, this.car.forward);
+  }
+
   /** Uusi yritys: auto lähtöviivalle ja ajanotto nollaan. */
   restart() {
     if (this.drowned) {
@@ -254,15 +265,21 @@ export class RaceSession {
   /** Ajotila: fysiikka, efektit ja perässä seuraava kamera. */
   /** Ohjainten tila: maaliin tulon jälkeen ohjaimet ovat pois käytöstä ja jarru päällä. */
   controls(input) {
-    return this.stage.state === 'finished' ? FINISHED : input.state;
+    // Lähtölaskennan aikana ja maaliin tultua ohjaus ei toimi (jarru päällä)
+    const s = this.stage.state;
+    return s === 'finished' || s === 'countdown' ? FINISHED : input.state;
   }
 
   drive(dt, input) {
     this.driven = true;
-    const finished = this.stage.state === 'finished';
+    const finished = this.stage.state === 'finished' || this.stage.state === 'countdown';
     // Vedessä hyytynyttä autoa ei voi nostaa tai siirtää tielle: vain Enter (uusi yritys)
     if (input.consumeReset() && !this.drowned && !finished) this.car.reset(this.terrain);
     if (input.consumeRoad() && !this.drowned && !finished) this.returnToRoad();
+    // B / lapun nappi: vain kun "Missed the route" -varoitus on näkyvissä
+    const back = input.consumeRoute() || this.stage.backRequested;
+    this.stage.backRequested = false;
+    if (back && !this.drowned && !finished && this.stage.warnOn) this.returnToRoute();
     if (input.consumeMap()) this.mapView.toggle();
     if (input.consumeRestart()) this.restart();
 
