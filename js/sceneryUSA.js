@@ -599,6 +599,8 @@ function buildSawmill({ scene, world, RAPIER, terrain, fr, body }) {
 }
 
 // --- Puusilta kanjonin yli: kansi, kaiteet ja pukkituet kanjonin pohjaan asti ---------------
+const DECK_EXTEND_END = 0.5;   // m: kansi jatkuu tämän verran sillan loppupään (to) yli
+
 function buildDeckBridge({ scene, world, RAPIER, terrain, road, b, body }) {
   const { xs, zs, hs, tx, tz } = road;
   const unit = new THREE.BoxGeometry(1, 1, 1);
@@ -648,6 +650,22 @@ function buildDeckBridge({ scene, world, RAPIER, terrain, road, b, body }) {
       }
     }
   }
+  // Lisälankku sillan loppupäähän (DECK_EXTEND_END m): peittää kannen pään ja maaston välisen
+  // notkon, jossa tie laskeutuu kannelta maahan. Kansi jatkuu samassa kaltevuudessa.
+  if (DECK_EXTEND_END > 0) {
+    const s = b.s1, sp = s - 1;
+    const len = Math.hypot(xs[s] - xs[sp], zs[s] - zs[sp]) || 1;
+    const dirX = (xs[s] - xs[sp]) / len, dirZ = (zs[s] - zs[sp]) / len, dirY = (hs[s] - hs[sp]) / len;
+    const half = DECK_EXTEND_END / 2;
+    const yaw = Math.atan2(-dirZ, dirX);
+    qYaw.setFromAxisAngle(UP, yaw);
+    q.copy(qYaw).multiply(qTilt.setFromAxisAngle(Z, Math.atan(dirY)));
+    const c = new THREE.Vector3(xs[s] + dirX * half, hs[s] + dirY * half, zs[s] + dirZ * half);
+    m.compose(p.copy(c).setY(c.y - 0.08), q, sc.set(DECK_EXTEND_END, 0.16, deckW));
+    planks.add(m, col.copy(woods[(s + 1) % woods.length]));
+    addOrientedBox(world, RAPIER, body, c.setY(c.y - 0.2), q, half, 0.2, deckW / 2);
+  }
+
   // Pitkittäiset palkit kannen alla ja kaiteet
   const at = (s, o, dy) => new THREE.Vector3(xs[s] - tz[s] * o, hs[s] + dy, zs[s] + tx[s] * o);
   for (let s = b.s0; s < b.s1; s += 4) {
