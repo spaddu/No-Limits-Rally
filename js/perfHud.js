@@ -4,6 +4,7 @@ import { fogDensity } from './atmosphere.js';
 import { SLIDE_ASSIST } from './car.js';
 import { GRAPHICS } from './settings.js';
 import { timeControl, TIME_SCALE } from './session.js';
+import { isUnlockAll, setUnlockAll } from './progression.js';
 
 // Kehittäjän suorituskykymittarit (E-näppäin tai osoite ?perf). Näyttää oikeassa
 // yläkulmassa ruudunpäivityksen (FPS ja käyrä), aikajaon (fysiikka, päivitys, piirto,
@@ -130,6 +131,34 @@ export class PerfHud {
     slider('time', 'Game speed', 50, 150, (v) => { timeControl.scale = v / 100; }, 5);
     this.inputs.time.addEventListener('dblclick', () => { timeControl.scale = TIME_SCALE; this.syncControls(); });
     this.inputs.time.title = 'Physics speed (double-click to reset)';
+    // Tallennetun datan tyhjennys (ajat, tähdet, asetukset): kaksi klikkausta, sitten sivu latautuu
+    const tools = document.createElement('div');
+    tools.className = 'perf-tools';
+    const clear = Object.assign(document.createElement('button'), { type: 'button', textContent: 'Clear saved data' });
+    clear.title = 'Clears localStorage: best times, stars and settings';
+    let armed = null;
+    clear.addEventListener('click', () => {
+      clear.blur();
+      if (!armed) {
+        clear.textContent = 'Click again to clear ALL';
+        clear.classList.add('armed');
+        armed = setTimeout(() => { armed = null; clear.textContent = 'Clear saved data'; clear.classList.remove('armed'); }, 3000);
+        return;
+      }
+      clearTimeout(armed);
+      try { localStorage.clear(); } catch { /* ei tallennusta */ }
+      location.reload();
+    });
+    const results = Object.assign(document.createElement('a'), { href: '?results', target: '_blank', textContent: 'All times ↗' });
+    results.title = 'Best times of every stage and car (opens /results)';
+    // Kaikki autot, maat ja etapit auki testausta varten (ei vaikuta tähtiin)
+    const unlockRow = document.createElement('label');
+    const unlock = Object.assign(document.createElement('input'), { type: 'checkbox', checked: isUnlockAll() });
+    unlock.addEventListener('change', () => { setUnlockAll(unlock.checked); unlock.blur(); });
+    unlockRow.append(unlock, ' Unlock all');
+    unlockRow.title = 'Opens every car, country and stage for testing (stars are not affected)';
+    tools.append(clear, unlockRow, results);
+    box.appendChild(tools);
     this.shadows = GRAPHICS.shadows;
     this.trees = true;
     this.colliderMode = 'off';

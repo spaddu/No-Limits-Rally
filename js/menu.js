@@ -9,6 +9,13 @@ import { TRACKS, COUNTRIES } from './tracks.js';
 import { CARS } from './cars.js';
 import { buildRoad } from './road.js';
 import { routeKey, loadBest, formatTime } from './stage.js';
+import { starsFor, nextStarTime, starsHtml, MAX_STARS } from './stars.js';
+import { getProgress, newUnlocks, isNew, markSeen } from './progression.js';
+
+const NEW_BADGE = '<span class="new-badge">New</span>';
+const UNLOCK_TEXT = { country: 'New country unlocked', car: 'New car unlocked', stage: 'New stage unlocked' };
+
+const LOCK_ICON = '<svg class="lock-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="1.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg>';
 import { renderCarThumbnails } from './carPreview.js';
 import { GRAPHICS_PRESETS, GRAPHICS, STARTUP_ANTIALIAS, graphicsPreset, setGraphicsPreset } from './settings.js';
 
@@ -59,6 +66,7 @@ export class Menu {
     this.settingsBtn = document.getElementById('menu-settings');
     this.prevStep = 'car';          // mihin vaiheeseen asetuksista palataan
     this.shell = document.querySelector('#menu .menu-shell');
+    this.starTotal = document.getElementById('star-total');
     this.root = document.getElementById('menu');
     this.stepStage = document.getElementById('step-stage');
     this.stepCar = document.getElementById('step-car');
@@ -108,6 +116,12 @@ export class Menu {
     // Valikon korkeus pysyy samana kaikissa näkymissä (mitataan uudelleen ikkunan koon muuttuessa)
     addEventListener('resize', () => requestAnimationFrame(() => this.fitHeight()));
     document.fonts?.ready.then(() => this.fitHeight());
+    addEventListener('progress-changed', () => {
+      if (this.progressAtClose) this.progressAtClose = getProgress();
+      if (this.isOpen) { this.fixSelection(); this.update(); }
+    });
+    this.toast = document.getElementById('unlock-toast');
+    this.toast.addEventListener('click', () => this.hideToast());
     this.root.addEventListener('pointerdown', (e) => { this.lastPointer = e.pointerType; }, true);
     this.update();
   }
@@ -130,6 +144,28 @@ export class Menu {
     return best;
   }
 
+  /** Etapin tähdet (0–3) parhaasta ajasta millä tahansa autolla. */
+  starsOn(i) {
+    return this.progress ? this.progress.stars[i] : starsFor(TRACKS[i].id, this.bestAnyCar(i)?.[0] ?? null);
+  }
+
+  /** Lukon syy tekstinä (progression.js), null = auki. */
+  trackLockText(i) {
+    const lock = this.progress.trackLock[i];
+    if (!lock) return null;
+    return lock.country != null ? `Unlocks at ★ ${lock.country}` : `Get ★ on SS ${lock.prevStage}`;
+  }
+
+  /** Jos valittu auto tai etappi on lukossa, valitaan lähin avoin (valikkoa avattaessa). */
+  fixSelection() {
+    const P = (this.progress = getProgress());
+    if (P.carNeed[this.car] !== null) this.car = Math.max(0, P.carNeed.findIndex((n) => n === null));
+    if (P.trackLock[this.track]) {
+      const list = this.countries[this.countryOf(this.track)].filter((i) => !P.trackLock[i]);
+      this.selectTrack(list.length ? list[list.length - 1] : 0);
+    }
+  }
+
   stageLength(i) {
     const r = this.trackRoads[i];
     return Math.round(r.finishAt - r.startAt);
@@ -146,7 +182,7 @@ export class Menu {
       tab.type = 'button';
       tab.className = 'tab';
       tab.setAttribute('role', 'tab');
-      tab.innerHTML = `${flag(country)}<span>${country}</span><span class="tab-count"></span>`;
+      tab.innerHTML = `${flag(country)}<span>${country}</span>${NEW_BADGE}<span class="tab-count"></span>`;
       tab.addEventListener('click', () => { this.selectCountry(ci); this.update(); });
       this.tabWrap.appendChild(tab);
       return tab;
@@ -161,13 +197,16 @@ export class Menu {
       card.className = 'card stage-card';
       card.innerHTML = `
         <div class="thumb" style="--c:${t.color}">${routeSvg(t.road.points)}
-          <span class="ss">SS ${this.stageNum(i)}</span>
+          <span class="ss">SS ${this.stageNum(i)}</span>${NEW_BADGE}
           <span class="len">${km(this.stageLength(i))}</span>
+          <span class="card-stars"></span>
+          <span class="lock-badge"></span>
         </div>
         <div class="card-body">
           <div class="card-name">${t.name}</div>
           <div class="card-desc">${t.description}</div>
           <div class="card-meta"><span class="surface">${SURFACE[t.theme] ?? 'Gravel'}</span><span class="best"></span></div>
+          <div class="next-star"></div>
         </div>`;
       // Kosketuksella jo valitun kortin napautus siirtää eteenpäin (tuplaklikkaus on kosketuksella hankala)
       card.addEventListener('click', () => {
@@ -198,7 +237,8 @@ export class Menu {
         <div class="thumb car-thumb" style="--c:${c.color}">
           ${shots[i] ? `<img class="car-shot" src="${shots[i]}" alt="">`
             : '<div class="car-block"><b></b><em></em><em class="rear"></em></div>'}
-          <span class="drive-badge">${DRIVE_SHORT[c.drive] ?? ''}</span>
+          <span class="drive-badge">${DRIVE_SHORT[c.drive] ?? ''}</span>${NEW_BADGE}
+          <span class="lock-badge"></span>
         </div>
         <div class="card-body">
           <div class="card-name">${c.name}</div>
@@ -279,6 +319,14 @@ export class Menu {
     // Vaihe 1 = auto, vaihe 2 = etappi
     const onStage = this.step === 'stage';
     const onSettings = this.step === 'settings';
+    const P = (this.progress = getProgress());   // tähdet ja lukot (progression.js)
+    // Valittu (avoin) auto, etappi ja maa on nähty: niiden NEW-merkki poistuu
+    if (this.isOpen) {
+      const t = TRACKS[this.track];
+      if (P.carNeed[this.car] === null) markSeen(P, 'car', CARS[this.car].id);
+      if (P.countryNeed[t.country] === null) markSeen(P, 'country', t.country);
+      if (!P.trackLock[this.track]) markSeen(P, 'stage', t.id);
+    }
     this.stepStage.hidden = !onStage;
     this.stepCar.hidden = this.step !== 'car';
     this.stepSettings.hidden = !onSettings;
@@ -296,20 +344,46 @@ export class Menu {
     this.tabEls.forEach((tab, k) => {
       tab.classList.toggle('active', k === ci);
       tab.setAttribute('aria-selected', k === ci);
-      const done = this.countries[k].filter((i) => this.bestOnTrack(i, this.car)).length;
-      tab.querySelector('.tab-count').textContent = `${done}/${this.countries[k].length}`;
+      // Maan tähdet: kaikki täynnä = kultainen välilehti
+      const got = this.countries[k].reduce((n, i) => n + this.starsOn(i), 0);
+      const max = this.countries[k].length * MAX_STARS;
+      tab.querySelector('.tab-count').innerHTML = `<b class="tab-star">★</b>${got}/${max}`;
+      tab.classList.toggle('complete', got === max);
+      // Lukittu maa: lukko ja tarvittavat tähdet
+      const need = P.countryNeed[COUNTRIES[k]];
+      tab.classList.toggle('locked', need !== null);
+      tab.classList.toggle('is-new', need === null && isNew(P, 'country', COUNTRIES[k]));
+      if (need !== null) tab.querySelector('.tab-count').innerHTML = `${LOCK_ICON}★ ${need}`;
     });
+    const total = TRACKS.reduce((n, _, i) => n + this.starsOn(i), 0);
+    const totalMax = TRACKS.length * MAX_STARS;
+    this.starTotal.innerHTML = `<b>★</b><span>${total}</span><em>/ ${totalMax}</em>`;
+    this.starTotal.classList.toggle('complete', total === totalMax);
     if (this.isOpen) this.tabEls[ci].scrollIntoView({ block: 'nearest', inline: 'nearest' });
 
     TRACKS.forEach((t, i) => {
       const card = this.trackCards[i];
       card.hidden = this.countryOf(i) !== ci;
       card.classList.toggle('selected', i === this.track);
-      // Paras aika valitulla autolla
-      const best = this.bestOnTrack(i, this.car);
+      // Etapin paras aika millä tahansa autolla (autokohtaiset ajat tallessa: /results)
+      const bestAny = this.bestAnyCar(i);
+      const anyBest = bestAny?.[0] ?? null;
       const el = card.querySelector('.best');
-      el.textContent = best ? formatTime(best) : 'No time';
-      el.classList.toggle('none', !best);
+      el.textContent = anyBest ? formatTime(anyBest) : 'No time';
+      el.title = bestAny ? `Best time (${bestAny[1]})` : '';
+      el.classList.toggle('none', !anyBest);
+      // Tähdet ja seuraavan tähden aikaraja
+      const stars = starsFor(t.id, anyBest);
+      card.querySelector('.card-stars').innerHTML = starsHtml(stars);
+      card.classList.toggle('full-stars', stars === MAX_STARS);
+      const next = nextStarTime(t.id, anyBest);
+      const lockText = this.trackLockText(i);
+      card.classList.toggle('locked', !!lockText);
+      card.classList.toggle('is-new', !lockText && isNew(P, 'stage', t.id));
+      card.querySelector('.lock-badge').innerHTML = lockText ? `${LOCK_ICON}<span>${lockText}</span>` : '';
+      card.querySelector('.next-star').innerHTML = lockText ? `<span class="locked-text">Locked</span><span>${lockText}</span>` : next === null
+        ? '<span class="all">All stars collected</span>'
+        : `<span>Next <b class="tab-star">★</b></span><span>under ${formatTime(next)}</span>`;
     });
     if (onStage && this.isOpen) this.trackCards[this.track].scrollIntoView({ block: 'nearest' });
 
@@ -319,6 +393,10 @@ export class Menu {
       const el = c.querySelector('.best');
       el.textContent = `${done}/${TRACKS.length}`;
       el.classList.toggle('none', !done);
+      const need = P.carNeed[i];
+      c.classList.toggle('locked', need !== null);
+      c.classList.toggle('is-new', need === null && isNew(P, 'car', CARS[i].id));
+      c.querySelector('.lock-badge').innerHTML = need !== null ? `${LOCK_ICON}<span>Unlocks at ★ ${need}</span>` : '';
     });
 
     // Etappivaiheen yläreunassa valittu auto
@@ -331,10 +409,19 @@ export class Menu {
       </div>
       <div class="chip-facts">
         <div>Stages done<b>${TRACKS.filter((_, ti) => this.bestOnTrack(ti, this.car)).length}/${TRACKS.length}</b></div>
+        <div>Stars<b>★ ${total}/${totalMax}</b></div>
       </div>`;
 
-    this.nextBtn.innerHTML = onSettings ? 'Done' : onStage ? 'Race &#9656;' : 'Select stage &#9656;';
+    // Lukittu auto tai etappi: eteenpäin-nappi pois käytöstä
+    const carLocked = P.carNeed[this.car] !== null;
+    const locked = !onSettings && (carLocked || (onStage && !!P.trackLock[this.track]));
+    this.nextBtn.disabled = locked;
+    this.nextBtn.classList.toggle('locked', locked);
+    this.nextBtn.innerHTML = locked ? `${LOCK_ICON} Locked`
+      : onSettings ? 'Done' : onStage ? 'Race &#9656;' : 'Select stage &#9656;';
     this.backBtn.hidden = !onStage;
+    // Uusi auto auennut, mutta sitä ei ole vielä valittu: NEW "Select car" -napin kulmaan
+    this.backBtn.classList.toggle('is-new', CARS.some((c, i) => P.carNeed[i] === null && isNew(P, 'car', c.id)));
     if (onSettings) {
       this.keysEl.innerHTML = document.body.classList.contains('touch') ? 'Tap a quality level'
         : '<b>←</b><b>→</b> quality · <b>Enter</b> <b>Esc</b> done';
@@ -360,6 +447,10 @@ export class Menu {
     this.isOpen = true;
     this.current = current;
     if (current) { this.selectTrack(current.track); this.car = current.car; }
+    this.fixSelection();
+    // Mitä on auennut valikon edellisen sulkemisen jälkeen: ilmoitus yläreunaan
+    if (this.progressAtClose) this.showUnlockToast(newUnlocks(this.progressAtClose, this.progress));
+    this.progressAtClose = null;
     this.step = step;
     this.root.hidden = false;
     document.body.classList.add('menu-open');
@@ -391,7 +482,29 @@ export class Menu {
     shell.scrollTop = scroll;
   }
 
+  /** Yläreunan ilmoitus uusista avauksista (häviää itsestään, klikkaus sulkee heti). */
+  showUnlockToast(list) {
+    if (!list.length) return;
+    const el = this.toast;
+    el.innerHTML = `<div class="toast-title">Congratulations!</div>${list.map((u) =>
+      `<div class="toast-line">${UNLOCK_TEXT[u.kind]}: <b>${u.name}</b></div>`).join('')}`;
+    el.hidden = false;
+    el.classList.remove('show');
+    void el.offsetWidth;
+    el.classList.add('show');
+    clearTimeout(this.toastTimer);
+    this.toastTimer = setTimeout(() => this.hideToast(), 3500 + list.length * 1200);
+  }
+
+  hideToast() {
+    clearTimeout(this.toastTimer);
+    this.toast.classList.remove('show');
+    this.toastTimer = setTimeout(() => { this.toast.hidden = true; }, 400);
+  }
+
   close() {
+    this.progressAtClose = getProgress();   // avaukset lasketaan tästä seuraavalla avauksella
+    this.hideToast();
     this.isOpen = false;
     this.root.hidden = true;
     document.body.classList.remove('menu-open');
@@ -405,12 +518,15 @@ export class Menu {
   }
 
   goStage() {
+    if (this.progress?.carNeed[this.car] != null) return;   // lukittu auto
     this.step = 'stage';
     this.update();
     this.nextBtn.focus({ preventScroll: true });
   }
 
   start() {
+    const P = this.progress;
+    if (P && (P.carNeed[this.car] !== null || P.trackLock[this.track])) return;   // lukossa
     if (this.isOpen) this.onStart(this.track, this.car);
   }
 

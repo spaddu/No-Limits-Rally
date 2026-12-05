@@ -113,14 +113,14 @@ export const CARS = [
         maxSuspensionForce: 100000,
 
         frictionFront: 1.0,
-        frictionRear: 0.85,
+        frictionRear: 0.9,
         frictionHandbrake: 0.35,
 
         driveFront: 0.1,              // vetävien renkaiden jako: 1 = etuveto, 0 = takaveto
-        tractionControl: 0.3,           // luistonesto 0…1 (0 = pois, 1 = puolet pidosta varataan ohjaukselle)
+        tractionControl: 0.4,           // luistonesto 0…1 (0 = pois, 1 = puolet pidosta varataan ohjaukselle)
         engineForce: 5600,            // keskimäärin per rengas (koko voima = 4 ×)
         reverseForce: 3200,
-        maxSpeed: 27,                 // m/s (~115 km/h)
+        maxSpeed: 29,                 // m/s (~115 km/h)
         maxReverseSpeed: 8,
 
         brake: 50,

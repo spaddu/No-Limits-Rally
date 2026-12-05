@@ -1,0 +1,124 @@
+// Pelin eteneminen: mitkä maat, etapit ja autot ovat auki. Kaikki aukeaa tähdillä (stars.js),
+// jotka lasketaan tallennetuista parhaista ajoista, joten tilaa ei tallenneta erikseen.
+//
+// UNLOCKS: montako tähteä yhteensä tarvitaan maan tai auton avaamiseen (0 = auki alusta asti).
+// Maan sisällä on ensin auki vain 1. etappi; seuraava aukeaa, kun edellisestä on vähintään
+// nextStageStars tähteä.
+
+import { TRACKS, COUNTRIES } from './tracks.js';
+import { CARS } from './cars.js';
+import { buildRoad } from './road.js';
+import { routeKey, loadBest } from './stage.js';
+import { starsFor } from './stars.js';
+
+export const UNLOCKS = {
+  countries: { Finland: 0, Italy: 3, Egypt: 7, USA: 13, Bahamas: 20, Scotland: 28 },
+  cars: { etuveto: 0, takaveto: 5, wrc: 18 },   // cars.js: id
+  nextStageStars: 1,
+};
+
+// Kehittäjän paneelin "Unlock all" (perfHud.js): kaikki auki tallentamatta tähtiä
+const UNLOCK_ALL_KEY = 'nlr-unlock-all';
+export function isUnlockAll() {
+  try { return localStorage.getItem(UNLOCK_ALL_KEY) === '1'; } catch { return false; }
+}
+export function setUnlockAll(on) {
+  try { if (on) localStorage.setItem(UNLOCK_ALL_KEY, '1'); else localStorage.removeItem(UNLOCK_ALL_KEY); } catch { /* ei tallennusta */ }
+  dispatchEvent(new Event('progress-changed'));
+}
+
+let roads = null;
+/** Ratojen tiet ennätysavaimia varten (korkeuksia ei tarvita), rakennetaan kerran. */
+export function trackRoads() {
+  return (roads ??= TRACKS.map((t) => buildRoad(t.road, () => 0)));
+}
+
+/** Etapin paras aika millä tahansa autolla: [aika, auton indeksi] tai null. */
+export function bestAnyCar(i) {
+  let best = null;
+  CARS.forEach((c, ci) => {
+    const t = loadBest(routeKey(trackRoads()[i], c.id));
+    if (t && (!best || t < best[0])) best = [t, ci];
+  });
+  return best;
+}
+
+/**
+ * Nykyinen eteneminen: tähdet etapeittain ja yhteensä sekä mitkä maat, etapit ja autot ovat auki.
+ * trackLock[i] / carLock[i] / countryLock[c] = syy lukolle tekstinä (null = auki).
+ */
+export function getProgress() {
+  const all = isUnlockAll();
+  const best = TRACKS.map((_, i) => bestAnyCar(i));
+  const stars = TRACKS.map((t, i) => starsFor(t.id, best[i]?.[0] ?? null));
+  const total = stars.reduce((a, b) => a + b, 0);
+  const need = (n) => (all || total >= n ? null : n);
+  const countryNeed = Object.fromEntries(COUNTRIES.map((c) => [c, need(UNLOCKS.countries[c] ?? 0)]));
+  const carNeed = CARS.map((c) => need(UNLOCKS.cars[c.id] ?? 0));
+  const trackLock = TRACKS.map((t, i) => {
+    if (all) return null;
+    if (countryNeed[t.country] !== null) return { country: countryNeed[t.country] };
+    const list = TRACKS.map((x, k) => (x.country === t.country ? k : -1)).filter((k) => k >= 0);
+    const pos = list.indexOf(i);
+    if (pos > 0 && stars[list[pos - 1]] < UNLOCKS.nextStageStars) return { prevStage: pos };   // SS pos
+    return null;
+  });
+  return { best, stars, total, countryNeed, carNeed, trackLock, all };
+}
+
+/**
+ * Mitä aukesi edellisen ja nykyisen tilan välillä:
+ * [{ kind: 'country' | 'car' | 'stage', name, label }] (label = lyhyt teksti tulosikkunaan).
+ */
+export function newUnlocks(before, after) {
+  const out = [];
+  for (const c of COUNTRIES) {
+    if (before.countryNeed[c] !== null && after.countryNeed[c] === null) out.push({ kind: 'country', name: c, label: c });
+  }
+  CARS.forEach((c, i) => {
+    if (before.carNeed[i] !== null && after.carNeed[i] === null) out.push({ kind: 'car', name: c.name, label: c.name });
+  });
+  TRACKS.forEach((t, i) => {
+    // Uuden maan 1. etappi näkyy jo maan nimenä
+    if (before.trackLock[i] && !after.trackLock[i] && !before.trackLock[i].country) {
+      out.push({ kind: 'stage', name: t.name, label: `${t.country} · ${t.name}` });
+    }
+  });
+  return out;
+}
+
+// --- NEW-merkit: avautuneet asiat, joita pelaaja ei ole vielä valinnut valikossa ------------
+// Tallennetaan nähdyt (valitut) asiat. Ensimmäisellä kerralla kaikki jo auki oleva on "nähty".
+const SEEN_KEY = 'nlr-seen';
+let seen = null;
+
+function loadSeen(P) {
+  if (seen) return seen;
+  try { seen = JSON.parse(localStorage.getItem(SEEN_KEY)); } catch { seen = null; }
+  if (!seen || !Array.isArray(seen.items)) {
+    seen = { items: [] };
+    for (const c of COUNTRIES) if (P.countryNeed[c] === null) seen.items.push(`country:${c}`);
+    CARS.forEach((c, i) => { if (P.carNeed[i] === null) seen.items.push(`car:${c.id}`); });
+    TRACKS.forEach((t, i) => { if (!P.trackLock[i]) seen.items.push(`stage:${t.id}`); });
+    saveSeen();
+  }
+  return seen;
+}
+
+function saveSeen() {
+  try { localStorage.setItem(SEEN_KEY, JSON.stringify(seen)); } catch { /* ei tallennusta */ }
+}
+
+/** Onko avoin asia uusi (ei vielä valittu)? kind = 'country' | 'car' | 'stage', id = nimi / cars.js id / tracks.js id. */
+export function isNew(P, kind, id) {
+  if (P.all) return false;   // "Unlock all" -tilassa ei NEW-merkkejä
+  return !loadSeen(P).items.includes(`${kind}:${id}`);
+}
+
+/** Merkitsee asian nähdyksi (pelaaja valitsi sen). */
+export function markSeen(P, kind, id) {
+  if (P.all) return;
+  const s = loadSeen(P);
+  const key = `${kind}:${id}`;
+  if (!s.items.includes(key)) { s.items.push(key); saveSeen(); }
+}

@@ -2118,3 +2118,678 @@ body:not(.touch):not(.menu-open):not(.paused):not(.results-open) #pause-btn {
   stroke-width: 2.4;
   stroke-linecap: round;
 }
+
+/* ------------------------------------------------------------- Tähdet (stars.js) */
+
+.stars {
+  display: inline-flex;
+  gap: 2px;
+  vertical-align: middle;
+}
+
+.star {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+}
+
+.star svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: rgba(255, 255, 255, 0.16);
+  stroke: rgba(0, 0, 0, 0.35);
+  stroke-width: 1.2;
+  stroke-linejoin: round;
+}
+
+.star.on svg {
+  fill: var(--rally);
+  stroke: #8a5a00;
+  filter: drop-shadow(0 0 4px rgba(255, 194, 26, 0.55));
+}
+
+.tab-star {
+  color: var(--rally);
+  font-style: normal;
+}
+
+/* Yläpalkin tähtisaldo */
+.star-total {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin-left: auto;
+  padding: 6px 14px 5px;
+  background: rgba(0, 0, 0, 0.32);
+  box-shadow: inset 0 -3px 0 rgba(255, 194, 26, 0.55);
+  font-style: italic;
+  font-weight: 900;
+  white-space: nowrap;
+  transform: skewX(-14deg);
+}
+
+.star-total > * {
+  transform: skewX(14deg);
+}
+
+.star-total b {
+  color: var(--rally);
+  font-size: 26px;
+  font-style: normal;
+  text-shadow: 0 0 12px rgba(255, 194, 26, 0.6);
+}
+
+.star-total span {
+  font-size: 26px;
+  font-variant-numeric: tabular-nums;
+}
+
+.star-total em {
+  font-size: 16px;
+  opacity: 0.6;
+}
+
+.star-total.complete {
+  background: var(--rally);
+  color: var(--ink);
+}
+
+.star-total.complete b {
+  color: var(--ink);
+  text-shadow: none;
+}
+
+/* Maavälilehdet: tähtimäärä ja täydet tähdet */
+.tab .tab-count .tab-star {
+  margin-right: 3px;
+}
+
+.tab.active .tab-count .tab-star {
+  color: var(--ink);
+}
+
+.tab.complete:not(.active) {
+  box-shadow: inset 0 -3px 0 var(--rally), 0 0 14px rgba(255, 194, 26, 0.25);
+}
+
+.tab.complete .tab-count {
+  background: var(--rally);
+  color: var(--ink);
+  opacity: 1;
+}
+
+.tab.complete .tab-count .tab-star {
+  color: var(--ink);
+}
+
+/* Etappikortti: tähdet kuvan oikeassa yläkulmassa, seuraava tavoite alhaalla */
+.thumb .star svg {
+  position: static;   /* ei reittikartan (.thumb svg) asettelua */
+  width: 100%;
+  height: 100%;
+}
+
+.card-stars {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  padding: 3px 6px 2px;
+  background: rgba(0, 0, 0, 0.55);
+  font-size: 22px;
+  line-height: 1;
+}
+
+.stage-card.full-stars .card-stars {
+  background: rgba(0, 0, 0, 0.7);
+  box-shadow: 0 0 0 2px var(--rally), 0 0 16px rgba(255, 194, 26, 0.45);
+}
+
+.next-star {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.75;
+}
+
+.next-star .all {
+  color: var(--rally);
+  opacity: 1;
+}
+
+/* Tulosikkuna: tähtirivi, viesti ja juhlinta */
+.results-panel {
+  position: relative;
+  overflow: visible;
+}
+
+.res-stars {
+  display: flex;
+  justify-content: center;
+  margin: 2px 0 -2px;
+  font-size: 54px;
+}
+
+.res-star-row {
+  gap: 10px;
+}
+
+.res-star-row .star {
+  position: relative;
+  opacity: 0;
+}
+
+/* Tähdet pamahtavat ruutuun yksi kerrallaan (ajoitus pauseMenu.js: showStars) */
+.results-panel.animate .res-star-row .star {
+  animation: star-slam 0.42s cubic-bezier(0.3, 0, 0.5, 1) var(--d, 0s) both;
+}
+
+.results-panel.animate .res-star-row .star.on svg {
+  animation: star-fill 0.5s ease-out calc(var(--d, 0s) + 0.2s) both;
+}
+
+/* Osuman välähdys ansaitun tähden takana */
+.res-star-row .star.on::after {
+  content: '';
+  position: absolute;
+  inset: -30%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 236, 150, 0.95) 0%, rgba(255, 194, 26, 0.5) 35%, transparent 70%);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.results-panel.animate .res-star-row .star.on::after {
+  animation: star-flash 0.6s ease-out calc(var(--d, 0s) + 0.2s) both;
+}
+
+@keyframes star-slam {
+  0% { transform: scale(3.4) rotate(-30deg); opacity: 0; }
+  50% { transform: scale(0.82) rotate(4deg); opacity: 1; }
+  72% { transform: scale(1.14) rotate(-2deg); opacity: 1; }
+  100% { transform: scale(1) rotate(0); opacity: 1; }
+}
+
+@keyframes star-flash {
+  0% { transform: scale(0.3); opacity: 1; }
+  100% { transform: scale(1.8); opacity: 0; }
+}
+
+/* Paneelin tärähdys tähden osuessa */
+.results-panel.thump {
+  animation: panel-thump 0.28s ease-out;
+}
+
+.results-panel.thud {
+  animation: panel-thud 0.22s ease-out;
+}
+
+@keyframes panel-thump {
+  0% { transform: translate(0, 0); }
+  25% { transform: translate(-5px, 4px); }
+  50% { transform: translate(4px, -3px); }
+  75% { transform: translate(-2px, 2px); }
+  100% { transform: translate(0, 0); }
+}
+
+@keyframes panel-thud {
+  0% { transform: translate(0, 0); }
+  40% { transform: translate(0, 3px); }
+  100% { transform: translate(0, 0); }
+}
+
+/* Viesti ja painikkeet ilmestyvät tähtien jälkeen */
+.results-panel.animate .pause-items,
+.results-panel.animate .pause-keys {
+  animation: res-in 0.35s ease-out var(--btn-delay, 1.8s) both;
+}
+
+@keyframes res-in {
+  0% { transform: translateY(14px); opacity: 0; }
+  100% { transform: translateY(0); opacity: 1; }
+}
+
+@keyframes star-pop {
+  0% { transform: scale(0.2) rotate(-40deg); opacity: 0; }
+  100% { transform: scale(1) rotate(0); opacity: 1; }
+}
+
+@keyframes star-fill {
+  0% { fill: rgba(255, 255, 255, 0.16); filter: none; }
+  60% { fill: #fff6c8; filter: drop-shadow(0 0 16px rgba(255, 220, 90, 1)); }
+  100% { fill: var(--rally); }
+}
+
+.res-stars-msg {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: baseline;
+  gap: 4px 10px;
+  text-align: center;
+}
+
+.results-panel.animate .res-stars-msg {
+  animation: star-pop 0.4s ease-out var(--msg-delay, 1.5s) both;
+}
+
+.res-stars-msg b {
+  color: #fff;
+  font-size: 24px;
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.res-stars-msg span {
+  flex-basis: 100%;
+  color: rgba(255, 255, 255, 0.65);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  white-space: pre;
+}
+
+.res-stars-msg .new-star {
+  flex-basis: auto;
+  padding: 1px 8px;
+  background: var(--rally);
+  color: var(--ink);
+  font-style: italic;
+  font-weight: 900;
+}
+
+.results-panel.celebrate {
+  box-shadow: 8px 8px 0 rgba(0, 0, 0, 0.35), 0 0 26px rgba(255, 194, 26, 0.3);
+}
+
+.results-panel.celebrate::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  animation: panel-glow 1.6s ease-out var(--burst-at, 0.8s) both;
+}
+
+.results-panel.celebrate .res-stars-msg b {
+  color: var(--rally);
+  text-shadow: 0 0 18px rgba(255, 194, 26, 0.6);
+}
+
+.results-panel.perfect .res-stars-msg b {
+  font-size: 30px;
+  animation: perfect-shine 1.4s ease-in-out 1.1s infinite alternate;
+}
+
+@keyframes panel-glow {
+  0% { box-shadow: 0 0 0 rgba(255, 194, 26, 0); }
+  30% { box-shadow: 0 0 70px rgba(255, 194, 26, 0.75); }
+  100% { box-shadow: 0 0 0 rgba(255, 194, 26, 0); }
+}
+
+@keyframes perfect-shine {
+  from { text-shadow: 0 0 10px rgba(255, 194, 26, 0.4); }
+  to { text-shadow: 0 0 26px rgba(255, 230, 120, 1); }
+}
+
+.res-confetti {
+  position: absolute;
+  left: 50%;
+  top: 38%;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.res-confetti i {
+  position: absolute;
+  width: 8px;
+  height: 13px;
+  opacity: 0;
+  animation: confetti var(--t) cubic-bezier(0.15, 0.6, 0.4, 1) var(--d) both;
+}
+
+@keyframes confetti {
+  0% { transform: translate(0, 0) rotate(0); opacity: 0; }
+  4% { opacity: 1; }
+  55% { opacity: 1; }
+  100% { transform: translate(var(--x), calc(var(--y) + 260px)) rotate(var(--r)); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .results-panel.animate .res-star-row .star, .results-panel.animate .res-star-row .star.on svg,
+  .results-panel.animate .res-stars-msg, .results-panel.celebrate::before, .results-panel.thump,
+  .results-panel.thud, .results-panel.animate .pause-items, .results-panel.animate .pause-keys,
+  .results-panel.perfect .res-stars-msg b, .res-star-row .star.on::after { animation: none; }
+  .res-star-row .star { opacity: 1; }
+  .res-confetti { display: none; }
+}
+
+@media (max-height: 520px) {
+  .res-stars { font-size: 38px; }
+  .res-stars-msg b { font-size: 19px; }
+  .card-stars { font-size: 17px; }
+  .star-total b, .star-total span { font-size: 20px; }
+}
+
+@media (max-width: 760px) {
+  .star-total em { display: none; }
+}
+
+/* Maavälilehdet kahdessa rivissä: kaikki maat aina näkyvissä */
+.tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  overflow: visible;
+}
+
+.tab {
+  min-width: 0;
+}
+
+@media (min-width: 640px) {
+  .tab .tab-count {
+    display: block;
+  }
+}
+
+/* Kehittäjän paneeli: tallennuksen tyhjennys ja aikataulukko */
+#perf .perf-tools {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 6px;
+}
+
+#perf .perf-tools button {
+  padding: 4px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+
+#perf .perf-tools button.armed {
+  border-color: #ff5a4a;
+  background: #b3202a;
+}
+
+#perf .perf-tools a {
+  color: var(--rally);
+}
+
+/* ---------------------------------------------- Lukitut autot, maat ja etapit */
+
+.lock-icon {
+  width: 1em;
+  height: 1em;
+  margin-right: 4px;
+  vertical-align: -0.12em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linejoin: round;
+}
+
+.lock-icon rect {
+  fill: currentColor;
+  fill-opacity: 0.25;
+}
+
+/* Kortit: kuva himmenee, lukko ja vaatimus keskelle kuvaa */
+.card.locked .thumb > :not(.lock-badge) {
+  filter: grayscale(1) brightness(0.45);
+}
+
+.card.locked .card-name,
+.card.locked .card-desc,
+.card.locked .stats,
+.card.locked .card-meta {
+  opacity: 0.45;
+}
+
+.lock-badge {
+  display: none;
+}
+
+.card.locked .lock-badge {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.7);
+}
+
+.card.locked .lock-badge .lock-icon {
+  position: static;   /* ei reittikartan (.thumb svg) asettelua */
+  width: 34px;
+  height: 34px;
+  margin: 0;
+  color: var(--rally);
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.6));
+}
+
+.card.locked .lock-badge span {
+  padding: 2px 10px;
+  background: rgba(0, 0, 0, 0.6);
+}
+
+.card.locked.selected {
+  border-color: rgba(255, 255, 255, 0.35);
+}
+
+.next-star .locked-text {
+  color: rgba(255, 255, 255, 0.5);
+}
+
+/* Lukittu maa */
+.tab.locked {
+  background: rgba(255, 255, 255, 0.05);
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.tab.locked .flag {
+  filter: grayscale(1) brightness(0.6);
+}
+
+.tab.locked .tab-count {
+  color: var(--rally);
+  opacity: 1;
+}
+
+.tab.locked.active {
+  background: rgba(255, 194, 26, 0.35);
+  color: #fff;
+}
+
+/* Lukittu valinta: eteenpäin-nappi */
+.menu-actions button.locked,
+#menu-next:disabled {
+  filter: grayscale(1);
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Tulosikkuna: uudet avaukset */
+.res-unlocks {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: baseline;
+  gap: 6px 10px;
+  padding: 8px 10px;
+  border: 2px dashed rgba(255, 194, 26, 0.6);
+  background: rgba(255, 194, 26, 0.08);
+}
+
+.res-unlocks[hidden] {
+  display: none;
+}
+
+.res-unlocks b {
+  flex-basis: 100%;
+  text-align: center;
+  color: var(--rally);
+  font-size: 20px;
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.res-unlocks span {
+  padding: 2px 10px;
+  background: var(--rally);
+  color: var(--ink);
+  font-weight: 800;
+  font-style: italic;
+  text-transform: uppercase;
+}
+
+.results-panel.animate .res-unlocks {
+  animation: star-pop 0.45s cubic-bezier(0.2, 1.6, 0.4, 1) var(--unlock-delay, 1.8s) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .results-panel.animate .res-unlocks { animation: none; }
+}
+
+/* ------------------------------------------- NEW-merkit ja avausilmoitus */
+
+.new-badge {
+  display: none;
+}
+
+.is-new .new-badge {
+  display: inline-block;
+  padding: 2px 8px 1px;
+  background: #ff3b2f;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: 1.5px;
+  line-height: 1.2;
+  text-transform: uppercase;
+  white-space: nowrap;
+  box-shadow: 0 0 0 2px #fff, 0 0 14px rgba(255, 59, 47, 0.9);
+  animation: new-blink 0.9s ease-in-out infinite;
+}
+
+/* Korteissa merkki kuvan vasempaan alakulmaan, välilehdellä nimen perään */
+.card.is-new .new-badge {
+  position: absolute;
+  left: 10px;
+  bottom: 9px;
+  z-index: 2;
+}
+
+.tab.is-new .new-badge {
+  margin-left: 2px;
+  font-size: 12px;
+}
+
+.card.is-new {
+  animation: new-card-glow 1.8s ease-in-out infinite;
+}
+
+@keyframes new-blink {
+  0%, 100% { transform: scale(1) rotate(-4deg); background: #ff3b2f; color: #fff; }
+  50% { transform: scale(1.14) rotate(-4deg); background: var(--rally); color: var(--ink);
+    box-shadow: 0 0 0 2px #fff, 0 0 22px rgba(255, 194, 26, 1); }
+}
+
+@keyframes new-card-glow {
+  0%, 100% { box-shadow: 0 0 0 rgba(255, 59, 47, 0); }
+  50% { box-shadow: 0 0 22px rgba(255, 120, 47, 0.55); }
+}
+
+.unlock-toast {
+  position: fixed;
+  top: calc(16px + env(safe-area-inset-top));
+  left: 50%;
+  z-index: 30;
+  min-width: min(420px, 90vw);
+  max-width: 90vw;
+  padding: 12px 24px 12px 20px;
+  background: var(--grain), var(--panel);
+  background-size: 160px 160px, auto;
+  background-blend-mode: soft-light, normal;
+  border-left: 6px solid var(--rally);
+  box-shadow: 6px 6px 0 rgba(0, 0, 0, 0.35), 0 0 30px rgba(255, 194, 26, 0.35);
+  color: #fff;
+  cursor: pointer;
+  transform: translate(-50%, -140%);
+  transition: transform 0.4s cubic-bezier(0.2, 1.3, 0.4, 1);
+}
+
+.unlock-toast.show {
+  transform: translate(-50%, 0);
+}
+
+.unlock-toast[hidden] {
+  display: none;
+}
+
+.toast-title {
+  color: var(--rally);
+  font-size: 24px;
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.toast-line {
+  margin-top: 2px;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+}
+
+.toast-line b {
+  color: var(--rally);
+  font-style: italic;
+  text-transform: uppercase;
+}
+
+/* NEW-merkki vilkkuu ja kortti sykkii myös, jos käyttöjärjestelmässä on animaatiot vähennetty */
+@media (prefers-reduced-motion: reduce) {
+  .unlock-toast { transition: none; }
+}
+
+/* "Select car" -napin kulmassa vilkkuva NEW, kun uusi auto on auennut */
+#menu-back {
+  position: relative;
+}
+
+#menu-back.is-new {
+  z-index: 2;   /* merkki Race-napin päälle */
+}
+
+#menu-back.is-new .new-badge {
+  position: absolute;
+  top: -15px;
+  left: -12px;
+  font-size: 13px;
+  transform-origin: center;
+}

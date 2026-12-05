@@ -86,10 +86,16 @@
       <div class="res-info"><span class="res-stage"></span><span class="res-car"></span></div>
       <div class="res-time">0:00.00</div>
       <div class="res-best"></div>
+      <div class="res-stars"></div>
+      <div class="res-stars-msg"></div>
+      <div class="res-unlocks" hidden></div>
+      <div class="res-confetti" aria-hidden="true"></div>
       <div class="pause-items"></div>
       <div class="pause-keys"><b>&uarr;</b><b>&darr;</b> select · <b>Enter</b> confirm · <b>Esc</b> main menu</div>
     </div>
   </div>
+
+  <div id="unlock-toast" class="unlock-toast" hidden role="status"></div>
 
   <div id="menu" hidden>
     <div class="menu-shell">
@@ -99,6 +105,7 @@
           <span class="step" id="step-1"><em>01</em> Car</span>
           <span class="step" id="step-2"><em>02</em> Stage</span>
         </nav>
+        <div class="star-total" id="star-total" title="Stars collected (best time on each stage, any car)"></div>
         <button type="button" id="menu-sound" class="sound-btn" aria-label="Sound on or off">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path class="spk" d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path class="wave" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/><path class="cross" d="m15.5 9.5 5 5m0-5-5 5"/></svg>
           <span>Sound on</span>
@@ -131,7 +138,7 @@
 
       <footer class="menu-actions">
         <span class="menu-keys" id="menu-keys"></span>
-        <button type="button" id="menu-back" class="btn" hidden>Select car</button>
+        <button type="button" id="menu-back" class="btn" hidden>Select car<span class="new-badge">New</span></button>
         <button type="button" id="menu-next" class="btn primary">Select stage</button>
       </footer>
       <div class="menu-controls menu-controls-touch">

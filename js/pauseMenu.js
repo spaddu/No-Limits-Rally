@@ -5,6 +5,7 @@
 // Näppäimet: ↑/↓ (W/S) valitsee, Enter/Space vahvistaa, Esc = escAction.
 
 import { formatTime } from './stage.js';
+import { starsFor, nextStarTime, starsHtml, MAX_STARS } from './stars.js';
 
 /** Yhteinen pohja: napit, valinta ja näppäimet. items = [[toiminto, teksti], …]. */
 class OverlayMenu {
@@ -88,10 +89,18 @@ export class ResultsMenu extends OverlayMenu {
     this.carEl = this.root.querySelector('.res-car');
     this.timeEl = this.root.querySelector('.res-time');
     this.bestEl = this.root.querySelector('.res-best');
+    this.panel = this.root.querySelector('.results-panel');
+    this.starsEl = this.root.querySelector('.res-stars');
+    this.starsMsg = this.root.querySelector('.res-stars-msg');
+    this.confetti = this.root.querySelector('.res-confetti');
+    this.unlocksEl = this.root.querySelector('.res-unlocks');
   }
 
-  /** result = Stage.result, track = tracks.js, car = cars.js */
-  show(result, track, car) {
+  /**
+   * result = Stage.result, track = tracks.js, car = cars.js,
+   * prevBestAny = paras aika ennen tätä ajoa millä tahansa autolla (tähdet ennen ajoa).
+   */
+  show(result, track, car, prevBestAny = null, unlocked = []) {
     this.stageEl.textContent = `${track.country} · ${track.name}`;
     this.carEl.textContent = car.name;
     this.timeEl.textContent = formatTime(result.time);
@@ -106,6 +115,77 @@ export class ResultsMenu extends OverlayMenu {
       el.textContent = `Best ${formatTime(result.prevBest)}  (+${(result.time - result.prevBest).toFixed(2)} s)`;
       el.className = 'res-best';
     }
+    this.showStars(track.id, result.time, prevBestAny);
+    // Uudet avaukset (progression.js) tähtiviestin jälkeen; painikkeet tulevat niiden jälkeen
+    this.unlocksEl.hidden = !unlocked.length;
+    this.unlocksEl.innerHTML = unlocked.length
+      ? `<b>Unlocked!</b>${unlocked.map((u) => `<span>${u.label}</span>`).join('')}` : '';
+    if (unlocked.length) {
+      const msg = parseFloat(this.panel.style.getPropertyValue('--msg-delay'));
+      this.panel.style.setProperty('--unlock-delay', `${msg + 0.35}s`);
+      this.panel.style.setProperty('--btn-delay', `${msg + 0.8}s`);
+    }
     this.open();
+    // Animaatio alusta: tähdet pamahtavat yksi kerrallaan, sen jälkeen viesti ja painikkeet
+    this.panel.classList.remove('animate');
+    void this.panel.offsetWidth;
+    this.panel.classList.add('animate');
+  }
+
+  close() {
+    super.close();
+    for (const t of this.timers ?? []) clearTimeout(t);
+    this.timers = [];
+  }
+
+  /** Tähtirivi, viesti ja 2–3 tähden ajosta pieni juhlinta (stars.js). */
+  showStars(trackId, time, prevBestAny) {
+    const stars = starsFor(trackId, time);
+    const before = starsFor(trackId, prevBestAny);
+    this.starsEl.innerHTML = starsHtml(stars, 'stars res-star-row');
+    // Ajoitus (s): tähdet STAR_START + i · STAR_GAP, osuma STAR_HIT myöhemmin; sitten viesti ja painikkeet
+    const STAR_START = 0.35, STAR_GAP = 0.42, STAR_HIT = 0.22;
+    const hitAt = (i) => STAR_START + i * STAR_GAP + STAR_HIT;
+    this.starsEl.querySelectorAll('.star').forEach((s, i) => s.style.setProperty('--d', `${STAR_START + i * STAR_GAP}s`));
+    const msgAt = hitAt(MAX_STARS - 1) + 0.2;
+    this.panel.style.setProperty('--msg-delay', `${msgAt}s`);
+    this.panel.style.setProperty('--btn-delay', `${msgAt + 0.3}s`);
+    this.panel.style.setProperty('--burst-at', `${hitAt(Math.max(0, stars - 1))}s`);
+    // Paneeli tärähtää jokaisen tähden osuessa (ansaittu tähti kovemmin)
+    for (const t of this.timers ?? []) clearTimeout(t);
+    this.timers = Array.from({ length: MAX_STARS }, (_, i) => setTimeout(() => {
+      const cls = i < stars ? 'thump' : 'thud';
+      this.panel.classList.remove('thump', 'thud');
+      void this.panel.offsetWidth;
+      this.panel.classList.add(cls);
+    }, hitAt(i) * 1000));
+    const gained = stars - before;
+    const title = ['No stars this time', 'Stage cleared', 'Great drive!', 'Perfect run!'][stars];
+    const next = nextStarTime(trackId, time);
+    let sub = '';
+    if (next !== null) sub = `Next star under ${formatTime(next)}  (−${(time - next).toFixed(2)} s)`;
+    else sub = 'All stars on this stage!';
+    const tag = gained > 0 && before > 0 ? `<span class="new-star">+${gained} ★</span>`
+      : gained > 0 ? '<span class="new-star">New!</span>' : '';
+    this.starsMsg.innerHTML = `<b>${title}</b>${tag}<span>${sub}</span>`;
+    this.panel.classList.toggle('celebrate', stars >= 2);
+    this.panel.classList.toggle('perfect', stars === MAX_STARS);
+    this.confetti.textContent = '';
+    if (stars >= 2) this.burst(stars === MAX_STARS ? 46 : 24);
+  }
+
+  /** Konfettipurske tulospaneelin yläosasta (CSS-animaatio). */
+  burst(n) {
+    const colors = ['#ffc21a', '#ffffff', '#ff7a2f', '#ffe27a', '#5fd3ff'];
+    for (let i = 0; i < n; i++) {
+      const p = document.createElement('i');
+      p.style.setProperty('--x', `${(Math.random() - 0.5) * 520}px`);
+      p.style.setProperty('--y', `${-60 - Math.random() * 180}px`);
+      p.style.setProperty('--r', `${(Math.random() - 0.5) * 900}deg`);
+      p.style.setProperty('--d', `calc(var(--burst-at, 0.8s) + ${(Math.random() * 0.25).toFixed(2)}s)`);
+      p.style.setProperty('--t', `${1.1 + Math.random() * 0.9}s`);
+      p.style.background = colors[i % colors.length];
+      this.confetti.appendChild(p);
+    }
   }
 }

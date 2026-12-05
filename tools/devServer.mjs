@@ -36,6 +36,8 @@ export async function startDevServer(ctx, { servedir, ports = [3000, 3010] }) {
     } else {
       // Karttaeditori: /editor → editor.html (build.mjs tekee sen seurantatilassa)
       if (/^\/editor\/?(\?.*)?$/.test(req.url)) req.url = req.url.replace(/^\/editor\/?/, '/editor.html');
+      // Kaikkien aikojen taulukko (js/resultsView.js): /results → pelin sivu, joka näyttää taulukon
+      if (/^\/results\/?(\?.*)?$/.test(req.url)) req.url = req.url.replace(/^\/results\/?/, '/index.html');
       proxy(req, res, es.port);
     }
   });

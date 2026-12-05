@@ -14,6 +14,16 @@ import { PostFX } from './postfx.js';
 import { GRAPHICS } from './settings.js';
 import { PerfHud } from './perfHud.js';
 import { SLIDE_ASSIST } from './car.js';
+import { routeKey, loadBest } from './stage.js';
+import { showResultsView } from './resultsView.js';
+import { getProgress, newUnlocks } from './progression.js';
+
+// Kehityskäyttöön: /results tai ?results näyttää kaikkien etappien ja autojen parhaat ajat
+// (resultsView.js) eikä peliä käynnistetä lainkaan.
+if (/\/results\/?$/.test(location.pathname) || new URLSearchParams(location.search).has('results')) {
+  showResultsView();
+  await new Promise(() => {});   // pysäytetään moduulin suoritus tähän
+}
 
 const gauges = new Gauges();   // nopeus- ja kierroslukumittari (gauges.js)
 
@@ -176,6 +186,8 @@ const pause = new PauseMenu({
 // Tulosikkuna maaliin tulon jälkeen (näytetään pienen viiveen jälkeen, kun auto jarruttaa)
 const RESULTS_DELAY = 1.3;   // s
 let resultsWait = 0;
+let progressBefore = getProgress();   // eteneminen ennen ajoa: uudet avaukset tulosikkunaan
+addEventListener('progress-changed', () => { progressBefore = getProgress(); });
 const results = new ResultsMenu({
   retry() { results.close(); session.restart(); audio.resetSounds(); input.clearEvents(); },
   menu() { results.close(); openMenu(); },
@@ -293,7 +305,17 @@ renderer.setAnimationLoop((now) => {
         resultsWait += dt;
         if (resultsWait >= RESULTS_DELAY) {
           const c = session.choice;
-          results.show(stage.result, TRACKS[c.track], CARS[c.car]);
+          // Paras aika ennen tätä ajoa millä tahansa autolla (tähdet ovat autosta riippumattomia)
+          let prevBestAny = null;
+          CARS.forEach((car, ci) => {
+            const t = ci === c.car ? stage.result.prevBest : loadBest(routeKey(session.road, car.id));
+            if (t && (prevBestAny === null || t < prevBestAny)) prevBestAny = t;
+          });
+          // Mitä tämä ajo avasi (maat, autot, etapit; progression.js)
+          const progressNow = getProgress();
+          const unlocked = newUnlocks(progressBefore, progressNow);
+          progressBefore = progressNow;
+          results.show(stage.result, TRACKS[c.track], CARS[c.car], prevBestAny, unlocked);
           stage.result = null;   // näytetään kerran
           touch.releaseAll();
         }
