@@ -14,7 +14,7 @@ const MAX_SKIP = 25;    // m: suurin sallittu hyppäys eteenpäin kerralla
 const MISSED_DELAY = 0.4;   // s: näin kauan reitiltä edellä ennen varoitusta (ei välähdä turhaan)
 // Lähtölaskenta: COUNT_DELAY s taukoa, sitten 3 → 2 → 1 (1 s välein) ja GO; ohjaus ja ajanotto
 // alkavat GO-hetkellä. Laskenta kulkee pelin ajassa (pysähtyy tauolla ja kartan ajaksi).
-const COUNT_FROM = 3;
+const COUNT_FROM = 2;
 const COUNT_DELAY = 0.6;
 
 export function formatTime(t) {

@@ -93,7 +93,7 @@ export const TRACKS = [
     scenery: {
       trees: 4200, seed: 41, forestCover: 0.25,
       clearcuts: [[-130, 150, 45], [20, 15, 42], [120, -110, 45], [70, -200, 40], [-135, -125, 42]],
-      logcamps: [{ at: 1150, side: -1 }],   // vanha tukkikämppä hakkuuaukealla
+      logcamps: [{ at: 576, side: -1 }],   // vanha tukkikämppä hakkuuaukealla
     },
   },
   {
