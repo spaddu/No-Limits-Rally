@@ -16,7 +16,7 @@
 //   crofts      [{ at, side, off, wooden, size }]: mökit luonnolliselle maalle (ei tasannetta)
 //   roadBirches koivuja tien varrelle     pines  kotimäntyjä     woodland { count, maxAbove }: rantametsä
 //   sheep, cattle (ylämaankarja), deer: laumojen määrä     folds: pyöreät kiviset lammastarhat
-//   nessie { x, z, yaw }: Loch Nessin hirviö     jetties [{ at, side }]: laituri ja soutuvene
+//   nessie { x, z, yaw, chance, jitter }: Loch Nessin hirviö (näkyy chance-todennäköisyydellä, suunta arvotaan)     jetties [{ at, side }]: laituri ja soutuvene
 //   viaduct { at, height, span }: kaarisilta tien yli (höyryjunineen)
 //   lighthouse { x, z }: majakka     stoneCircle { x, z }: pystykivikehä     boats: veneitä rannalla
 
@@ -229,7 +229,9 @@ export function buildScotland({ scene, world, RAPIER, terrain, road, layout, ran
   if (options.boats) placeBoats(ctx, options.boats);
 
   // --- Kiviaidat tien varrella: osittain sortuneita, välissä aukkoja ------------------------
-  const wallStones = new InstanceBatch(new THREE.DodecahedronGeometry(1, 0), flatMaterial('#ffffff'));
+  // Ikosaedri (20 kolmiota) riittää pienille, litteiksi skaalatuille kiville
+  const wallStones = new InstanceBatch(new THREE.IcosahedronGeometry(1, 0), flatMaterial('#ffffff'));
+  const WALL_STEP = 0.8;   // m: kivipinojen väli aidan suunnassa (kivien koko on mitoitettu tälle)
   /** Aita pisteestä a pisteeseen b (maailman koordinaateissa), korkeus 0.6–1.1 m. */
   const wall = (ax, az, bx, bz, broken = 0.25) => {
     const len = Math.hypot(bx - ax, bz - az);
@@ -252,19 +254,19 @@ export function buildScotland({ scene, world, RAPIER, terrain, road, layout, ran
     while (t < len) {
       const x = ax + dx * t, z = az + dz * t;
       // Satunnaiset aukot ja sortuneet kohdat
-      if (gap <= 0 && rand() < broken * 0.05) gap = 2 + rand() * 5;
-      if (low <= 0 && rand() < broken * 0.08) low = 2 + rand() * 4;
+      if (gap <= 0 && rand() < broken * 0.05 * WALL_STEP / 0.55) gap = 2 + rand() * 5;
+      if (low <= 0 && rand() < broken * 0.08 * WALL_STEP / 0.55) low = 2 + rand() * 4;
       const tooClose = terrain.roadDistanceAt(x, z) < flat + 1.5 || !dry(x, z, 0.4);
       if (gap > 0 || tooClose) {
         flush(t);
         // Sortuneen kohdan kivet maassa
         if (gap > 0 && !tooClose && rand() < 0.5) {
-          const sz = 0.22 + rand() * 0.2;
+          const sz = 0.33 + rand() * 0.3;
           m.compose(p.set(x + (rand() - 0.5) * 1.5, H(x, z) + sz * 0.2, z + (rand() - 0.5) * 1.5),
             q.setFromEuler(e.set(rand(), rand() * 6.28, rand())), s.set(sz * 1.3, sz * 0.7, sz));
           wallStones.add(m, col.copy(pick(STONE)).multiplyScalar(0.85 + rand() * 0.2));
         }
-        gap -= 0.55; low -= 0.55; t += 0.55;
+        gap -= WALL_STEP; low -= WALL_STEP; t += WALL_STEP;
         continue;
       }
       const hgt = (low > 0 ? 0.35 + rand() * 0.25 : 0.75 + rand() * 0.3);
@@ -272,14 +274,14 @@ export function buildScotland({ scene, world, RAPIER, terrain, road, layout, ran
       const g = H(x, z);
       // Kivikerrokset: alimmat isompia
       for (let y = 0; y < hgt;) {
-        const sz = (y < 0.3 ? 0.3 : 0.22) + rand() * 0.12;
-        m.compose(p.set(x + (rand() - 0.5) * 0.18, g + y + sz * 0.45, z + (rand() - 0.5) * 0.18),
+        const sz = (y < 0.4 ? 0.45 : 0.33) + rand() * 0.18;
+        m.compose(p.set(x + (rand() - 0.5) * 0.22, g + y + sz * 0.45, z + (rand() - 0.5) * 0.18),
           q.setFromEuler(e.set((rand() - 0.5) * 0.4, yaw + (rand() - 0.5) * 0.5, (rand() - 0.5) * 0.4)),
-          s.set(sz * 1.5, sz * 0.75, sz * 1.15));
+          s.set(sz * 1.5, sz * 0.75, sz * 0.8));
         wallStones.add(m, col.copy(pick(STONE)).multiplyScalar(0.8 + rand() * 0.25));
         y += sz * 0.85;
       }
-      gap -= 0.55; low -= 0.55; t += 0.55;
+      gap -= WALL_STEP; low -= WALL_STEP; t += WALL_STEP;
     }
     flush(len);
   };
@@ -927,7 +929,7 @@ function buildStoneCircle({ scene, world, RAPIER, body, terrain, layout, rand, t
 }
 
 /** Loch Nessin hirviö: kyttyrät, kaula ja pää veden pinnalla. */
-function buildNessie({ scene, layout, road, taken }, N) {
+function buildNessie({ scene, terrain, layout, road, taken }, N) {
   const y = layout.level;
   // Näkymäaukko tieltä hirviölle: rantaan ei puita tälle kaistalle
   let best = 0, bd = Infinity;
@@ -936,8 +938,21 @@ function buildNessie({ scene, layout, road, taken }, N) {
     const k = Math.min(road.count - 1, Math.max(0, best + Math.round(dk / road.spacing)));
     for (let t = 0; t <= 1; t += 0.12) taken.push([road.xs[k] + (N.x - road.xs[k]) * t, road.zs[k] + (N.z - road.zs[k]) * t, 7]);
   }
-  const add = makeGroup(scene, N.x, y, N.z, N.yaw ?? 0);
-  scene.children[scene.children.length - 1].scale.setScalar(N.scale ?? 1.5);
+  // Hirviö näkyy vain osalla latauskerroista, ja suunta ja paikka vaihtelevat. Math.random eikä
+  // radan rand: muu maisema pysyy joka kerta samana.
+  if (Math.random() >= (N.chance ?? 0.5)) return;
+  const sc = N.scale ?? 1.5, jitter = N.jitter ?? 8;
+  let x = N.x, z = N.z, yaw = Math.random() * Math.PI * 2;
+  // Koko hirviön (pyrstö −8 … pää +7 paikallisesti) pitää olla vedessä
+  const inWater = (cx, cz, a) => [-8, -4, 0, 4, 7].every((u) => terrain.heightAt(cx + Math.cos(a) * u * sc, cz - Math.sin(a) * u * sc) < y - 0.5);
+  for (let i = 0; i < 20; i++) {
+    const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * jitter;
+    const cx = N.x + Math.cos(a) * r, cz = N.z + Math.sin(a) * r, cyaw = Math.random() * Math.PI * 2;
+    if (inWater(cx, cz, cyaw)) { x = cx; z = cz; yaw = cyaw; break; }
+    if (i === 19) yaw = N.yaw ?? 0;   // ei sopivaa: alkuperäinen paikka ja suunta
+  }
+  const add = makeGroup(scene, x, y, z, yaw);
+  scene.children[scene.children.length - 1].scale.setScalar(sc);
   const skin = '#3d5a3c';
   const hump = new THREE.SphereGeometry(1, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2);
   for (const [u, s] of [[-6, 0.7], [-2.6, 1.15], [1.0, 1.35]]) add(hump, skin, u, -0.2, 0).scale.set(s * 1.7, s * 1.0, s * 1.1);

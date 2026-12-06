@@ -25,6 +25,12 @@ const MENU_VOLUME = 0.6;       // valikossa ja tauolla
 // Kaasu ylhäällä: true = kierrokset laskevat tyhjäkäynnille (kuin kytkin painettuna),
 // false = kierrokset seuraavat vauhtia vaihteen mukaan (moottorijarrutus)
 const COAST_TO_IDLE = false;
+// Vaihteisto: vaihde alas, kun alemmalla vaihteella kierrokset jäisivät tämän alle (osuus rajoittimesta).
+// Tasaisella DOWNSHIFT_FLAT, kovassa ylämäessä kaasu pohjassa DOWNSHIFT_HILL (isompi = herkempi).
+const DOWNSHIFT_FLAT = 0.7;
+const DOWNSHIFT_HILL = 0.88;
+const HILL_FULL = 0.12;     // mäen jyrkkyys (nousu/matka), jolla DOWNSHIFT_HILL on täysin käytössä (~7°)
+const UPSHIFT_HOLD = 0.8;   // s: alasvaihdon jälkeen ei vaihdeta heti takaisin ylös (ei edestakaista vaihtelua)
 
 /** Oletusprofiili, jos autolla ei ole omaa (cars.js: sound). */
 const DEFAULT_PROFILE = {
@@ -68,6 +74,9 @@ export class GameAudio {
     this.gear = 0;
     this.load = 0;
     this.shiftTimer = 0;
+    this.upHold = 0;
+    this.strain = 0;
+    this.prevSpd = 0;
     this.prevLoad = 0;
     this.stalled = false;
     this.jakeAmt = 0;
@@ -155,6 +164,9 @@ export class GameAudio {
     this.surface = SURFACES[THEME_SURFACE[theme] ?? 'gravel'];
     this.rpm = this.profile.idle;
     this.gear = 0;
+    this.strain = 0;
+    this.upHold = 0;
+    this.prevSpd = 0;
     this.stalled = false;
     if (this.ctx) this.applyProfile();
   }
@@ -358,6 +370,8 @@ export class GameAudio {
     this.fallSpeed = 0;
     this.prevLoad = 0;
     this.jakeAmt = 0;
+    this.strain = 0;
+    this.prevSpd = 0;
     this.applyRunning();
   }
 
@@ -396,13 +410,27 @@ export class GameAudio {
     const top = C.maxSpeed * 1.04;
     const gearTop = P.gears.map((g) => g * top);
     const rpmIn = (g) => (spd / gearTop[g]) * P.redline;
+    // Rasitus: kaasu pohjassa ylämäessä tai vauhti hiipuu kaasusta huolimatta (hiekka, vesi)
+    const accel = dt > 0 ? (spd - this.prevSpd) / dt : 0;
+    this.prevSpd = spd;
+    let strainTarget = 0;
+    if (loadTarget > 0.5 && contact > 0 && !reversing) {
+      const hill = clamp01(car.forward.y / HILL_FULL);
+      const fading = clamp01(-accel / 2);
+      strainTarget = Math.max(hill, fading);
+    }
+    this.strain += (strainTarget - this.strain) * Math.min(1, dt * 3);
+    if (this.upHold > 0) this.upHold -= dt;
+    const downAt = DOWNSHIFT_FLAT + (DOWNSHIFT_HILL - DOWNSHIFT_FLAT) * this.strain;
     if (reversing) this.gear = 0;
     else {
-      if (this.gear < gearTop.length - 1 && rpmIn(this.gear) > P.redline * 0.93) {
+      if (this.gear < gearTop.length - 1 && rpmIn(this.gear) > P.redline * 0.93
+          && (this.upHold <= 0 || rpmIn(this.gear) > P.redline * 0.985)) {
         this.gear++;
         this.shiftTimer = 0.13;
-      } else if (this.gear > 0 && rpmIn(this.gear - 1) < P.redline * 0.7) {
+      } else if (this.gear > 0 && rpmIn(this.gear - 1) < P.redline * downAt) {
         this.gear--;
+        if (this.strain > 0.3) { this.upHold = UPSHIFT_HOLD; this.shiftTimer = 0.08; }
       }
     }
     let target = Math.max(P.idle, rpmIn(this.gear));

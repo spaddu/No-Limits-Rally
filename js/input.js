@@ -10,6 +10,9 @@ const KEYMAP = {
   Space: 'handbrake',
 };
 
+// Kehityskäyttö (localhost): M-näppäin avaa kartan. Julkaistussa pelissä ei toimi.
+const DEV_HOST = ['localhost', '127.0.0.1', '[::1]', '::1'].includes(location.hostname);
+
 export class Input {
   constructor() {
     this.state = { forward: false, back: false, left: false, right: false, handbrake: false, steer: null };
@@ -28,11 +31,8 @@ export class Input {
         e.preventDefault();
       }
       if (e.repeat) return;
-      if (e.code === 'KeyR') this.resetRequested = true;
-      if (e.code === 'KeyT') this.roadRequested = true;
       if (e.code === 'KeyB') this.routeRequested = true;
-      if (e.code === 'KeyM') this.mapToggled = true;
-      if (e.code === 'Enter' || e.code === 'NumpadEnter') this.restartRequested = true;
+      if (e.code === 'KeyM' && DEV_HOST) this.mapToggled = true;   // kartta vain kehityskäytössä
       if (e.code === 'Escape') this.menuRequested = true;
       if (e.code === 'KeyV') this.soundToggled = true;
     });

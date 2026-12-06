@@ -6,8 +6,8 @@
 import * as THREE from 'three';
 import { CARS } from './cars.js';
 
-/** Uusintaohje: kosketuslaitteella taukovalikon Restart, muuten Enter. */
-const retryHint = () => (document.body.classList.contains('touch') ? 'Tap PAUSE › Restart to try again' : 'Enter = try again');
+/** Uusintaohje: taukovalikon Restart (kosketuslaitteella PAUSE-nappi, muuten Esc). */
+const retryHint = () => (document.body.classList.contains('touch') ? 'Tap PAUSE › Restart to try again' : 'Esc › Restart to try again');
 
 const NEAR_ROAD = 6;   // m: tätä kauempana tiestä eteneminen ei kasva
 const MAX_SKIP = 25;    // m: suurin sallittu hyppäys eteenpäin kerralla

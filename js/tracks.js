@@ -278,7 +278,7 @@ export const TRACKS = [
       houses: [{ at: 150, side: -1 }, { at: 610, side: -1 }, { at: 1000, side: 1 }, { at: 1430, side: -1 }],
       crofts: [{ at: 470, side: 1, off: 22 }, { at: 800, side: -1, off: 20 }, { at: 1250, side: 1, off: 22 }, { at: 1620, side: 1, off: 20, wooden: true }],
       castle: { at: 340, side: -1, off: 34 },
-      nessie: { x: 106, z: -6, yaw: 0.6, scale: 1.6 },
+      nessie: { x: 106, z: -6, yaw: 0.6, scale: 1.6, chance: 0.5, jitter: 8 },
       jetties: [{ at: 610, side: -1 }, { at: 150, side: -1 }],
     },
     env: { sea: { level: -16, color: '#3e5862', deep: '#16232a', opacity: 0.82, name: 'loch' } },

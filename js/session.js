@@ -273,7 +273,7 @@ export class RaceSession {
   drive(dt, input) {
     this.driven = true;
     const finished = this.stage.state === 'finished' || this.stage.state === 'countdown';
-    // Vedessä hyytynyttä autoa ei voi nostaa tai siirtää tielle: vain Enter (uusi yritys)
+    // Vedessä hyytynyttä autoa ei voi nostaa tai siirtää tielle: vain uusi yritys (taukovalikon Restart)
     if (input.consumeReset() && !this.drowned && !finished) this.car.reset(this.terrain);
     if (input.consumeRoad() && !this.drowned && !finished) this.returnToRoad();
     // B / lapun nappi: vain kun "Missed the route" -varoitus on näkyvissä
