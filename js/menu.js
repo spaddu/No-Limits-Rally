@@ -55,6 +55,7 @@ function routeSvg(points) {
 }
 
 const flag = (country) => `<i class="flag flag-${country.toLowerCase()}"></i>`;
+const TRACK_IMAGE_DIR = 'images/track-images/';
 const km = (m) => `${(m / 1000).toFixed(2)} km`;
 
 export class Menu {
@@ -196,7 +197,7 @@ export class Menu {
       card.type = 'button';
       card.className = 'card stage-card';
       card.innerHTML = `
-        <div class="thumb" style="--c:${t.color}">${routeSvg(t.road.points)}
+        <div class="thumb" style="--c:${t.color}"><span class="route-map">${routeSvg(t.road.points)}</span>
           <span class="ss">SS ${this.stageNum(i)}</span>${NEW_BADGE}
           <span class="len">${km(this.stageLength(i))}</span>
           <span class="card-stars"></span>
@@ -215,6 +216,15 @@ export class Menu {
         this.update();
       });
       card.addEventListener('dblclick', () => { this.selectTrack(i); this.start(); });
+      // Radan kuva taustaksi, jos images/track-images/<id>.jpg löytyy (muuten väri ja ruudukko)
+      const src = `${TRACK_IMAGE_DIR}${t.id}.jpg`;
+      const img = new Image();
+      img.onload = () => {
+        const thumb = card.querySelector('.thumb');
+        thumb.style.setProperty('--img', `url("${src}")`);
+        thumb.classList.add('has-image');
+      };
+      img.src = src;
       this.stageWrap.appendChild(card);
       return card;
     });
