@@ -478,12 +478,13 @@ function buildFarmstead({ scene, world, RAPIER, terrain, road, fr, rand }) {
     const wood = '#8d8475', post = '#6c655b';
     add(box(W, 0.14, Dp), wood, 0, -0.07, 0);           // lankkutaso
     for (let k = -2; k <= 2; k++) add(box(0.03, 0.02, Dp), '#5c564d', k * 0.52, 0.005, 0);
-    for (const [px, pz, ph] of [[-W / 2 + 0.1, -Dp / 2 + 0.1, 1.8], [W / 2 - 0.1, -Dp / 2 + 0.1, 1.8], [-W / 2 + 0.1, Dp / 2 - 0.1, 2.2], [W / 2 - 0.1, Dp / 2 - 0.1, 2.2]]) {
+    // Tolpat ulottuvat kattoon: tien puolella (etu, -z) korkeammat, takana matalammat
+    for (const [px, pz, ph] of [[-W / 2 + 0.1, -Dp / 2 + 0.1, 2.2], [W / 2 - 0.1, -Dp / 2 + 0.1, 2.2], [-W / 2 + 0.1, Dp / 2 - 0.1, 1.85], [W / 2 - 0.1, Dp / 2 - 0.1, 1.85]]) {
       const len = top - lo + ph;
       add(box(0.15, len, 0.15), post, px, ph - len / 2, pz);
     }
     const roofMesh = add(box(W + 0.5, 0.08, Dp + 0.6), '#6f6a62', 0, 2.05, 0);   // pulpettikatto
-    roofMesh.rotation.x = Math.atan2(0.4, Dp);   // takareuna ylempänä
+    roofMesh.rotation.x = Math.atan2(0.4, Dp);   // etureuna (tien puoli) ylempänä, vesi valuu taakse
     // Kaide takana ja sivuilla
     add(box(W - 0.2, 0.08, 0.06), wood, 0, 0.55, Dp / 2 - 0.1);
     for (const sx of [-1, 1]) add(box(0.06, 0.08, Dp - 0.2), wood, sx * (W / 2 - 0.1), 0.55, 0);
