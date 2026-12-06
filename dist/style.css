@@ -311,6 +311,14 @@ canvas {
   text-transform: uppercase;
 }
 
+/* Radan nimi ajan yläpuolella: ei levennä laatikkoa, liian pitkä katkaistaan (…) */
+.tm-main .tm-label {
+  contain: inline-size;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
 #time {
   min-width: 5.6ch;
   font-family: var(--cond);

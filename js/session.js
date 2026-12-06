@@ -125,6 +125,7 @@ export class RaceSession {
     buildRoadside(scene, this.terrain, road, theme.roadside, (options.seed ?? 99) + 1000, this.sea);
     this.setRoadside(GRAPHICS.roadside);   // Low-tasolla piilossa (settings.js)
     this.stage = new Stage(scene, world, RAPIER, road, carDef.id);
+    document.querySelector('#timer .tm-main .tm-label').textContent = track.name;   // radan nimi ajan yläpuolelle
 
     // --- Auto ------------------------------------------------------------------------
     const roadEdge = road.halfWidth + road.shoulder;
