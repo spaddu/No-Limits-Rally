@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<title>No Limits Rally – musiikin renderöinti</title>
+<style>
+  body { margin: 24px; background: #1d1f24; color: #eee; font: 15px/1.5 system-ui, sans-serif; }
+  button { margin: 4px 8px 4px 0; padding: 6px 14px; font: inherit; cursor: pointer; }
+  code { background: #2a2d34; padding: 1px 5px; }
+  #log { margin-top: 12px; white-space: pre-line; opacity: 0.8; }
+</style>
+</head>
+<body>
+<h1>Musiikin renderöinti</h1>
+<p>Renderöi <code>tools/musicSynth.js</code>:n kappaleet WAV-tiedostoiksi (44,1 kHz, mono): kaksi kierrosta
+  kuten pelissä (toinen tahdista 4) ja kaiun häivytys lopussa, normalisoituna.</p>
+<p>Käyttö: käynnistä projektikansiossa mikä tahansa paikallinen palvelin, esim. <code>npx http-server -p 8090</code>,
+  ja avaa <code>http://localhost:8090/tools/renderMusic.html</code>. Muunna WAV MP3:ksi (esim. Audacity tai
+  <code>ffmpeg -i Gravel_Run.wav -b:a 128k Gravel_Run.mp3</code>) ja kopioi <code>music</code>-kansioon.
+  Uusi kappale lisätään myös <code>js/music.js</code>:n TRACKS-listaan.</p>
+<div id="buttons"></div>
+<div id="log"></div>
+<script type="module">
+  import { MenuMusic, SONGS } from './musicSynth.js';
+
+  const log = (t) => { document.getElementById('log').textContent += t + '\n'; };
+
+  async function render(song) {
+    const sr = 44100;
+    const bars = song.sections.length * 8;
+    const stepLen = 60 / song.bpm / 4;
+    const dur = (bars * 16 + (bars - 4) * 16) * stepLen + 2.5;
+    const ctx = new OfflineAudioContext(1, Math.ceil(sr * dur), sr);
+    const m = new MenuMusic(ctx, ctx.destination);
+    m.song = song; m.stepLen = stepLen; m.step = 0; m.round = 0;
+    m.delay.delayTime.value = stepLen * 3;
+    m.out.gain.value = 1;
+    let t = 0.02;
+    while (m.song === song) { m.playStep(m.step, t); t += stepLen; m.advance(); }
+    const d = (await ctx.startRendering()).getChannelData(0);
+    let peak = 0;
+    for (const v of d) peak = Math.max(peak, Math.abs(v));
+    const norm = 0.9 / peak;
+    const n = d.length, buf = new ArrayBuffer(44 + n * 2), dv = new DataView(buf);
+    const w = (o, s) => [...s].forEach((c, i) => dv.setUint8(o + i, c.charCodeAt(0)));
+    w(0, 'RIFF'); dv.setUint32(4, 36 + n * 2, true); w(8, 'WAVEfmt '); dv.setUint32(16, 16, true);
+    dv.setUint16(20, 1, true); dv.setUint16(22, 1, true); dv.setUint32(24, sr, true); dv.setUint32(28, sr * 2, true);
+    dv.setUint16(32, 2, true); dv.setUint16(34, 16, true); w(36, 'data'); dv.setUint32(40, n * 2, true);
+    for (let i = 0; i < n; i++) dv.setInt16(44 + i * 2, Math.max(-1, Math.min(1, d[i] * norm)) * 32767, true);
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
+    a.download = `${song.name.replace(/ /g, '_')}.wav`;
+    a.click();
+    log(`${song.name}: ${dur.toFixed(1)} s valmis`);
+  }
+
+  for (const song of SONGS) {
+    const b = document.createElement('button');
+    b.textContent = `Renderöi: ${song.name}`;
+    b.onclick = async () => { b.disabled = true; log(`${song.name}: renderöidään…`); await render(song); b.disabled = false; };
+    document.getElementById('buttons').appendChild(b);
+  }
+</script>
+</body>
+</html>

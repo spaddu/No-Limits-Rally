@@ -32,7 +32,8 @@ function copyStatic() {
   fs.writeFileSync(`${OUT}/index.html`, html);
   fs.copyFileSync('style.css', `${OUT}/style.css`);
   fs.copyFileSync('manifest.webmanifest', `${OUT}/manifest.webmanifest`);
-  copyImages();
+  copyDir('images');
+  copyDir('music');
   copyHeightmaps();
 }
 
@@ -56,10 +57,10 @@ function copyHeightmaps() {
   }
 }
 
-/** Kopioi images-kansion distiin (vain uudet tai muuttuneet tiedostot). */
-function copyImages() {
-  if (!fs.existsSync('images')) return;
-  fs.cpSync('images', `${OUT}/images`, {
+/** Kopioi kansion (images, music) distiin (vain uudet tai muuttuneet tiedostot). */
+function copyDir(dir) {
+  if (!fs.existsSync(dir)) return;
+  fs.cpSync(dir, `${OUT}/${dir}`, {
     recursive: true,
     filter: (src) => {
       const dst = `${OUT}/${src.replace(/\\/g, '/')}`;
@@ -157,11 +158,12 @@ if (watch) {
       timer = setTimeout(() => { copyHeightmaps(); console.log(`[${time()}] tracks/*.height.bin kopioitu`); }, 200);
     });
   }
-  if (fs.existsSync('images')) {
+  for (const dir of ['images', 'music']) {
+    if (!fs.existsSync(dir)) continue;
     let timer;
-    fs.watch('images', () => {
+    fs.watch(dir, () => {
       clearTimeout(timer);
-      timer = setTimeout(() => { copyImages(); console.log(`[${time()}] images/ kopioitu`); }, 200);
+      timer = setTimeout(() => { copyDir(dir); console.log(`[${time()}] ${dir}/ kopioitu`); }, 200);
     });
   }
   console.log('Seurataan muutoksia… (Ctrl+C lopettaa)');

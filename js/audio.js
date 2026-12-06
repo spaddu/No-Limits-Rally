@@ -109,7 +109,7 @@ export class GameAudio {
     this.applyRunning();
   }
 
-  /** Radan latauksen ajaksi musiikki hiljenee (pääsäie on silloin jumissa). */
+  /** Radan lataus käynnissä (pelin äänet hiljaa; musiikki soi läpi). */
   setLoading(loading) {
     this.loading = loading;
     this.applyRunning();
@@ -143,8 +143,9 @@ export class GameAudio {
     if (ctx.state !== 'running') ctx.resume().catch(() => {});
     const on = !this.paused && !this.muted && !this.snapNext;
     this.master.gain.setTargetAtTime(on ? MASTER : 0, ctx.currentTime, on ? 0.15 : 0.05);
-    // Musiikki jatkuu katkeamatta valikosta ajoon (ajossa hiljempaa, DRIVE_MUSIC)
-    if (!this.muted && this.musicEnabled && !this.loading) this.music.start(this.paused ? MENU_VOLUME : DRIVE_MUSIC);
+    // Musiikki (MP3, music.js) soi katkeamatta valikon, latauksen ja ajon läpi (ajossa hiljempaa,
+    // DRIVE_MUSIC); pois kytkettynä se jatkaa myöhemmin samasta kohdasta.
+    if (!this.muted && this.musicEnabled) this.music.start(this.paused ? MENU_VOLUME : DRIVE_MUSIC);
     else this.music.stop();
   }
 
