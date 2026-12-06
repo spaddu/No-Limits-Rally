@@ -2,8 +2,9 @@
 // jotka lasketaan tallennetuista parhaista ajoista, joten tilaa ei tallenneta erikseen.
 //
 // UNLOCKS: montako tähteä yhteensä tarvitaan maan tai auton avaamiseen (0 = auki alusta asti).
-// Maan sisällä on ensin auki vain 1. etappi; seuraava aukeaa, kun edellisestä on vähintään
-// nextStageStars tähteä.
+// Maa aukeaa vasta, kun lisäksi edellisen maan (COUNTRIES-järjestys) jokaisesta etapista on
+// vähintään clearStars tähteä. Maan sisällä on ensin auki vain 1. etappi; seuraava aukeaa, kun
+// edellisestä on vähintään nextStageStars tähteä.
 
 import { TRACKS, COUNTRIES } from './tracks.js';
 import { CARS } from './cars.js';
@@ -12,8 +13,9 @@ import { routeKey, loadBest } from './stage.js';
 import { starsFor } from './stars.js';
 
 export const UNLOCKS = {
-  countries: { Finland: 0, Italy: 3, Egypt: 7, USA: 13, Bahamas: 20, Scotland: 28 },
+  countries: { Finland: 0, Italy: 4, Egypt: 8, USA: 14, Bahamas: 20, Scotland: 28 },
   cars: { etuveto: 0, takaveto: 5, wrc: 18 },   // cars.js: id
+  clearStars: 1,       // edellisen maan jokaisesta etapista vähintään näin monta tähteä
   nextStageStars: 1,
 };
 
@@ -43,9 +45,14 @@ export function bestAnyCar(i) {
   return best;
 }
 
+/** Maan lyhenne ratojen tunnuksista (FIN1 → FIN). */
+export const countryCode = (c) => TRACKS.find((t) => t.country === c)?.id.replace(/\d+$/, '') ?? c;
+
 /**
  * Nykyinen eteneminen: tähdet etapeittain ja yhteensä sekä mitkä maat, etapit ja autot ovat auki.
- * trackLock[i] / carLock[i] / countryLock[c] = syy lukolle tekstinä (null = auki).
+ * countryNeed[c] = null (auki) tai { stars: puuttuva tähtiraja tai null, clear: edellinen maa,
+ * jonka kaikista etapeista puuttuu tähti, tai null }. carNeed[i] = tähtiraja tai null.
+ * trackLock[i] = null tai { country: countryNeed } / { prevStage: SS-numero }.
  */
 export function getProgress() {
   const all = isUnlockAll();
@@ -53,7 +60,13 @@ export function getProgress() {
   const stars = TRACKS.map((t, i) => starsFor(t.id, best[i]?.[0] ?? null));
   const total = stars.reduce((a, b) => a + b, 0);
   const need = (n) => (all || total >= n ? null : n);
-  const countryNeed = Object.fromEntries(COUNTRIES.map((c) => [c, need(UNLOCKS.countries[c] ?? 0)]));
+  const cleared = (c) => TRACKS.every((t, i) => t.country !== c || stars[i] >= UNLOCKS.clearStars);
+  const countryNeed = Object.fromEntries(COUNTRIES.map((c, k) => {
+    const s = need(UNLOCKS.countries[c] ?? 0);
+    const prev = COUNTRIES[k - 1];
+    const clear = !all && prev && !cleared(prev) ? prev : null;
+    return [c, s === null && clear === null ? null : { stars: s, clear }];
+  }));
   const carNeed = CARS.map((c) => need(UNLOCKS.cars[c.id] ?? 0));
   const trackLock = TRACKS.map((t, i) => {
     if (all) return null;

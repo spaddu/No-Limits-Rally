@@ -10,7 +10,7 @@ import { CARS } from './cars.js';
 import { buildRoad } from './road.js';
 import { routeKey, loadBest, formatTime } from './stage.js';
 import { starsFor, nextStarTime, starsHtml, MAX_STARS } from './stars.js';
-import { getProgress, newUnlocks, isNew, markSeen } from './progression.js';
+import { getProgress, newUnlocks, isNew, markSeen, countryCode } from './progression.js';
 
 const NEW_BADGE = '<span class="new-badge">New</span>';
 const UNLOCK_TEXT = { country: 'New country unlocked', car: 'New car unlocked', stage: 'New stage unlocked' };
@@ -154,7 +154,10 @@ export class Menu {
   trackLockText(i) {
     const lock = this.progress.trackLock[i];
     if (!lock) return null;
-    return lock.country != null ? `Unlocks at ★ ${lock.country}` : `Get ★ on SS ${lock.prevStage}`;
+    if (!lock.country) return `Get ★ on SS ${lock.prevStage}`;
+    const { stars, clear } = lock.country;
+    if (stars !== null && clear) return `★ ${stars} + ★ on all ${countryCode(clear)} stages`;
+    return stars !== null ? `Unlocks at ★ ${stars}` : `Get ★ on all ${countryCode(clear)} stages`;
   }
 
   /** Jos valittu auto tai etappi on lukossa, valitaan lähin avoin (valikkoa avattaessa). */
@@ -363,7 +366,11 @@ export class Menu {
       const need = P.countryNeed[COUNTRIES[k]];
       tab.classList.toggle('locked', need !== null);
       tab.classList.toggle('is-new', need === null && isNew(P, 'country', COUNTRIES[k]));
-      if (need !== null) tab.querySelector('.tab-count').innerHTML = `${LOCK_ICON}★ ${need}`;
+      // Tähtiraja ensin (vaatii enemmän ajamista); jos se on täynnä, puuttuva edellisen maan läpäisy
+      if (need !== null) {
+        tab.querySelector('.tab-count').innerHTML = need.stars !== null
+          ? `${LOCK_ICON}★ ${need.stars}` : `${LOCK_ICON}Clear ${countryCode(need.clear)}`;
+      }
     });
     const total = TRACKS.reduce((n, _, i) => n + this.starsOn(i), 0);
     const totalMax = TRACKS.length * MAX_STARS;
