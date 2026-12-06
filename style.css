@@ -1277,6 +1277,13 @@ body.paused #route-warning {
   flex: 1 0 auto;   /* täyttää vähimmäiskorkeuden (menu.js: fitHeight), painikkeet alareunassa */
 }
 
+/* Autonvalinta: kortit pystysuunnassa keskelle vapaata tilaa */
+#step-car:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
 .menu-step[hidden] {
   display: none;
 }
@@ -3024,4 +3031,241 @@ body:not(.touch):not(.menu-open):not(.paused):not(.results-open) #pause-btn {
 @media (max-height: 520px) {
   #countdown { font-size: 100px; }
   #countdown.go { font-size: 115px; }
+}
+
+/* Tulosikkuna matalalla näytöllä (puhelin vaakatasossa): kaksi saraketta, tulos vasemmalla ja
+   painikkeet oikealla, jotta kaikki mahtuu näyttöön ilman vieritystä */
+@media (max-height: 560px) {
+  #results {
+    padding: 8px calc(12px + env(safe-area-inset-right)) 8px calc(12px + env(safe-area-inset-left));
+  }
+
+  .results-panel {
+    display: grid;
+    grid-template-columns: minmax(0, auto) minmax(180px, 240px);
+    grid-auto-rows: auto;
+    column-gap: 26px;
+    row-gap: 4px;
+    align-items: center;
+    max-width: 100%;
+    padding: 12px 22px 12px;
+  }
+
+  .results-panel > * {
+    grid-column: 1;
+  }
+
+  .results-panel > .pause-items {
+    grid-column: 2;
+    grid-row: 1 / span 8;
+    align-self: center;
+  }
+
+  .results-panel > .pause-keys {
+    grid-column: 2;
+    grid-row: 9;
+  }
+
+  .results-panel > .res-confetti {
+    grid-row: 1;
+  }
+
+  .results-panel .pause-title { margin-bottom: 0; font-size: 26px; line-height: 1; }
+  .results-panel .res-info { margin-top: 0; flex-direction: row; gap: 10px; font-size: 14px; }
+  .results-panel .res-car { font-size: 13px; }
+  .results-panel .res-time { font-size: 40px; }
+  .results-panel .res-best { margin: 0; font-size: 14px; }
+  .results-panel .res-stars { margin: 0; font-size: 34px; }
+  .results-panel .res-stars-msg b { font-size: 17px; }
+  .results-panel .res-stars-msg span { font-size: 12px; }
+  .results-panel .res-unlocks { padding: 4px 8px; gap: 4px 8px; }
+  .results-panel .res-unlocks b { font-size: 15px; }
+  .results-panel .res-unlocks span { font-size: 13px; }
+  .results-panel .pause-items { gap: 8px; }
+  .results-panel .pause-btn { padding-top: 9px; padding-bottom: 9px; }
+}
+
+@media (max-height: 360px) {
+  .results-panel .res-time { font-size: 32px; }
+  .results-panel .res-stars { font-size: 26px; }
+  .results-panel .res-stars-msg span:not(.new-star) { display: none; }
+}
+
+/* ============================================================================
+   Tiivis valikko matalille näytöille: koko näkymä mahtuu ilman vieritystä.
+   Taso 1 (kannettavat, enintään 860 px korkea) ja taso 2 (puhelin, enintään 520 px).
+   ============================================================================ */
+
+.back-car {
+  display: none;
+}
+
+@media (max-height: 860px) {
+  .menu-shell {
+    padding: 12px 22px 10px;
+  }
+  .menu-top {
+    margin-bottom: 8px;
+  }
+  .logo {
+    white-space: nowrap;
+  }
+  .logo b {
+    font-size: 32px;
+  }
+  .logo span {
+    font-size: 27px;
+  }
+  .step {
+    padding-top: 4px;
+    padding-bottom: 4px;
+  }
+  .stage-chip {
+    margin-bottom: 8px;
+  }
+  .stage-chip .chip-thumb {
+    width: 84px;
+    height: 50px;
+  }
+  .tabs {
+    margin-bottom: 10px;
+    padding-bottom: 8px;
+    gap: 5px;
+  }
+  .tab {
+    padding-top: 8px;
+    padding-bottom: 8px;
+    font-size: 20px;
+  }
+  .stage-cards .thumb {
+    height: 96px;
+  }
+  .stage-card .card-body {
+    padding-top: 8px;
+    padding-bottom: 8px;
+  }
+  .stage-card .card-desc {
+    display: -webkit-box;
+    -webkit-line-clamp: 1;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .menu-actions {
+    margin-top: 10px;
+  }
+  .menu-controls {
+    margin-top: 8px;
+    padding-top: 6px;
+    gap: 3px 14px;
+    font-size: 12px;
+  }
+}
+
+@media (max-height: 700px) {
+  .stage-cards .thumb {
+    height: 80px;
+  }
+  .stage-card .card-desc {
+    display: none;
+  }
+  .menu-controls {
+    display: none !important;   /* ohjeet näkyvät valikon alareunan pikaohjeissa ja taukovalikossa */
+  }
+}
+
+@media (max-height: 520px) {
+  /* Auton tietorivi pois: auto näkyy "Select car" -napissa, tähdet yläpalkissa */
+  #stage-chip {
+    display: none;
+  }
+  .back-label {
+    display: none;
+  }
+  .back-car {
+    display: inline;
+  }
+  /* Maat yhdessä rivissä: lippu ja tähdet, nimi vain valitussa maassa */
+  .tabs {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 6px;
+    padding-bottom: 5px;
+  }
+  .tab {
+    flex: 1 1 0;
+    justify-content: center;
+    gap: 5px;
+    padding: 6px 6px;
+    font-size: 16px;
+  }
+  .tab.active {
+    flex: 2.2 1 0;
+  }
+  .tab > span:not(.tab-count):not(.new-badge) {
+    display: none;
+  }
+  .tab.active > span:not(.tab-count):not(.new-badge) {
+    display: inline;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .tab .tab-count,
+  .tab.locked .tab-count {
+    display: inline-block;
+    padding: 1px 5px;
+    font-size: 12px;
+  }
+  .tab.is-new .new-badge {
+    position: absolute;
+    top: -8px;
+    right: -4px;
+    font-size: 10px;
+  }
+  .tab {
+    position: relative;
+  }
+  /* Etappikortit: matala kuva, ei kuvausta, alusta piiloon */
+  .stage-cards .thumb {
+    height: 78px;
+  }
+  .stage-card .card-meta .surface {
+    display: none;
+  }
+  .stage-card .card-name {
+    padding-right: 74px;   /* paras aika samalla rivillä oikealla */
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .stage-card .card-meta {
+    justify-content: flex-end;
+    margin-top: -22px;
+    padding-top: 0;
+    border-top: 0;
+  }
+  .stage-card .next-star {
+    margin-top: 3px;
+    padding-top: 3px;
+    font-size: 11px;
+  }
+  .card-stars {
+    top: 5px;
+    right: 5px;
+    font-size: 15px;
+  }
+  /* Alareuna: ei näppäinohjeita kosketuslaitteella, matalammat napit */
+  body.touch .menu-keys {
+    display: none;
+  }
+  .menu-actions {
+    margin-top: 6px;
+  }
+  .menu-actions .btn {
+    padding-top: 6px;
+    padding-bottom: 6px;
+    font-size: 17px;
+  }
+  .credit {
+    display: none;
+  }
 }
