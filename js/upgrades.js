@@ -2,8 +2,9 @@
 //  VIRITYSOSAT – valikon Upgrade-näkymä (upgradeView.js)
 // =============================================================================
 //  Jokaiseen autoon voi ostaa alla olevat osat. Ostettu osa on autokohtainen ja aina
-//  käytössä. Osien vaikutus lasketaan auton cars.js-arvoista
-//  (applyUpgrades), joten säätö tehdään tässä tiedostossa: PARTS[].apply.
+//  käytössä. Osan vaikutus (applyUpgrades):
+//    1. cars.js: auton tune-lohkon arvot, esim. tune.engine = { maxSpeed: 26 }
+//    2. muuten (puuttuva osa tai arvo) oletuskerroin tästä tiedostosta: PARTS[].apply
 //
 //  Raha: osat ostetaan pelirahalla (economy.js). Hinta autokohtaisesti: price_fwd / price_rwd /
 //  price_awd (PRICE_KEY: cars.js id → hinta-avain).
@@ -20,23 +21,23 @@ export const PARTS = [
     id: 'engine',
     name: 'Engine tune',
     desc: 'Ported head, hotter cams and a new ECU map',
-    effect: '+12 % power',
+    effect: 'Higher top speed',
     price_fwd: 2000,
     price_rwd: 2800,
     price_awd: 3500,
     icon: 'engine',
-    apply(C) { mul(C, 'engineForce', 1.12); },
+    apply(C) { mul(C, 'maxSpeed', 1.06); },
   },
   {
     id: 'gearbox',
     name: 'Seq. gearbox',
-    desc: 'Taller final drive and lightning-fast shifts',
-    effect: '+6 % top speed',
+    desc: 'Close-ratio gears and lightning-fast shifts',
+    effect: 'Quicker acceleration',
     price_fwd: 2300,
     price_rwd: 3300,
     price_awd: 4100,
     icon: 'gearbox',
-    apply(C) { mul(C, 'maxSpeed', 1.06); },
+    apply(C) { mul(C, 'engineForce', 1.12); },
   },
   {
     id: 'tyres',
@@ -171,8 +172,21 @@ export function resetUpgrades() {
  */
 export function applyUpgrades(def, parts = activeParts(def.id)) {
   const out = { ...def, config: structuredClone(def.config), upgrades: [...parts] };
-  for (const p of PARTS) if (parts.includes(p.id)) p.apply(out.config, out);
+  for (const p of PARTS) {
+    if (!parts.includes(p.id)) continue;
+    p.apply(out.config, out);                         // oletuskerroin
+    const tuned = def.tune?.[p.id];
+    if (tuned) assignDeep(out.config, tuned);          // auton omat arvot (cars.js: tune)
+  }
   return out;
+}
+
+/** Kopioi arvot kohteeseen; sisäkkäiset oliot (esim. slide) yhdistetään. */
+function assignDeep(target, src) {
+  for (const [k, v] of Object.entries(src)) {
+    if (v && typeof v === 'object' && !Array.isArray(v)) assignDeep((target[k] ??= {}), v);
+    else target[k] = v;
+  }
 }
 
 /** Tunniste käytössä olevista osista (main.js: rakennetaanko ajo uudelleen). */

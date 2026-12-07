@@ -13,7 +13,7 @@
 // =============================================================================
 
 export const ECONOMY = {
-  startMoney: 1500,     // uuden pelin alkurahat (riittää ensimmäiseen osaan)
+  startMoney: 0,     // uuden pelin alkurahat (riittää ensimmäiseen osaan)
   finish: 200,          // maaliin ajosta
   perStar: 100,         // jokaisesta tämän ajon tähdestä
   newStar: 500,         // jokaisesta etapin uudesta tähdestä (kerran)
