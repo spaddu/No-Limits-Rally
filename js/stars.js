@@ -18,16 +18,16 @@ export const STAR_TIMES = {
   ITA3: [103.0,  79.0,  73.0],   // Durazzano
   EGY1: [ 93.0,  73.0,  68.0],   // Bawiti
   EGY2: [102.0,  82.0,  77.0],   // Giza
-  EGY3: [ 97.0,  79.0,  72.0],   // Ghamrin
-  USA1: [105.0,  88.0,  80.0],   // Flagstaff
-  USA2: [102.0,  85.0,  77.0],   // Bull Mountain
-  USA3: [107.0,  90.0,  82.0],   // Beaver Valley
-  BAH1: [ 96.0,  83.0,  76.0],   // Long Cay
-  BAH2: [ 91.0,  78.0,  71.0],   // Bullet Hill
-  BAH3: [ 91.0,  78.0,  71.0],   // Treasure Cay
-  SCO1: [ 89.0,  80.0,  74.0],   // Loch Ness
-  SCO2: [ 94.0,  85.0,  79.0],   // Fort William
-  SCO3: [ 90.0,  81.0,  75.0],   // Skelwick
+  EGY3: [ 96.0,  78.0,  71.0],   // Ghamrin
+  USA1: [100.0,  86.0,  80.0],   // Flagstaff
+  USA2: [ 98.0,  83.0,  77.0],   // Bull Mountain
+  USA3: [103.0,  88.0,  82.0],   // Beaver Valley
+  BAH1: [ 93.0,  82.0,  76.0],   // Long Cay
+  BAH2: [ 88.0,  77.0,  71.0],   // Bullet Hill
+  BAH3: [ 88.0,  77.0,  71.0],   // Treasure Cay
+  SCO1: [ 85.0,  79.0,  75.0],   // Loch Ness
+  SCO2: [ 89.0,  83.0,  79.0],   // Fort William
+  SCO3: [ 84.0,  78.0,  74.0],   // Skelwick
 };
 
 /** Tähtien määrä (0–3) etapin ajasta; time = null (ei aikaa) → 0. */
