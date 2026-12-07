@@ -3,11 +3,12 @@
 // =============================================================================
 //  Palkkio maaliin ajosta:
 //    ajopalkkio = (finish + perStar × tämän ajon tähdet) × maan kerroin × auton kerroin
+//      (tulosikkunassa eriteltynä: maaliin ajo ja tähdet)
 //    + uusien tähtien bonus = newStar × uudet tähdet × maan kerroin   (kertaluontoinen:
 //      vain tähdet, joita etapilta ei ole ennen saatu millään autolla)
 //  Myöhemmät maat maksavat paremmin, samoin nopeampi auto. Viritys ei vaikuta palkkioon.
 //
-//  Mitoitus: kaikki osat kaikkiin autoihin maksavat ~66 600 (upgrades.js). Uusien tähtien
+//  Mitoitus: kaikki osat kaikkiin autoihin maksavat ~42 100 (upgrades.js). Uusien tähtien
 //  bonuksista kertyy koko pelissä ~45 700, ja ajopalkkio on 200–1 600 ajoa kohden.
 // =============================================================================
 
@@ -53,14 +54,15 @@ export function spend(amount) {
 /**
  * Maaliin ajon palkkio: track = tracks.js, carId = cars.js id, stars = tämän ajon tähdet,
  * before = etapin tähdet ennen ajoa (millä tahansa autolla).
- * Palauttaa { run, newStars, bonus, total }.
+ * Palauttaa { finish, stars, starMoney, newStars, bonus, total }.
  */
 export function raceReward(track, carId, stars, before) {
-  const cm = ECONOMY.country[track.country] ?? 1;
-  const run = round10((ECONOMY.finish + ECONOMY.perStar * stars) * cm * (ECONOMY.car[carId] ?? 1));
+  const k = (ECONOMY.country[track.country] ?? 1) * (ECONOMY.car[carId] ?? 1);
+  const finish = round10(ECONOMY.finish * k);
+  const starMoney = round10(ECONOMY.perStar * stars * k);
   const newStars = Math.max(0, stars - before);
-  const bonus = round10(ECONOMY.newStar * newStars * cm);
-  return { run, newStars, bonus, total: run + bonus };
+  const bonus = round10(ECONOMY.newStar * newStars * (ECONOMY.country[track.country] ?? 1));
+  return { finish, stars, starMoney, newStars, bonus, total: finish + starMoney + bonus };
 }
 
 export const formatMoney = (n) => `$${Math.round(n).toLocaleString('en-US')}`;

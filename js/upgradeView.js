@@ -6,12 +6,12 @@ import * as THREE from 'three';
 import { CARS } from './cars.js';
 import { buildCarModel } from './car.js';
 import {
-  PARTS, STAT_ROWS, isOwned, isActive, activeParts, canBuy, buy, toggle, applyUpgrades, carStats,
+  PARTS, STAT_ROWS, isOwned, isActive, activeParts, canBuy, buy, applyUpgrades, carStats, partPrice,
 } from './upgrades.js';
 
 const SUSPENSION = 0.2;   // jousen pituus levossa (kuten carPreview.js)
 const SPIN = 0.45;        // rad/s: auton pyörimisnopeus
-const FIT = 1.75;         // kameran etäisyys suhteessa auton rajauslaatikon lävistäjään
+const FIT = 1.6;          // kameran etäisyys suhteessa auton rajauslaatikon lävistäjään
 
 const fmtPrice = (n) => `$${n.toLocaleString('en-US')}`;
 
@@ -64,12 +64,30 @@ export class UpgradeView {
           <div class="upg-stats"></div>
         </div>
         <div class="upg-col upg-right"></div>
+      </div>
+      <div class="upg-confirm" hidden>
+        <div class="upg-dialog" role="dialog" aria-modal="true">
+          <div class="upg-dialog-title">Buy part?</div>
+          <div class="upg-dialog-part"><span class="upg-icon"></span><span class="upg-text"><b class="upg-name"></b><span class="upg-effect"></span></span></div>
+          <div class="upg-dialog-car"></div>
+          <div class="upg-dialog-btns">
+            <button type="button" class="btn upg-no">Cancel</button>
+            <button type="button" class="btn primary upg-yes"></button>
+          </div>
+        </div>
       </div>`;
     this.canvas = root.querySelector('.upg-canvas');
     this.lockEl = root.querySelector('.upg-lock');
     this.nameEl = root.querySelector('.upg-car-name');
     this.statsEl = root.querySelector('.upg-stats');
-    root.querySelectorAll('.upg-arrow').forEach((b) => b.addEventListener('click', () => this.cycleCar(+b.dataset.d)));
+    // Vahvistusikkuna koko valikon päälle (valikkopaneelin clip-path rajaisi sen muuten)
+    this.confirmEl = root.querySelector('.upg-confirm');
+    (root.closest('#menu') ?? document.body).appendChild(this.confirmEl);
+    this.confirmEl.querySelector('.upg-no').addEventListener('click', () => this.closeConfirm());
+    this.confirmEl.querySelector('.upg-yes').addEventListener('click', () => this.confirmBuy());
+    this.confirmEl.addEventListener('click', (e) => { if (e.target === this.confirmEl) this.closeConfirm(); });
+    this.arrows = [...root.querySelectorAll('.upg-arrow')];
+    this.arrows.forEach((b) => b.addEventListener('click', () => this.cycleCar(+b.dataset.d)));
 
     // Osat: puolet vasemmalle, puolet oikealle
     const half = Math.ceil(PARTS.length / 2);
@@ -82,11 +100,8 @@ export class UpgradeView {
         <span class="upg-text"><b class="upg-name">${p.name}</b><span class="upg-effect">${p.effect}</span></span>
         <button type="button" class="upg-btn"></button>`;
       tile.title = p.desc;
-      tile.addEventListener('click', (e) => {
-        if (e.target.closest('.upg-btn')) return;
-        this.select(i);
-      });
-      tile.querySelector('.upg-btn').addEventListener('click', () => { this.select(i); this.action(); });
+      // Klikkaus valitsee osan ja avaa ostovahvistuksen (jos osan voi ostaa)
+      tile.addEventListener('click', () => { this.select(i); this.action(); });
       root.querySelector(i < half ? '.upg-left' : '.upg-right').appendChild(tile);
       return tile;
     });
@@ -118,7 +133,7 @@ export class UpgradeView {
   show(on) {
     if (on !== this.visible) {
       this.visible = on;
-      if (on) this.start(); else this.stop();
+      if (on) this.start(); else { this.stop(); this.closeConfirm(); }
     }
     if (on) this.refresh();
   }
@@ -128,26 +143,62 @@ export class UpgradeView {
     this.refresh();
   }
 
+  /** Edellinen / seuraava auto (ei kierrä ympäri: ensimmäisestä ei siirrytä viimeiseen). */
   cycleCar(d) {
-    this.setCar((this.car + d + CARS.length) % CARS.length);
+    const i = this.car + d;
+    if (i >= 0 && i < CARS.length) this.setCar(i);
   }
 
-  /** Valitun osan toiminto: osta tai kytke päälle/pois. */
+  /** Valitun osan osto: vahvistusikkuna, jos osan voi ostaa (ei ostettu, rahat riittävät). */
   action() {
     const def = CARS[this.car];
     const p = PARTS[this.selected];
-    if (this.isLocked(this.car)) return;
-    if (isOwned(def.id, p.id)) toggle(def.id, p.id);
-    else if (buy(def.id, p.id)) {
+    if (this.isLocked(this.car) || isOwned(def.id, p.id)) return;
+    if (!canBuy(def.id, p)) {
+      // Rahat eivät riitä: ei ikkunaa, hinta tärähtää
       const tile = this.tiles[this.selected];
+      tile.classList.remove('nope');
+      void tile.offsetWidth;
+      tile.classList.add('nope');
+      return;
+    }
+    const c = this.confirmEl;
+    c.querySelector('.upg-icon').innerHTML = icon(p.icon);
+    c.querySelector('.upg-name').textContent = p.name;
+    c.querySelector('.upg-effect').textContent = p.effect;
+    c.querySelector('.upg-dialog-car').textContent = `For ${def.name}`;
+    c.querySelector('.upg-yes').innerHTML = `Buy ${fmtPrice(partPrice(p, def.id))}`;
+    this.confirmPart = p.id;
+    c.hidden = false;
+    c.querySelector('.upg-yes').focus({ preventScroll: true });
+  }
+
+  get confirmOpen() { return !this.confirmEl.hidden; }
+
+  closeConfirm() {
+    this.confirmEl.hidden = true;
+    this.confirmPart = null;
+  }
+
+  confirmBuy() {
+    const id = this.confirmPart;
+    this.closeConfirm();
+    if (id && buy(CARS[this.car].id, id)) {
+      const tile = this.tiles[PARTS.findIndex((p) => p.id === id)];
       tile.classList.remove('bought');
       void tile.offsetWidth;
       tile.classList.add('bought');
     }
   }
 
-  /** Näppäimet: ↑↓ osa, ←→ sarake, Q/E auto, Enter/Space osta tai kytke. true = käsitelty. */
+  /** Näppäimet: ↑↓ osa, ←→ sarake, Q/E auto, Enter/Space osta. Vahvistusikkunassa Enter = osta,
+   *  Esc = peru. true = käsitelty. */
   onKey(e) {
+    if (this.confirmOpen) {
+      if (e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space') this.confirmBuy();
+      else if (e.code === 'Escape' || e.code === 'Backspace') this.closeConfirm();
+      return true;   // muut näppäimet eivät tee mitään ikkunan ollessa auki
+    }
     const half = Math.ceil(PARTS.length / 2);
     const i = this.selected;
     switch (e.code) {
@@ -167,6 +218,7 @@ export class UpgradeView {
     const locked = this.isLocked(this.car);
     const sel = PARTS[this.selected];
     this.nameEl.textContent = def.name;
+    this.arrows.forEach((b) => { const i = this.car + +b.dataset.d; b.disabled = i < 0 || i >= CARS.length; });
     this.lockEl.hidden = !locked;
     if (locked) this.lockEl.querySelector('span').textContent = `Unlocks at ★ ${locked}`;
 
@@ -181,8 +233,9 @@ export class UpgradeView {
       const btn = tile.querySelector('.upg-btn');
       const poor = !owned && !canBuy(def.id, p);   // rahat eivät riitä
       tile.classList.toggle('poor', poor && !locked);
-      btn.disabled = !!locked || poor;
-      btn.innerHTML = owned ? `<span class="upg-switch"><i></i></span>${on ? 'On' : 'Off'}` : `Buy <em>${fmtPrice(p.price)}</em>`;
+      btn.disabled = !!locked || poor || owned;
+      btn.innerHTML = owned ? '<span class="upg-check">&#10003;</span>' : `<em>${fmtPrice(partPrice(p, def.id))}</em>`;
+      btn.title = owned ? 'Installed' : '';
     });
 
     // Palkit: perusauto, käytössä olevat osat ja valitun osan esikatselu

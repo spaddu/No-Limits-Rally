@@ -205,8 +205,8 @@ export const CARS = [
 
         maxSteer: 0.58,               // rad paikallaan
         minSteer: 0.1,                // rad vähintään
-        steerFalloff: 30,             // m/s; kääntökulma puolittuu tällä nopeudella
-        steerSpeed: 9,
+        steerFalloff: 25,             // m/s; kääntökulma puolittuu tällä nopeudella
+        steerSpeed: 10,
 
         airLevel: 4000,               // Nm, ilmassa auto oikaisee itseään
         airLevelDamping: 1200,
@@ -218,14 +218,14 @@ export const CARS = [
         // Sivuluisun apu (car.js, SLIDE_DEFAULTS): puuttuvat arvot tulevat oletuksista
         slide: {
             slipStart: 0.1,           // rad (~6°): tähän asti rengas pitää täysin (0.1)
-            slipFull: 0.42,           // rad (~24°): tästä eteenpäin pito on slideGrip (0.42)
-            slideGrip: 0.6,          // eturenkaiden sivupito täydessä luisussa (1 = normaali)
+            slipFull: 0.45,           // rad (~24°): tästä eteenpäin pito on slideGrip (0.42)
+            slideGrip: 0.65,          // eturenkaiden sivupito täydessä luisussa (1 = normaali)
             slideGripRear: 0.7,       // takarenkaiden sama (suurempi = vakaampi)
-            yawTolerance: 0.80,       // rad/s: sallittu ylimääräinen kiertyminen (luisutteluvara)
+            yawTolerance: 0.75,       // rad/s: sallittu ylimääräinen kiertyminen (luisutteluvara)
             yawDamping: 9,            // 1/s: ylimenevän kiertymisen vaimennus
-            gripRecovery: 0.3,        // 1/s: pidon palautuminen luisun jälkeen
-            slideAlign: 0.4,          // rad/s: nopeusvektorin kääntyminen kohti keulaa luisussa
-            slideAlignThrottle: 0.5,  // kaasun lisävaikutus suuntaukseen
+            gripRecovery: 0.2,        // 1/s: pidon palautuminen luisun jälkeen
+            slideAlign: 0.45,          // rad/s: nopeusvektorin kääntyminen kohti keulaa luisussa
+            slideAlignThrottle: 0.6,  // kaasun lisävaikutus suuntaukseen
             slideSpeedKeep: 0.985,    // nopeudesta säilyvä osuus suuntauksessa (per radiaani)
         },
     },

@@ -11,6 +11,7 @@ import { buildRoad } from './road.js';
 import { routeKey, loadBest, formatTime } from './stage.js';
 import { starsFor, nextStarTime, starsHtml, MAX_STARS } from './stars.js';
 import { getMoney, formatMoney } from './economy.js';
+import { hasNewParts } from './upgrades.js';
 import { UpgradeView } from './upgradeView.js';
 import { getProgress, newUnlocks, isNew, markSeen, countryCode } from './progression.js';
 
@@ -73,7 +74,7 @@ export class Menu {
     this.shell = document.querySelector('#menu .menu-shell');
     this.starTotal = document.getElementById('star-total');
     this.moneyEl = document.getElementById('money');
-    addEventListener('money-changed', () => this.showMoney(true));
+    addEventListener('money-changed', () => { this.showMoney(true); this.updateTuneBadge(); });
     this.root = document.getElementById('menu');
     this.stepStage = document.getElementById('step-stage');
     this.stepCar = document.getElementById('step-car');
@@ -456,6 +457,7 @@ export class Menu {
     this.backBtn.querySelector('.back-car').textContent = `◀ ${CARS[this.car].name}`;   // matalalla näytöllä
     // Uusi auto auennut, mutta sitä ei ole vielä valittu: NEW "Select car" -napin kulmaan
     this.backBtn.classList.toggle('is-new', CARS.some((c, i) => P.carNeed[i] === null && isNew(P, 'car', c.id)));
+    this.updateTuneBadge();
 
     try {
       localStorage.setItem(SAVE_KEY, JSON.stringify({ track: TRACKS[this.track].id, car: CARS[this.car].id }));
@@ -504,6 +506,12 @@ export class Menu {
     if (Number.isFinite(cap)) max = Math.min(max, cap);
     shell.style.minHeight = `${max}px`;
     shell.scrollTop = scroll;
+  }
+
+  /** NEW Tune car -napin kulmaan aina, kun valitulle (avoimelle) autolle on ostettavissa osia. */
+  updateTuneBadge() {
+    const open = this.progress?.carNeed[this.car] === null;
+    this.upgradeBtn.classList.toggle('is-new', open && this.step !== 'upgrade' && hasNewParts(CARS[this.car].id));
   }
 
   /** Pelirahat yläreunaan (economy.js); bump = pieni välähdys summan muuttuessa. */
@@ -585,9 +593,8 @@ export class Menu {
     if (!this.isOpen || (e.repeat && e.code !== 'Tab')) return;
     if (this.step === 'settings') return this.onSettingsKey(e);
     if (this.step === 'upgrade') {
-      if (e.code === 'Escape' || e.code === 'Backspace') this.closeSettings();
-      else if (!this.upgradeView.onKey(e)) return;
-      e.preventDefault();
+      if (this.upgradeView.onKey(e)) e.preventDefault();
+      else if (e.code === 'Escape' || e.code === 'Backspace') { e.preventDefault(); this.closeSettings(); }
       return;
     }
     const onStage = this.step === 'stage';

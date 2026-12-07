@@ -123,13 +123,17 @@ export class ResultsMenu extends OverlayMenu {
     let at = msg + 0.3;
     this.moneyEl.hidden = !reward;
     if (reward) {
-      const parts = [`Finish ${formatMoney(reward.run)}`];
-      if (reward.bonus) parts.push(`New ${reward.newStars > 1 ? 'stars' : 'star'} ${formatMoney(reward.bonus)}`);
-      this.moneyEl.innerHTML = `<b>+${formatMoney(0)}</b><span>${parts.join(' · ')}</span>`;
-      this.moneyEl.classList.toggle('big', reward.bonus > 0);
+      // Erittely riveittäin (rivit tulevat näkyviin vuorotellen), lopuksi kokonaissumma juoksee
+      const rows = [['Finish', reward.finish]];
+      if (reward.stars) rows.push([`<i class="rm-stars">${'★'.repeat(reward.stars)}</i> ${reward.stars > 1 ? 'Stars' : 'Star'}`, reward.starMoney]);
+      if (reward.bonus) rows.push([`New ${reward.newStars > 1 ? 'stars' : 'star'} bonus`, reward.bonus, 'bonus']);
+      this.moneyEl.innerHTML = rows.map(([label, v, cls], i) =>
+        `<div class="rm-row${cls ? ` ${cls}` : ''}" style="--i:${i}"><span>${label}</span><b>${formatMoney(v)}</b></div>`).join('')
+        + `<div class="rm-total" style="--i:${rows.length}"><span>Total</span><b>+${formatMoney(0)}</b></div>`;
       this.panel.style.setProperty('--money-delay', `${at}s`);
-      this.countUp(this.moneyEl.querySelector('b'), reward.total, at);
-      at += 0.35;
+      const totalAt = at + rows.length * 0.15;
+      this.countUp(this.moneyEl.querySelector('.rm-total b'), reward.total, totalAt);
+      at = totalAt + 0.3;
     }
     // Uudet avaukset (progression.js)
     this.unlocksEl.hidden = !unlocked.length;

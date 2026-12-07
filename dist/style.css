@@ -3000,20 +3000,29 @@ body:not(.touch):not(.menu-open):not(.paused):not(.results-open) #pause-btn {
 }
 
 /* "Select car" -napin kulmassa vilkkuva NEW, kun uusi auto on auennut */
-#menu-back {
+#menu-back,
+#menu-upgrade {
   position: relative;
 }
 
-#menu-back.is-new {
-  z-index: 2;   /* merkki Race-napin päälle */
+#menu-back.is-new,
+#menu-upgrade.is-new {
+  z-index: 2;   /* merkki viereisen napin päälle */
 }
 
-#menu-back.is-new .new-badge {
+/* Tune car: NEW, kun uusia osia on ostettavissa (upgrades.js: hasNewParts) */
+#menu-back.is-new .new-badge,
+#menu-upgrade.is-new .new-badge {
   position: absolute;
   top: -15px;
   left: -12px;
   font-size: 13px;
   transform-origin: center;
+}
+
+/* Tune car: merkki hieman oikealle, ettei se mene Select car -napin päälle */
+#menu-upgrade.is-new .new-badge {
+  left: 8px;
 }
 
 @media (max-height: 520px) {
@@ -3082,35 +3091,6 @@ body:not(.touch):not(.menu-open):not(.paused):not(.results-open) #pause-btn {
     padding: 8px calc(12px + env(safe-area-inset-right)) 8px calc(12px + env(safe-area-inset-left));
   }
 
-  .results-panel {
-    display: grid;
-    grid-template-columns: minmax(0, auto) minmax(180px, 240px);
-    grid-auto-rows: auto;
-    column-gap: 26px;
-    row-gap: 4px;
-    align-items: center;
-    max-width: 100%;
-    padding: 12px 22px 12px;
-  }
-
-  .results-panel > * {
-    grid-column: 1;
-  }
-
-  .results-panel > .pause-items {
-    grid-column: 2;
-    grid-row: 1 / span 8;
-    align-self: center;
-  }
-
-  .results-panel > .pause-keys {
-    grid-column: 2;
-    grid-row: 9;
-  }
-
-  .results-panel > .res-confetti {
-    grid-row: 1;
-  }
 
   .results-panel .pause-title { margin-bottom: 0; font-size: 26px; line-height: 1; }
   .results-panel .res-info { margin-top: 0; flex-direction: row; gap: 10px; font-size: 14px; }
@@ -3316,7 +3296,7 @@ body:not(.touch):not(.menu-open):not(.paused):not(.results-open) #pause-btn {
 
 .upg-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.5fr) minmax(0, 0.82fr);
   gap: 16px;
   align-items: center;
 }
@@ -3423,7 +3403,7 @@ body:not(.touch):not(.menu-open):not(.paused):not(.results-open) #pause-btn {
   background: var(--rally);
   color: var(--ink);
   font: inherit;
-  font-size: 13px;
+  font-size: 16px;
   font-weight: 900;
   font-style: italic;
   letter-spacing: 1px;
@@ -3452,40 +3432,6 @@ body:not(.touch):not(.menu-open):not(.paused):not(.results-open) #pause-btn {
   cursor: default;
 }
 
-.upg-part.owned .upg-btn {
-  min-width: 70px;
-  background: rgba(255, 255, 255, 0.1);
-  color: #fff;
-}
-
-.upg-switch {
-  position: relative;
-  width: 26px;
-  height: 14px;
-  background: rgba(255, 255, 255, 0.25);
-  border-radius: 7px;
-}
-
-.upg-switch i {
-  position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 10px;
-  height: 10px;
-  background: #fff;
-  border-radius: 50%;
-  transition: left 0.15s;
-}
-
-.upg-part.on .upg-switch {
-  background: var(--rally);
-}
-
-.upg-part.on .upg-switch i {
-  left: 14px;
-  background: var(--ink);
-}
-
 /* Ostohetken välähdys */
 .upg-part.bought {
   animation: upg-bought 0.6s ease-out;
@@ -3510,7 +3456,7 @@ body:not(.touch):not(.menu-open):not(.paused):not(.results-open) #pause-btn {
 
 .upg-view {
   position: relative;
-  height: 210px;
+  height: 250px;
 }
 
 .upg-canvas {
@@ -3584,9 +3530,14 @@ body:not(.touch):not(.menu-open):not(.paused):not(.results-open) #pause-btn {
   transform: skewX(-12deg);
 }
 
-.upg-arrow:hover {
+.upg-arrow:hover:not(:disabled) {
   background: var(--rally);
   color: var(--ink);
+}
+
+.upg-arrow:disabled {
+  opacity: 0.25;
+  cursor: default;
 }
 
 .upg-stats {
@@ -3700,13 +3651,10 @@ body:not(.touch):not(.menu-open):not(.paused):not(.results-open) #pause-btn {
   .upg-btn {
     justify-self: start;
     padding: 2px 8px;
-    font-size: 11px;
-  }
-  .upg-part.owned .upg-btn {
-    min-width: 0;
+    font-size: 13px;
   }
   .upg-view {
-    height: 120px;
+    height: 140px;
   }
   .upg-car {
     margin: 0 0 4px;
@@ -3802,56 +3750,6 @@ body:not(.touch):not(.menu-open):not(.paused):not(.results-open) #pause-btn {
   100% { color: #fff; }
 }
 
-/* Tulosikkunan palkkio */
-.res-money {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  align-items: baseline;
-  gap: 2px 10px;
-  text-align: center;
-}
-
-.res-money[hidden] {
-  display: none;
-}
-
-.res-money b {
-  color: #7be08a;
-  font-size: 30px;
-  font-weight: 900;
-  font-style: italic;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 1px;
-  text-shadow: 0 0 16px rgba(123, 224, 138, 0.35);
-}
-
-.res-money.big b {
-  font-size: 36px;
-}
-
-.res-money span {
-  flex-basis: 100%;
-  color: rgba(255, 255, 255, 0.65);
-  font-size: 14px;
-  font-weight: 700;
-  letter-spacing: 1px;
-  text-transform: uppercase;
-}
-
-.results-panel.animate .res-money {
-  animation: star-pop 0.4s ease-out var(--money-delay, 1.8s) both;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .results-panel.animate .res-money { animation: none; }
-}
-
-@media (max-height: 560px) {
-  .results-panel .res-money b { font-size: 22px; }
-  .results-panel .res-money.big b { font-size: 24px; }
-  .results-panel .res-money span { font-size: 11px; }
-}
 
 @media (max-height: 860px) {
   .money span { font-size: 20px; }
@@ -3874,4 +3772,260 @@ body:not(.touch):not(.menu-open):not(.paused):not(.results-open) #pause-btn {
 @media (min-height: 861px) {
   .step { padding: 6px 12px; }
   .sound-btn { margin-left: 2px; padding: 6px 10px; }
+}
+
+/* Ostettu osa: "Installed" ilman nappimaista taustaa */
+.upg-part.owned {
+  cursor: default;
+}
+
+.upg-part.owned .upg-btn:disabled {
+  background: transparent;
+  color: var(--rally);
+}
+
+/* Rahat eivät riitä: hinta tärähtää klikatessa */
+.upg-part.nope .upg-btn {
+  animation: upg-nope 0.35s ease-out;
+}
+
+@keyframes upg-nope {
+  0%, 100% { translate: 0; }
+  20% { translate: -5px; }
+  40% { translate: 5px; }
+  60% { translate: -3px; }
+  80% { translate: 3px; }
+}
+
+/* Ostovahvistus */
+.upg-confirm {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(0, 0, 0, 0.55);
+}
+
+.upg-confirm[hidden] {
+  display: none;
+}
+
+.upg-dialog {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  min-width: min(380px, 100%);
+  padding: 22px 28px 24px;
+  background: var(--grain), #17181c;
+  background-size: 160px 160px, auto;
+  background-blend-mode: soft-light, normal;
+  box-shadow: inset 0 4px 0 var(--rally), 8px 8px 0 rgba(0, 0, 0, 0.45);
+  animation: star-pop 0.22s ease-out both;
+}
+
+.upg-dialog-title {
+  color: var(--rally);
+  font-size: 26px;
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.upg-dialog-part {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.upg-dialog-part .upg-icon {
+  background: var(--rally);
+}
+
+.upg-dialog-part .upg-icon svg {
+  stroke: var(--ink);
+}
+
+.upg-dialog-part .upg-name {
+  font-size: 20px;
+}
+
+.upg-dialog-part .upg-effect {
+  color: var(--rally);
+  opacity: 1;
+}
+
+.upg-dialog-car {
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 13px;
+  opacity: 0.6;
+}
+
+.upg-dialog-btns {
+  display: flex;
+  gap: 12px;
+  margin-top: 6px;
+}
+
+.upg-dialog-btns .btn {
+  font-size: 19px;
+}
+
+.upg-dialog-btns .btn.primary {
+  min-width: 0;
+}
+
+@media (max-height: 520px) {
+  .upg-dialog { gap: 8px; padding: 14px 20px 16px; }
+  .upg-dialog-title { font-size: 20px; }
+  .upg-dialog-btns .btn { font-size: 16px; }
+}
+
+.upg-check {
+  font-size: 20px;
+  font-style: normal;
+  line-height: 1;
+}
+
+/* ------------------------------------------- Tulosikkuna: kaksi saraketta */
+/* Vasemmalla aika ja tähdet, oikealla palkkio, avaukset ja painikkeet */
+.results-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(250px, 330px);
+  column-gap: 40px;
+  align-items: center;
+  box-sizing: border-box;
+  width: min(880px, 100%);
+  max-width: 100%;
+  padding: 24px 34px 24px;
+}
+
+.res-main,
+.res-side {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.res-side {
+  gap: 14px;
+}
+
+/* Palkkion erittely */
+.res-money {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 16px;
+  background: rgba(0, 0, 0, 0.3);
+  box-shadow: inset 3px 0 0 #7be08a;
+}
+
+.res-money[hidden] {
+  display: none;
+}
+
+.rm-row,
+.rm-total {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 16px;
+}
+
+.rm-row {
+  color: rgba(255, 255, 255, 0.75);
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.rm-row b {
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+}
+
+.rm-row.bonus span,
+.rm-row.bonus b {
+  color: var(--rally);
+}
+
+.rm-total {
+  margin-top: 4px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+.rm-total span {
+  font-size: 18px;
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.rm-total b {
+  color: #7be08a;
+  font-size: 34px;
+  font-weight: 900;
+  font-style: italic;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  text-shadow: 0 0 16px rgba(123, 224, 138, 0.35);
+}
+
+/* Rivit tulevat näkyviin vuorotellen tähtien jälkeen */
+.results-panel.animate .res-money {
+  animation: res-in 0.3s ease-out var(--money-delay, 1.8s) both;
+}
+
+.results-panel.animate .rm-row,
+.results-panel.animate .rm-total {
+  animation: res-in 0.3s ease-out calc(var(--money-delay, 1.8s) + var(--i) * 0.15s) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .results-panel.animate .res-money,
+  .results-panel.animate .rm-row,
+  .results-panel.animate .rm-total { animation: none; }
+}
+
+/* Kapea pystynäyttö: yksi sarake */
+@media (max-width: 620px) and (min-height: 561px) {
+  .results-panel {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 14px;
+    padding: 18px 20px;
+  }
+}
+
+.rm-row .rm-stars {
+  color: var(--rally);
+}
+
+/* Matala näyttö (puhelin vaakatasossa): tiiviimpi */
+@media (max-height: 560px) {
+  .results-panel {
+    column-gap: 26px;
+    padding: 12px 22px;
+  }
+  .res-main { gap: 4px; }
+  .res-side { gap: 8px; }
+  .res-money { padding: 6px 12px; gap: 2px; }
+  .rm-row { font-size: 13px; }
+  .rm-total { margin-top: 2px; padding-top: 4px; }
+  .rm-total span { font-size: 14px; }
+  .rm-total b { font-size: 24px; }
+}
+
+/* Kannettavat (enintään 760 px korkea): vähän tiiviimpi */
+@media (max-height: 760px) and (min-height: 561px) {
+  .results-panel { padding: 18px 30px; }
+  .res-main { gap: 8px; }
+  .res-side { gap: 10px; }
 }

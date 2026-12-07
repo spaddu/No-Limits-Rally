@@ -1,11 +1,12 @@
 // =============================================================================
 //  VIRITYSOSAT – valikon Upgrade-näkymä (upgradeView.js)
 // =============================================================================
-//  Jokaiseen autoon voi ostaa alla olevat osat. Ostettu osa on autokohtainen ja sen voi
-//  kytkeä pois ja takaisin päälle. Osien vaikutus lasketaan auton cars.js-arvoista
+//  Jokaiseen autoon voi ostaa alla olevat osat. Ostettu osa on autokohtainen ja aina
+//  käytössä. Osien vaikutus lasketaan auton cars.js-arvoista
 //  (applyUpgrades), joten säätö tehdään tässä tiedostossa: PARTS[].apply.
 //
-//  Raha: osat ostetaan pelirahalla (economy.js), price = hinta.
+//  Raha: osat ostetaan pelirahalla (economy.js). Hinta autokohtaisesti: price_fwd / price_rwd /
+//  price_awd (PRICE_KEY: cars.js id → hinta-avain).
 // =============================================================================
 
 import * as THREE from 'three';
@@ -20,28 +21,20 @@ export const PARTS = [
     name: 'Engine tune',
     desc: 'Ported head, hotter cams and a new ECU map',
     effect: '+12 % power',
-    price: 3000,
+    price_fwd: 2000,
+    price_rwd: 2800,
+    price_awd: 3500,
     icon: 'engine',
     apply(C) { mul(C, 'engineForce', 1.12); },
-  },
-  {
-    id: 'turbo',
-    name: 'Big turbo',
-    desc: 'Larger turbo and intercooler, with a proper whistle',
-    effect: '+8 % power',
-    price: 4500,
-    icon: 'turbo',
-    apply(C, def) {
-      mul(C, 'engineForce', 1.08);
-      def.sound = { ...def.sound, turbo: Math.max(def.sound?.turbo ?? 0, 0.8) };   // turbon vihellys
-    },
   },
   {
     id: 'gearbox',
     name: 'Seq. gearbox',
     desc: 'Taller final drive and lightning-fast shifts',
     effect: '+6 % top speed',
-    price: 3500,
+    price_fwd: 2300,
+    price_rwd: 3300,
+    price_awd: 4100,
     icon: 'gearbox',
     apply(C) { mul(C, 'maxSpeed', 1.06); },
   },
@@ -50,7 +43,9 @@ export const PARTS = [
     name: 'Rally tyres',
     desc: 'Soft compound gravel tyres that bite on any surface',
     effect: '+6 % grip, better off-road',
-    price: 1500,
+    price_fwd: 1000,
+    price_rwd: 1400,
+    price_awd: 1800,
     icon: 'tyres',
     apply(C) {
       mul(C, 'frictionFront', 1.06);
@@ -59,24 +54,13 @@ export const PARTS = [
     },
   },
   {
-    id: 'suspension',
-    name: 'Suspension',
-    desc: 'Adjustable dampers that soak up jumps and bumps',
-    effect: 'Firmer, calmer landings',
-    price: 2500,
-    icon: 'suspension',
-    apply(C) {
-      mul(C, 'suspensionStiffness', 1.12);
-      mul(C, 'suspensionCompression', 1.2);
-      mul(C, 'suspensionRelaxation', 1.15);
-    },
-  },
-  {
     id: 'brakes',
     name: 'Brake kit',
     desc: 'Bigger discs, four-pot calipers and race pads',
     effect: '+30 % braking',
-    price: 1200,
+    price_fwd: 800,
+    price_rwd: 1100,
+    price_awd: 1400,
     icon: 'brakes',
     apply(C) { mul(C, 'brake', 1.3); mul(C, 'handbrake', 1.1); },
   },
@@ -85,7 +69,9 @@ export const PARTS = [
     name: 'Rear wing',
     desc: 'Downforce keeps the rear planted in fast corners',
     effect: 'More stable rear end',
-    price: 2000,
+    price_fwd: 1300,
+    price_rwd: 1900,
+    price_awd: 2300,
     icon: 'wing',
     apply(C) {
       C.slide = { ...(C.slide ?? {}) };
@@ -98,13 +84,23 @@ export const PARTS = [
     name: 'Weight cut',
     desc: 'Stripped interior, carbon panels and plastic windows',
     effect: '−7 % weight',
-    price: 4000,
+    price_fwd: 2700,
+    price_rwd: 3700,
+    price_awd: 4700,
     icon: 'weight',
     apply(C) { mul(C, 'mass', 0.93); },
   },
 ];
 
-// --- Tallennus: { [autoId]: { owned: [osaId], off: [osaId] } } ----------------------------
+// Auton hinta-avain (cars.js id)
+const PRICE_KEY = { etuveto: 'price_fwd', takaveto: 'price_rwd', wrc: 'price_awd' };
+
+/** Osan hinta tälle autolle. */
+export function partPrice(part, carId) {
+  return part[PRICE_KEY[carId] ?? 'price_awd'] ?? 0;
+}
+
+// --- Tallennus: { [autoId]: { owned: [osaId] } } ------------------------------------------
 const KEY = 'nlr-upgrades';
 let data = null;
 
@@ -121,17 +117,16 @@ function save() {
 
 function entry(carId) {
   const d = load();
-  return (d[carId] ??= { owned: [], off: [] });
+  return (d[carId] ??= { owned: [] });
 }
 
 export function isOwned(carId, partId) {
   return load()[carId]?.owned.includes(partId) ?? false;
 }
 
-/** Ostettu ja päällä. */
+/** Ostettu osa on aina käytössä. */
 export function isActive(carId, partId) {
-  const e = load()[carId];
-  return !!e && e.owned.includes(partId) && !e.off.includes(partId);
+  return isOwned(carId, partId);
 }
 
 /** Auton käytössä olevat osat PARTS-järjestyksessä. */
@@ -141,33 +136,27 @@ export function activeParts(carId) {
 
 /** Voiko osan ostaa: ei vielä ostettu ja rahat riittävät. */
 export function canBuy(carId, part) {
-  return !isOwned(carId, part.id) && canAfford(part.price);
+  return !isOwned(carId, part.id) && canAfford(partPrice(part, carId));
 }
 
-function pay(part) {
-  return spend(part.price);
+function pay(part, carId) {
+  return spend(partPrice(part, carId));
 }
 
 export function buy(carId, partId) {
   const part = PARTS.find((p) => p.id === partId);
-  if (!part || !canBuy(carId, part) || !pay(part)) return false;
+  if (!part || !canBuy(carId, part) || !pay(part, carId)) return false;
   const e = entry(carId);
   e.owned.push(partId);
-  e.off = e.off.filter((id) => id !== partId);
   save();
   dispatchEvent(new Event('upgrades-changed'));
   return true;
 }
 
-/** Kytkee ostetun osan päälle tai pois. */
-export function toggle(carId, partId) {
-  const e = entry(carId);
-  if (!e.owned.includes(partId)) return false;
-  if (e.off.includes(partId)) e.off = e.off.filter((id) => id !== partId);
-  else e.off.push(partId);
-  save();
-  dispatchEvent(new Event('upgrades-changed'));
-  return true;
+// --- NEW-merkki Tune car -napissa ------------------------------------------------------------
+/** Onko autolle ostettavissa olevia osia (ei vielä ostettu ja rahat riittävät)? */
+export function hasNewParts(carId) {
+  return PARTS.some((p) => !isOwned(carId, p.id) && canAfford(partPrice(p, carId)));
 }
 
 /** Tallennettu tila tyhjäksi (kehittäjän paneelin "Clear saved data" tyhjentää koko localStoragen). */

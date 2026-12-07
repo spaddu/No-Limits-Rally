@@ -85,17 +85,21 @@
   <!-- Tulosikkuna maaliin tulon jälkeen (pauseMenu.js: ResultsMenu) -->
   <div id="results" hidden>
     <div class="pause-panel results-panel">
-      <div class="pause-title">Finish</div>
-      <div class="res-info"><span class="res-stage"></span><span class="res-car"></span></div>
-      <div class="res-time">0:00.00</div>
-      <div class="res-best"></div>
-      <div class="res-stars"></div>
-      <div class="res-stars-msg"></div>
-      <div class="res-money"></div>
-      <div class="res-unlocks" hidden></div>
+      <!-- Vasemmalla aika ja tähdet, oikealla palkkio, avaukset ja painikkeet -->
+      <div class="res-main">
+        <div class="pause-title">Finish</div>
+        <div class="res-info"><span class="res-stage"></span><span class="res-car"></span></div>
+        <div class="res-time">0:00.00</div>
+        <div class="res-best"></div>
+        <div class="res-stars"></div>
+        <div class="res-stars-msg"></div>
+      </div>
+      <div class="res-side">
+        <div class="res-money"></div>
+        <div class="res-unlocks" hidden></div>
+        <div class="pause-items"></div>
+      </div>
       <div class="res-confetti" aria-hidden="true"></div>
-      <div class="pause-items"></div>
-      <div class="pause-keys"><b>&uarr;</b><b>&darr;</b> select · <b>Enter</b> confirm · <b>Esc</b> main menu</div>
     </div>
   </div>
 
@@ -142,7 +146,7 @@
 
       <footer class="menu-actions">
         <button type="button" id="menu-back" class="btn" hidden><span class="back-label">Select car</span><span class="back-car"></span><span class="new-badge">New</span></button>
-        <button type="button" id="menu-upgrade" class="btn tune-btn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 4.5a4.5 4.5 0 0 0-4.3 5.8L4 16.5 7.5 20l6.2-6.2a4.5 4.5 0 0 0 5.8-4.3l-2.6 2.6-3-.6-.6-3z"/></svg><span>Tune car</span></button>
+        <button type="button" id="menu-upgrade" class="btn tune-btn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 4.5a4.5 4.5 0 0 0-4.3 5.8L4 16.5 7.5 20l6.2-6.2a4.5 4.5 0 0 0 5.8-4.3l-2.6 2.6-3-.6-.6-3z"/></svg><span>Tune car</span><span class="new-badge">New</span></button>
         <button type="button" id="menu-next" class="btn primary">Select stage</button>
       </footer>
       <div class="menu-controls menu-controls-touch">
