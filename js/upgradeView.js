@@ -1,0 +1,324 @@
+// Valikon Upgrade-näkymä: auto pyörii keskellä omalla pienellä 3D-näkymällään, viritysosat
+// (upgrades.js) molemmin puolin ja ominaisuuspalkit auton alla. Osan valinta näyttää sen
+// vaikutuksen palkeissa (ja takasiiven mallissa) ennen ostoa.
+
+import * as THREE from 'three';
+import { CARS } from './cars.js';
+import { buildCarModel } from './car.js';
+import {
+  PARTS, STAT_ROWS, isOwned, isActive, activeParts, canBuy, buy, toggle, applyUpgrades, carStats,
+} from './upgrades.js';
+
+const SUSPENSION = 0.2;   // jousen pituus levossa (kuten carPreview.js)
+const SPIN = 0.45;        // rad/s: auton pyörimisnopeus
+const FIT = 1.75;         // kameran etäisyys suhteessa auton rajauslaatikon lävistäjään
+
+const fmtPrice = (n) => `$${n.toLocaleString('en-US')}`;
+
+// Osien kuvakkeet (24 × 24, viivapiirros)
+const ICONS = {
+  engine: '<path d="M4 9h3l2-2h5l2 2h2v3h2v4h-2v2h-3l-2 2H9l-2-2H4z"/><path d="M8 4h6M11 4v3"/>',
+  turbo: '<circle cx="12" cy="12" r="7"/><path d="M12 12 8.5 6.5M12 12l6 1M12 12l-3 5.5"/><circle cx="12" cy="12" r="1.5"/>',
+  gearbox: '<circle cx="6" cy="6" r="2"/><circle cx="12" cy="6" r="2"/><circle cx="18" cy="6" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="12" cy="18" r="2"/><path d="M6 8v8M12 8v8M18 8v4H6"/>',
+  tyres: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/><path d="M12 4v3M12 17v3M4 12h3M17 12h3M6.3 6.3l2.1 2.1M15.6 15.6l2.1 2.1M6.3 17.7l2.1-2.1M15.6 8.4l2.1-2.1"/>',
+  suspension: '<path d="M12 2v3M12 19v3M8 5h8M8 19h8M9 7l6 2-6 2 6 2-6 2 6 2"/>',
+  brakes: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/><path d="M5 7.5a8 8 0 0 1 5-3.3l1 4.3a4 4 0 0 0-2.4 1.6z"/>',
+  wing: '<path d="M3 8h18l-2 3H5z"/><path d="M7 11v6M17 11v6M5 17h4M15 17h4"/>',
+  weight: '<path d="M8 8a4 4 0 1 1 8 0"/><path d="M5 9h14l2 11H3z"/><path d="M9 14h6"/>',
+};
+const icon = (id) => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[id] ?? ''}</svg>`;
+const LOCK = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="1"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+
+// Palkkien skaala: perusautojen pienimmästä täysin viritetyn suurimpaan
+const RANGES = (() => {
+  const all = CARS.flatMap((c) => [carStats(c), carStats(applyUpgrades(c, PARTS.map((p) => p.id)))]);
+  return Object.fromEntries(STAT_ROWS.map(({ key }) => {
+    const v = all.map((s) => s[key]);
+    return [key, [Math.min(...v) * 0.6, Math.max(...v) * 1.04]];
+  }));
+})();
+
+export class UpgradeView {
+  /** root = näkymän <section>, getCar/setCar = valikon valittu auto, isLocked(i) = auton lukko. */
+  constructor(root, { getCar, setCar, isLocked }) {
+    this.root = root;
+    this.getCar = getCar;
+    this.setCar = setCar;
+    this.isLocked = isLocked;
+    this.selected = 0;
+    this.visible = false;
+
+    root.innerHTML = `
+      <div class="upg-layout">
+        <div class="upg-col upg-left"></div>
+        <div class="upg-center">
+          <div class="upg-view">
+            <canvas class="upg-canvas"></canvas>
+            <div class="upg-lock" hidden>${LOCK}<span></span></div>
+          </div>
+          <div class="upg-car">
+            <button type="button" class="upg-arrow" data-d="-1" aria-label="Previous car">&#9664;</button>
+            <span class="upg-car-name"></span>
+            <button type="button" class="upg-arrow" data-d="1" aria-label="Next car">&#9654;</button>
+          </div>
+          <div class="upg-stats"></div>
+        </div>
+        <div class="upg-col upg-right"></div>
+      </div>`;
+    this.canvas = root.querySelector('.upg-canvas');
+    this.lockEl = root.querySelector('.upg-lock');
+    this.nameEl = root.querySelector('.upg-car-name');
+    this.statsEl = root.querySelector('.upg-stats');
+    root.querySelectorAll('.upg-arrow').forEach((b) => b.addEventListener('click', () => this.cycleCar(+b.dataset.d)));
+
+    // Osat: puolet vasemmalle, puolet oikealle
+    const half = Math.ceil(PARTS.length / 2);
+    this.tiles = PARTS.map((p, i) => {
+      const tile = document.createElement('div');
+      tile.className = 'upg-part';
+      tile.tabIndex = -1;
+      tile.innerHTML = `
+        <span class="upg-icon">${icon(p.icon)}</span>
+        <span class="upg-text"><b class="upg-name">${p.name}</b><span class="upg-effect">${p.effect}</span></span>
+        <button type="button" class="upg-btn"></button>`;
+      tile.title = p.desc;
+      tile.addEventListener('click', (e) => {
+        if (e.target.closest('.upg-btn')) return;
+        this.select(i);
+      });
+      tile.querySelector('.upg-btn').addEventListener('click', () => { this.select(i); this.action(); });
+      root.querySelector(i < half ? '.upg-left' : '.upg-right').appendChild(tile);
+      return tile;
+    });
+
+    this.statsEl.innerHTML = STAT_ROWS.map((r) => `
+      <div class="upg-stat" data-k="${r.key}"><span>${r.label}</span>
+        <div class="upg-bar"><i class="base"></i><i class="gain"></i><i class="preview"></i></div><b></b></div>`).join('');
+
+    // Pyörittäminen vetämällä
+    this.yaw = -0.6;
+    this.drag = null;
+    this.canvas.addEventListener('pointerdown', (e) => { this.drag = e.clientX; this.canvas.setPointerCapture(e.pointerId); });
+    this.canvas.addEventListener('pointermove', (e) => {
+      if (this.drag == null) return;
+      this.yaw += (e.clientX - this.drag) * 0.012;
+      this.drag = e.clientX;
+      this.idle = 0;
+    });
+    const end = () => { this.drag = null; };
+    this.canvas.addEventListener('pointerup', end);
+    this.canvas.addEventListener('pointercancel', end);
+    addEventListener('upgrades-changed', () => this.visible && this.refresh());
+    addEventListener('money-changed', () => this.visible && this.refresh());
+  }
+
+  get car() { return this.getCar(); }
+
+  /** Kutsutaan valikon update():sta: näkymä näkyviin/piiloon ja tiedot ajan tasalle. */
+  show(on) {
+    if (on !== this.visible) {
+      this.visible = on;
+      if (on) this.start(); else this.stop();
+    }
+    if (on) this.refresh();
+  }
+
+  select(i) {
+    this.selected = (i + PARTS.length) % PARTS.length;
+    this.refresh();
+  }
+
+  cycleCar(d) {
+    this.setCar((this.car + d + CARS.length) % CARS.length);
+  }
+
+  /** Valitun osan toiminto: osta tai kytke päälle/pois. */
+  action() {
+    const def = CARS[this.car];
+    const p = PARTS[this.selected];
+    if (this.isLocked(this.car)) return;
+    if (isOwned(def.id, p.id)) toggle(def.id, p.id);
+    else if (buy(def.id, p.id)) {
+      const tile = this.tiles[this.selected];
+      tile.classList.remove('bought');
+      void tile.offsetWidth;
+      tile.classList.add('bought');
+    }
+  }
+
+  /** Näppäimet: ↑↓ osa, ←→ sarake, Q/E auto, Enter/Space osta tai kytke. true = käsitelty. */
+  onKey(e) {
+    const half = Math.ceil(PARTS.length / 2);
+    const i = this.selected;
+    switch (e.code) {
+      case 'ArrowUp': case 'KeyW': this.select(i % half === 0 ? i + half - 1 : i - 1); break;
+      case 'ArrowDown': case 'KeyS': this.select(i % half === half - 1 ? i - half + 1 : i + 1); break;
+      case 'ArrowLeft': case 'KeyA': case 'ArrowRight': case 'KeyD': this.select((i + half) % PARTS.length); break;
+      case 'KeyQ': this.cycleCar(-1); break;
+      case 'KeyE': this.cycleCar(1); break;
+      case 'Enter': case 'NumpadEnter': case 'Space': this.action(); break;
+      default: return false;
+    }
+    return true;
+  }
+
+  refresh() {
+    const def = CARS[this.car];
+    const locked = this.isLocked(this.car);
+    const sel = PARTS[this.selected];
+    this.nameEl.textContent = def.name;
+    this.lockEl.hidden = !locked;
+    if (locked) this.lockEl.querySelector('span').textContent = `Unlocks at ★ ${locked}`;
+
+    this.tiles.forEach((tile, i) => {
+      const p = PARTS[i];
+      const owned = isOwned(def.id, p.id);
+      const on = isActive(def.id, p.id);
+      tile.classList.toggle('selected', i === this.selected);
+      tile.classList.toggle('owned', owned);
+      tile.classList.toggle('on', on);
+      tile.classList.toggle('locked', !!locked);
+      const btn = tile.querySelector('.upg-btn');
+      const poor = !owned && !canBuy(def.id, p);   // rahat eivät riitä
+      tile.classList.toggle('poor', poor && !locked);
+      btn.disabled = !!locked || poor;
+      btn.innerHTML = owned ? `<span class="upg-switch"><i></i></span>${on ? 'On' : 'Off'}` : `Buy <em>${fmtPrice(p.price)}</em>`;
+    });
+
+    // Palkit: perusauto, käytössä olevat osat ja valitun osan esikatselu
+    const active = activeParts(def.id);
+    const base = carStats(def);
+    const now = carStats(applyUpgrades(def, active));
+    const previewParts = active.includes(sel.id) ? active : [...active, sel.id];
+    const preview = carStats(applyUpgrades(def, previewParts));
+    for (const r of STAT_ROWS) {
+      const row = this.statsEl.querySelector(`[data-k="${r.key}"]`);
+      const [lo, hi] = RANGES[r.key];
+      const f = (v) => Math.max(0, Math.min(1, r.lowerIsBetter ? (hi - v) / (hi - lo) : (v - lo) / (hi - lo)));
+      const fb = f(base[r.key]), fn = f(now[r.key]), fp = f(preview[r.key]);
+      row.querySelector('.base').style.width = `${Math.min(fb, fn) * 100}%`;
+      const gain = row.querySelector('.gain');
+      gain.style.left = `${Math.min(fb, fn) * 100}%`;
+      gain.style.width = `${Math.abs(fn - fb) * 100}%`;
+      const pv = row.querySelector('.preview');
+      pv.style.left = `${fn * 100}%`;
+      pv.style.width = `${Math.max(0, fp - fn) * 100}%`;
+      const changing = fp - fn > 0.001;
+      row.classList.toggle('changing', changing);
+      row.querySelector('b').textContent = r.fmt(changing ? preview[r.key] : now[r.key]);
+    }
+
+    // Malli: käytössä olevat osat + valitun osan esikatselu (näkyvä osa, esim. siipi)
+    const visual = isActive(def.id, sel.id) || isOwned(def.id, sel.id) ? active : previewParts;
+    const sig = `${def.id}|${visual.join(',')}`;
+    if (sig !== this.modelSig) {
+      this.modelSig = sig;
+      this.setModel(applyUpgrades(def, visual));
+    }
+  }
+
+  // --- 3D-näkymä --------------------------------------------------------------------------
+  initRenderer() {
+    const r = (this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true, alpha: true }));
+    r.setClearColor(0x000000, 0);
+    r.outputColorSpace = THREE.SRGBColorSpace;
+    r.shadowMap.enabled = true;
+    r.shadowMap.type = THREE.PCFSoftShadowMap;
+    const scene = (this.scene = new THREE.Scene());
+    scene.add(new THREE.HemisphereLight(0xdfe9f5, 0x4a4036, 1.6));
+    const sun = new THREE.DirectionalLight(0xfff2dd, 2.6);
+    sun.position.set(3, 8, -5);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(1024, 1024);
+    Object.assign(sun.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4, near: 1, far: 20 });
+    sun.shadow.radius = 4;
+    scene.add(sun);
+    const rim = new THREE.DirectionalLight(0xffd27a, 1.4);
+    rim.position.set(-6, 3, 4);
+    scene.add(rim);
+    // Pyörivä levy auton alla ja pelkkä varjo
+    const disc = new THREE.Mesh(
+      new THREE.CylinderGeometry(3.1, 3.2, 0.08, 48),
+      new THREE.MeshStandardMaterial({ color: 0x1a1b1f, roughness: 0.8, metalness: 0.2 }),
+    );
+    disc.position.y = -0.04;
+    disc.receiveShadow = true;
+    const ring = new THREE.Mesh(
+      new THREE.TorusGeometry(3.15, 0.025, 6, 64).rotateX(Math.PI / 2),
+      new THREE.MeshBasicMaterial({ color: 0xffc21a }),
+    );
+    this.turntable = new THREE.Group();
+    this.turntable.add(disc, ring);
+    scene.add(this.turntable);
+    this.camera = new THREE.PerspectiveCamera(26, 2, 0.5, 60);
+  }
+
+  setModel(def) {
+    if (!this.renderer) this.initRenderer();
+    if (this.model) {
+      this.turntable.remove(this.model);
+      disposeTree(this.model);
+    }
+    const C = def.config;
+    const { group, wheels } = buildCarModel(def);
+    const corners = [[1, -1], [1, 1], [-1, -1], [-1, 1]];
+    wheels.forEach(({ pivot }, i) => {
+      const [sx, sz] = corners[i];
+      pivot.position.set(sx * C.wheelX, C.wheelY - (C.previewSuspension ?? SUSPENSION), sz * C.wheelZ);
+    });
+    group.position.y = -(C.wheelY - (C.previewSuspension ?? SUSPENSION) - C.wheelRadius);
+    group.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+    this.model = group;
+    this.turntable.add(group);
+    // Kamera: sivuviisto hieman ylhäältä, etäisyys auton koon mukaan
+    const box = new THREE.Box3().setFromObject(group);
+    const size = box.getSize(new THREE.Vector3());
+    const center = new THREE.Vector3(0, size.y * 0.2, 0);
+    this.camera.position.copy(center).addScaledVector(new THREE.Vector3(0, 0.46, 1).normalize(), size.length() * FIT);
+    this.camera.lookAt(center);
+  }
+
+  start() {
+    if (!this.renderer) this.initRenderer();
+    this.last = performance.now();
+    const loop = (t) => {
+      if (!this.visible) return;
+      this.raf = requestAnimationFrame(loop);
+      const dt = Math.min(0.05, (t - this.last) / 1000);
+      this.last = t;
+      if (this.drag == null) this.yaw += dt * SPIN;
+      this.turntable.rotation.y = this.yaw;
+      this.resize();
+      this.renderer.render(this.scene, this.camera);
+    };
+    this.raf = requestAnimationFrame(loop);
+  }
+
+  stop() {
+    cancelAnimationFrame(this.raf);
+  }
+
+  resize() {
+    const w = this.canvas.clientWidth, h = this.canvas.clientHeight;
+    if (!w || !h) return;
+    const pr = Math.min(devicePixelRatio, 2);
+    if (w !== this.w || h !== this.h || pr !== this.pr) {
+      this.w = w; this.h = h; this.pr = pr;
+      this.renderer.setPixelRatio(pr);
+      this.renderer.setSize(w, h, false);
+      this.camera.aspect = w / h;
+      // Kapeassa näkymässä kamera kauemmas, jotta auto mahtuu leveyssuunnassa
+      this.camera.zoom = Math.min(1, (w / h) / 1.6);
+      this.camera.updateProjectionMatrix();
+    }
+  }
+}
+
+function disposeTree(root) {
+  const mats = new Set();
+  root.traverse((o) => {
+    if (o.geometry) o.geometry.dispose();
+    if (o.material) mats.add(o.material);
+  });
+  mats.forEach((m) => m.dispose());
+}

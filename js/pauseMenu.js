@@ -4,6 +4,7 @@
 //   ResultsMenu  tulosikkuna maaliin tulon jälkeen: aika, ennätys sekä Retry ja Main Menu.
 // Näppäimet: ↑/↓ (W/S) valitsee, Enter/Space vahvistaa, Esc = escAction.
 
+import { formatMoney } from './economy.js';
 import { formatTime } from './stage.js';
 import { starsFor, nextStarTime, starsHtml, MAX_STARS } from './stars.js';
 
@@ -94,13 +95,14 @@ export class ResultsMenu extends OverlayMenu {
     this.starsMsg = this.root.querySelector('.res-stars-msg');
     this.confetti = this.root.querySelector('.res-confetti');
     this.unlocksEl = this.root.querySelector('.res-unlocks');
+    this.moneyEl = this.root.querySelector('.res-money');
   }
 
   /**
    * result = Stage.result, track = tracks.js, car = cars.js,
    * prevBestAny = paras aika ennen tätä ajoa millä tahansa autolla (tähdet ennen ajoa).
    */
-  show(result, track, car, prevBestAny = null, unlocked = []) {
+  show(result, track, car, prevBestAny = null, unlocked = [], reward = null) {
     this.stageEl.textContent = `${track.country} · ${track.name}`;
     this.carEl.textContent = car.name;
     this.timeEl.textContent = formatTime(result.time);
@@ -116,15 +118,28 @@ export class ResultsMenu extends OverlayMenu {
       el.className = 'res-best';
     }
     this.showStars(track.id, result.time, prevBestAny);
-    // Uudet avaukset (progression.js) tähtiviestin jälkeen; painikkeet tulevat niiden jälkeen
+    // Palkkio (economy.js) tähtiviestin jälkeen, sitten uudet avaukset ja lopuksi painikkeet
+    const msg = parseFloat(this.panel.style.getPropertyValue('--msg-delay'));
+    let at = msg + 0.3;
+    this.moneyEl.hidden = !reward;
+    if (reward) {
+      const parts = [`Finish ${formatMoney(reward.run)}`];
+      if (reward.bonus) parts.push(`New ${reward.newStars > 1 ? 'stars' : 'star'} ${formatMoney(reward.bonus)}`);
+      this.moneyEl.innerHTML = `<b>+${formatMoney(0)}</b><span>${parts.join(' · ')}</span>`;
+      this.moneyEl.classList.toggle('big', reward.bonus > 0);
+      this.panel.style.setProperty('--money-delay', `${at}s`);
+      this.countUp(this.moneyEl.querySelector('b'), reward.total, at);
+      at += 0.35;
+    }
+    // Uudet avaukset (progression.js)
     this.unlocksEl.hidden = !unlocked.length;
     this.unlocksEl.innerHTML = unlocked.length
       ? `<b>Unlocked!</b>${unlocked.map((u) => `<span>${u.label}</span>`).join('')}` : '';
     if (unlocked.length) {
-      const msg = parseFloat(this.panel.style.getPropertyValue('--msg-delay'));
-      this.panel.style.setProperty('--unlock-delay', `${msg + 0.35}s`);
-      this.panel.style.setProperty('--btn-delay', `${msg + 0.8}s`);
+      this.panel.style.setProperty('--unlock-delay', `${at}s`);
+      at += 0.35;
     }
+    this.panel.style.setProperty('--btn-delay', `${Math.max(msg + 0.3, at + 0.1)}s`);
     this.open();
     // Animaatio alusta: tähdet pamahtavat yksi kerrallaan, sen jälkeen viesti ja painikkeet
     this.panel.classList.remove('animate');
@@ -136,6 +151,21 @@ export class ResultsMenu extends OverlayMenu {
     super.close();
     for (const t of this.timers ?? []) clearTimeout(t);
     this.timers = [];
+    cancelAnimationFrame(this.countRaf);
+  }
+
+  /** Palkkiosumma juoksee nollasta loppusummaan (alkaa delay sekunnin päästä). */
+  countUp(el, total, delay) {
+    cancelAnimationFrame(this.countRaf);
+    const DUR = 0.9;
+    let t0 = null;
+    const step = (t) => {
+      t0 ??= t + delay * 1000;
+      const k = Math.min(1, Math.max(0, (t - t0) / (DUR * 1000)));
+      el.textContent = `+${formatMoney(Math.round((1 - (1 - k) ** 3) * total / 10) * 10)}`;
+      if (k < 1) this.countRaf = requestAnimationFrame(step);
+    };
+    this.countRaf = requestAnimationFrame(step);
   }
 
   /** Tähtirivi, viesti ja 2–3 tähden ajosta pieni juhlinta (stars.js). */

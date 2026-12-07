@@ -1318,8 +1318,9 @@ body.paused #route-warning {
   flex: 1 0 auto;   /* täyttää vähimmäiskorkeuden (menu.js: fitHeight), painikkeet alareunassa */
 }
 
-/* Autonvalinta: kortit pystysuunnassa keskelle vapaata tilaa */
-#step-car:not([hidden]) {
+/* Autonvalinta ja viritys: sisältö pystysuunnassa keskelle vapaata tilaa */
+#step-car:not([hidden]),
+#step-upgrade:not([hidden]) {
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -3309,4 +3310,568 @@ body:not(.touch):not(.menu-open):not(.paused):not(.results-open) #pause-btn {
   .credit {
     display: none;
   }
+}
+
+/* ------------------------------------------- Upgrade-näkymä (upgradeView.js) */
+
+.upg-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: center;
+}
+
+.upg-col {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.upg-part {
+  --cut: 14px;
+  position: relative;
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 62px;
+  padding: 8px 10px 8px 10px;
+  background: rgba(255, 255, 255, 0.05);
+  box-shadow: inset 0 0 0 1px var(--line);
+  clip-path: polygon(0 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% 100%, 0 100%);
+  cursor: pointer;
+  outline: none;
+  transition: background 0.12s, box-shadow 0.12s;
+}
+
+.upg-part:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.upg-part.selected {
+  background: rgba(255, 194, 26, 0.1);
+  box-shadow: inset 0 0 0 2px var(--rally);
+}
+
+.upg-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  background: rgba(0, 0, 0, 0.35);
+  transform: skewX(-10deg);
+}
+
+.upg-icon svg {
+  width: 26px;
+  height: 26px;
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.75);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transform: skewX(10deg);
+}
+
+.upg-part.on .upg-icon {
+  background: var(--rally);
+}
+
+.upg-part.on .upg-icon svg {
+  stroke: var(--ink);
+}
+
+.upg-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.upg-name {
+  overflow: hidden;
+  font-size: 16px;
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: 0.5px;
+  line-height: 1.15;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.upg-effect {
+  overflow: hidden;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 12.5px;
+  opacity: 0.7;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.upg-part.on .upg-effect {
+  color: var(--rally);
+  opacity: 1;
+}
+
+/* Osta- / päälle-pois-nappi */
+.upg-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border: 0;
+  background: var(--rally);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+  transform: skewX(-12deg);
+}
+
+.upg-btn > * {
+  transform: skewX(12deg);
+}
+
+.upg-btn em {
+  font-style: normal;
+  letter-spacing: 0.5px;
+}
+
+.upg-btn:hover {
+  background: var(--rally-hi);
+}
+
+.upg-btn:disabled {
+  background: rgba(255, 255, 255, 0.12);
+  color: rgba(255, 255, 255, 0.45);
+  cursor: default;
+}
+
+.upg-part.owned .upg-btn {
+  min-width: 70px;
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+}
+
+.upg-switch {
+  position: relative;
+  width: 26px;
+  height: 14px;
+  background: rgba(255, 255, 255, 0.25);
+  border-radius: 7px;
+}
+
+.upg-switch i {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 10px;
+  height: 10px;
+  background: #fff;
+  border-radius: 50%;
+  transition: left 0.15s;
+}
+
+.upg-part.on .upg-switch {
+  background: var(--rally);
+}
+
+.upg-part.on .upg-switch i {
+  left: 14px;
+  background: var(--ink);
+}
+
+/* Ostohetken välähdys */
+.upg-part.bought {
+  animation: upg-bought 0.6s ease-out;
+}
+
+@keyframes upg-bought {
+  0% { background: rgba(255, 194, 26, 0.55); }
+  100% { background: rgba(255, 194, 26, 0.1); }
+}
+
+.upg-part.locked {
+  opacity: 0.55;
+}
+
+/* Keskellä: pyörivä auto, auton vaihto ja ominaisuudet */
+.upg-center {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  min-width: 0;
+}
+
+.upg-view {
+  position: relative;
+  height: 210px;
+}
+
+.upg-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: pan-y;
+}
+
+.upg-canvas:active {
+  cursor: grabbing;
+}
+
+.upg-lock {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  background: rgba(0, 0, 0, 0.7);
+  font-size: 14px;
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.upg-lock[hidden] {
+  display: none;
+}
+
+.upg-lock svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: var(--rally);
+  stroke-width: 2;
+}
+
+.upg-car {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin: 2px 0 10px;
+}
+
+.upg-car-name {
+  min-width: 11ch;
+  font-size: 20px;
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: 1px;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.upg-arrow {
+  width: 32px;
+  height: 28px;
+  border: 0;
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  font-size: 12px;
+  cursor: pointer;
+  transform: skewX(-12deg);
+}
+
+.upg-arrow:hover {
+  background: var(--rally);
+  color: var(--ink);
+}
+
+.upg-stats {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 10px 12px;
+  background: rgba(0, 0, 0, 0.3);
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 12px;
+}
+
+.upg-stat {
+  display: grid;
+  grid-template-columns: 86px minmax(0, 1fr) 74px;
+  align-items: center;
+  gap: 10px;
+}
+
+.upg-stat > span {
+  opacity: 0.7;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  font-size: 11px;
+}
+
+.upg-stat > b {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.upg-stat.changing > b {
+  color: #7be08a;
+}
+
+.upg-bar {
+  position: relative;
+  height: 8px;
+  background: rgba(255, 255, 255, 0.08);
+  transform: skewX(-14deg);
+}
+
+.upg-bar i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  transition: width 0.25s, left 0.25s;
+}
+
+.upg-bar .base {
+  background: rgba(255, 255, 255, 0.8);
+}
+
+.upg-bar .gain {
+  background: var(--rally);
+}
+
+.upg-bar .preview {
+  background: repeating-linear-gradient(-45deg, #7be08a 0 3px, rgba(123, 224, 138, 0.45) 3px 6px);
+}
+
+/* Kapea näyttö: osat kahteen sarakkeeseen auton alle */
+@media (max-width: 900px) {
+  .upg-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 10px;
+  }
+  .upg-center {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+}
+
+/* Matala näyttö (mobiili vaakatasossa): kaikki kolme saraketta, tiiviimmin */
+@media (max-height: 560px) {
+  .upg-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr) minmax(0, 1fr);
+    gap: 10px;
+  }
+  .upg-center {
+    grid-column: auto;
+    grid-row: auto;
+  }
+  .upg-col {
+    gap: 6px;
+  }
+  .upg-part {
+    grid-template-columns: 28px minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    gap: 2px 8px;
+    min-height: 0;
+    padding: 5px 8px;
+  }
+  .upg-icon {
+    grid-row: 1 / 3;
+    width: 28px;
+    height: 28px;
+  }
+  .upg-icon svg {
+    width: 19px;
+    height: 19px;
+  }
+  .upg-name {
+    font-size: 13px;
+  }
+  .upg-effect {
+    display: none;
+  }
+  .upg-btn {
+    justify-self: start;
+    padding: 2px 8px;
+    font-size: 11px;
+  }
+  .upg-part.owned .upg-btn {
+    min-width: 0;
+  }
+  .upg-view {
+    height: 120px;
+  }
+  .upg-car {
+    margin: 0 0 4px;
+  }
+  .upg-car-name {
+    font-size: 15px;
+  }
+  .upg-arrow {
+    width: 26px;
+    height: 22px;
+  }
+  .upg-stats {
+    gap: 2px;
+    padding: 5px 8px;
+  }
+  .upg-stat {
+    grid-template-columns: 70px minmax(0, 1fr) 62px;
+    gap: 6px;
+    font-size: 11px;
+  }
+  .upg-stat > span {
+    font-size: 9.5px;
+  }
+  .upg-bar {
+    height: 6px;
+  }
+}
+
+/* Tune car -nappi alareunassa päänappien vasemmalla puolella */
+.tune-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.tune-btn svg {
+  transform: skewX(14deg);
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: var(--rally);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.tune-btn[hidden] {
+  display: none;
+}
+
+@media (max-height: 520px) {
+  .tune-btn svg {
+    width: 17px;
+    height: 17px;
+  }
+}
+
+/* ------------------------------------------- Peliraha (economy.js) */
+
+/* Yläreunan rahasumma tähtien vieressä */
+.money {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  padding: 6px 14px 5px;
+  background: rgba(0, 0, 0, 0.32);
+  box-shadow: inset 0 -3px 0 rgba(123, 224, 138, 0.55);
+  font-style: italic;
+  font-weight: 900;
+  white-space: nowrap;
+  transform: skewX(-14deg);
+}
+
+.money > * {
+  transform: skewX(14deg);
+}
+
+.money b {
+  display: none;
+}
+
+.money span {
+  font-size: 24px;
+  font-variant-numeric: tabular-nums;
+}
+
+.money.bump span {
+  animation: money-bump 0.5s ease-out;
+}
+
+@keyframes money-bump {
+  0% { color: #7be08a; }
+  30% { color: #7be08a; text-shadow: 0 0 14px rgba(123, 224, 138, 0.8); }
+  100% { color: #fff; }
+}
+
+/* Tulosikkunan palkkio */
+.res-money {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: baseline;
+  gap: 2px 10px;
+  text-align: center;
+}
+
+.res-money[hidden] {
+  display: none;
+}
+
+.res-money b {
+  color: #7be08a;
+  font-size: 30px;
+  font-weight: 900;
+  font-style: italic;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 1px;
+  text-shadow: 0 0 16px rgba(123, 224, 138, 0.35);
+}
+
+.res-money.big b {
+  font-size: 36px;
+}
+
+.res-money span {
+  flex-basis: 100%;
+  color: rgba(255, 255, 255, 0.65);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.results-panel.animate .res-money {
+  animation: star-pop 0.4s ease-out var(--money-delay, 1.8s) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .results-panel.animate .res-money { animation: none; }
+}
+
+@media (max-height: 560px) {
+  .results-panel .res-money b { font-size: 22px; }
+  .results-panel .res-money.big b { font-size: 24px; }
+  .results-panel .res-money span { font-size: 11px; }
+}
+
+@media (max-height: 860px) {
+  .money span { font-size: 20px; }
+}
+
+/* Viritysosa, johon rahat eivät riitä: hinta punaisena */
+.upg-part.poor .upg-btn:disabled {
+  color: #ff7a6e;
+}
+
+@media (max-height: 520px) {
+  .money { padding: 4px 10px 3px; }
+  .money span { font-size: 17px; }
+}
+
+/* Yläreuna: logo aina yhdellä rivillä ja tiiviimmät välit, jotta rahasumma mahtuu riville */
+.menu-top { gap: 8px; }
+.logo { flex-shrink: 0; white-space: nowrap; }
+
+@media (min-height: 861px) {
+  .step { padding: 6px 12px; }
+  .sound-btn { margin-left: 2px; padding: 6px 10px; }
 }

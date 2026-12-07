@@ -10,6 +10,8 @@ import { CARS } from './cars.js';
 import { buildRoad } from './road.js';
 import { routeKey, loadBest, formatTime } from './stage.js';
 import { starsFor, nextStarTime, starsHtml, MAX_STARS } from './stars.js';
+import { getMoney, formatMoney } from './economy.js';
+import { UpgradeView } from './upgradeView.js';
 import { getProgress, newUnlocks, isNew, markSeen, countryCode } from './progression.js';
 
 const NEW_BADGE = '<span class="new-badge">New</span>';
@@ -65,14 +67,16 @@ export class Menu {
     this.stepSettings = document.getElementById('step-settings');
     this.settingsWrap = document.getElementById('settings-cards');
     this.settingsBtn = document.getElementById('menu-settings');
+    this.upgradeBtn = document.getElementById('menu-upgrade');
+    this.stepUpgrade = document.getElementById('step-upgrade');
     this.prevStep = 'car';          // mihin vaiheeseen asetuksista palataan
     this.shell = document.querySelector('#menu .menu-shell');
     this.starTotal = document.getElementById('star-total');
+    this.moneyEl = document.getElementById('money');
+    addEventListener('money-changed', () => this.showMoney(true));
     this.root = document.getElementById('menu');
     this.stepStage = document.getElementById('step-stage');
     this.stepCar = document.getElementById('step-car');
-    this.stepEls = [document.getElementById('step-1'), document.getElementById('step-2')];
-    this.keysEl = document.getElementById('menu-keys');
     this.tabWrap = document.getElementById('country-tabs');
     this.stageWrap = document.getElementById('stage-cards');
     this.carWrap = document.getElementById('car-cards');
@@ -106,9 +110,15 @@ export class Menu {
     this.buildStageCards();
     this.buildCarCards();
     this.buildSettingsCards();
+    this.upgradeView = new UpgradeView(this.stepUpgrade, {
+      getCar: () => this.car,
+      setCar: (i) => { this.car = i; this.update(); },
+      isLocked: (i) => this.progress?.carNeed[i] ?? null,
+    });
     this.settingsBtn.addEventListener('click', () => (this.step === 'settings' ? this.closeSettings() : this.openSettings()));
+    this.upgradeBtn.addEventListener('click', () => (this.step === 'upgrade' ? this.closeSettings() : this.openSettings('upgrade')));
     this.nextBtn.addEventListener('click', () => {
-      if (this.step === 'settings') this.closeSettings();
+      if (this.step === 'settings' || this.step === 'upgrade') this.closeSettings();
       else if (this.step === 'car') this.goStage();
       else this.start();
     });
@@ -305,15 +315,18 @@ export class Menu {
     this.update();
   }
 
-  openSettings() {
-    if (this.step !== 'settings') this.prevStep = this.step;
-    this.step = 'settings';
+  /** Avaa asetukset tai virityksen (view = 'settings' | 'upgrade'); sulkiessa palataan edelliseen vaiheeseen. */
+  openSettings(view = 'settings') {
+    if (this.step === 'car' || this.step === 'stage') this.prevStep = this.step;
+    this.step = view;
     this.update();
     this.nextBtn.focus({ preventScroll: true });
   }
 
   closeSettings() {
-    this.step = this.prevStep;
+    // Virityksestä aina etapin valintaan (lukitulla autolla autonvalintaan), asetuksista takaisin
+    if (this.step === 'upgrade') this.step = this.progress?.carNeed[this.car] != null ? 'car' : 'stage';
+    else this.step = this.prevStep;
     this.update();
     this.nextBtn.focus({ preventScroll: true });
   }
@@ -331,7 +344,8 @@ export class Menu {
   update() {
     // Vaihe 1 = auto, vaihe 2 = etappi
     const onStage = this.step === 'stage';
-    const onSettings = this.step === 'settings';
+    const onUpgrade = this.step === 'upgrade';
+    const onSettings = this.step === 'settings' || onUpgrade;   // sivunäkymä: Done-nappi
     const P = (this.progress = getProgress());   // tähdet ja lukot (progression.js)
     // Valittu (avoin) auto, etappi ja maa on nähty: niiden NEW-merkki poistuu
     if (this.isOpen) {
@@ -342,10 +356,11 @@ export class Menu {
     }
     this.stepStage.hidden = !onStage;
     this.stepCar.hidden = this.step !== 'car';
-    this.stepSettings.hidden = !onSettings;
-    this.stepEls[0].className = `step ${onSettings ? '' : onStage ? 'done' : 'active'}`;
-    this.stepEls[1].className = `step ${onStage ? 'active' : ''}`;
-    this.settingsBtn.classList.toggle('active', onSettings);
+    this.stepSettings.hidden = this.step !== 'settings';
+    this.stepUpgrade.hidden = !onUpgrade;
+    this.upgradeBtn.hidden = onSettings;   // asetuksissa ja virityksessä Done riittää
+    this.upgradeView.show(onUpgrade && this.isOpen);
+    this.settingsBtn.classList.toggle('active', this.step === 'settings');
     this.presetCards.forEach((card, k) => card.classList.toggle('selected', this.presetKeys[k] === graphicsPreset));
     const restart = GRAPHICS.antialias !== STARTUP_ANTIALIAS;
     this.settingsNote.textContent = restart
@@ -376,6 +391,7 @@ export class Menu {
     const totalMax = TRACKS.length * MAX_STARS;
     this.starTotal.innerHTML = `<b>★</b><span>${total}</span><em>/ ${totalMax}</em>`;
     this.starTotal.classList.toggle('complete', total === totalMax);
+    this.showMoney();
     if (this.isOpen) this.tabEls[ci].scrollIntoView({ block: 'nearest', inline: 'nearest' });
 
     TRACKS.forEach((t, i) => {
@@ -440,16 +456,6 @@ export class Menu {
     this.backBtn.querySelector('.back-car').textContent = `◀ ${CARS[this.car].name}`;   // matalalla näytöllä
     // Uusi auto auennut, mutta sitä ei ole vielä valittu: NEW "Select car" -napin kulmaan
     this.backBtn.classList.toggle('is-new', CARS.some((c, i) => P.carNeed[i] === null && isNew(P, 'car', c.id)));
-    if (onSettings) {
-      this.keysEl.innerHTML = document.body.classList.contains('touch') ? 'Tap a quality level'
-        : '<b>←</b><b>→</b> quality · <b>Enter</b> <b>Esc</b> done';
-    } else if (document.body.classList.contains('touch')) {
-      this.keysEl.textContent = onStage ? 'Tap a stage, tap again to race' : 'Tap a car, tap again to continue';
-    } else {
-      this.keysEl.innerHTML = onStage
-        ? '<b>Q</b><b>E</b> country · <b>←</b><b>→</b> stage · <b>Enter</b> race · <b>Esc</b> back'
-        : '<b>←</b><b>→</b> car · <b>Enter</b> next';
-    }
 
     try {
       localStorage.setItem(SAVE_KEY, JSON.stringify({ track: TRACKS[this.track].id, car: CARS[this.car].id }));
@@ -484,7 +490,7 @@ export class Menu {
   fitHeight() {
     if (!this.isOpen) return;
     const shell = this.shell;
-    const steps = [this.stepCar, this.stepStage, this.stepSettings];
+    const steps = [this.stepCar, this.stepStage, this.stepSettings, this.stepUpgrade];
     const was = steps.map((s) => s.hidden);
     const scroll = shell.scrollTop;
     shell.style.minHeight = '';
@@ -498,6 +504,19 @@ export class Menu {
     if (Number.isFinite(cap)) max = Math.min(max, cap);
     shell.style.minHeight = `${max}px`;
     shell.scrollTop = scroll;
+  }
+
+  /** Pelirahat yläreunaan (economy.js); bump = pieni välähdys summan muuttuessa. */
+  showMoney(bump = false) {
+    const v = getMoney();
+    if (v === this.moneyShown) return;
+    this.moneyShown = v;
+    this.moneyEl.querySelector('span').textContent = formatMoney(v);
+    if (bump) {
+      this.moneyEl.classList.remove('bump');
+      void this.moneyEl.offsetWidth;
+      this.moneyEl.classList.add('bump');
+    }
   }
 
   /** Yläreunan ilmoitus uusista avauksista (häviää itsestään, klikkaus sulkee heti). */
@@ -525,6 +544,7 @@ export class Menu {
     this.hideToast();
     this.isOpen = false;
     this.root.hidden = true;
+    this.upgradeView.show(false);
     document.body.classList.remove('menu-open');
     document.activeElement?.blur();
   }
@@ -564,6 +584,12 @@ export class Menu {
   onKey(e) {
     if (!this.isOpen || (e.repeat && e.code !== 'Tab')) return;
     if (this.step === 'settings') return this.onSettingsKey(e);
+    if (this.step === 'upgrade') {
+      if (e.code === 'Escape' || e.code === 'Backspace') this.closeSettings();
+      else if (!this.upgradeView.onKey(e)) return;
+      e.preventDefault();
+      return;
+    }
     const onStage = this.step === 'stage';
     switch (e.code) {
       case 'ArrowLeft': case 'KeyA':

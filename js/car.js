@@ -9,6 +9,7 @@ import { WHEEL_RAY_GROUPS } from './sceneryKit.js';
 import { buildHatchBody, addHatchRim } from './modelHatch.js';
 import { buildRetroBody, addRetroRim } from './modelRetro.js';
 import { buildWrcBody, addWrcRim } from './modelWrc.js';
+import { addUpgradeVisuals } from './upgrades.js';
 
 /** N: tätä pienemmistä kosketusvoimista ei tule törmäystapahtumaa (ääntä). */
 export const IMPACT_THRESHOLD = 9000;
@@ -25,7 +26,7 @@ const WHEELS = [
  * Palauttaa { group, wheels }, renkaiden paikat asettaa kutsuja.
  */
 export function buildCarModel(carDef) {
-  const target = { config: carDef.config, model: carDef.model };
+  const target = { config: carDef.config, model: carDef.model, upgrades: carDef.upgrades ?? [] };
   const group = Car.prototype.buildModel.call(target);
   return { group, wheels: target.wheels };
 }
@@ -76,6 +77,7 @@ export class Car {
   constructor(scene, world, RAPIER, spawn, carDef = null) {
     this.config = carDef?.config;
     this.model = carDef?.model ?? { style: 'wrc', color: '#d8342c' };
+    this.upgrades = carDef?.upgrades ?? [];   // käytössä olevat viritysosat (upgrades.js)
     const C = this.config;
     this.world = world;
     this.steer = 0;
@@ -257,6 +259,9 @@ export class Car {
         add(new THREE.BoxGeometry(0.06, 0.12, 0.34), taillight, -h.x - 0.01, 0.1, s * 0.52);
       }
     }
+
+    // Näkyvät viritysosat, esim. takasiipi (upgrades.js)
+    addUpgradeVisuals(add, M.style, this.upgrades, { paint, carbon: mat('#1c1d21', { roughness: 0.5 }) });
 
     // Renkaat: pivot (jousitus + ohjaus) -> spin (pyöriminen) -> meshit
     const tireGeo = new THREE.CylinderGeometry(C.wheelRadius, C.wheelRadius, C.wheelWidth, 14).rotateX(Math.PI / 2);

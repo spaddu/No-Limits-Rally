@@ -1,3 +1,4 @@
+import { addMoney } from './economy.js';
 import * as THREE from 'three';
 import { ColliderView } from './colliderView.js';
 import { fogDensity } from './atmosphere.js';
@@ -157,7 +158,11 @@ export class PerfHud {
     unlock.addEventListener('change', () => { setUnlockAll(unlock.checked); unlock.blur(); });
     unlockRow.append(unlock, ' Unlock all');
     unlockRow.title = 'Opens every car, country and stage for testing (stars are not affected)';
-    tools.append(clear, unlockRow, results);
+    // Pelirahaa testausta varten (economy.js)
+    const cash = Object.assign(document.createElement('button'), { type: 'button', textContent: '+$10k' });
+    cash.title = 'Adds $10,000 prize money for testing';
+    cash.addEventListener('click', () => { cash.blur(); addMoney(10000); });
+    tools.append(clear, cash, unlockRow, results);
     box.appendChild(tools);
     this.shadows = GRAPHICS.shadows;
     this.trees = true;

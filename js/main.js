@@ -13,10 +13,13 @@ import { CARS } from './cars.js';
 import { PostFX } from './postfx.js';
 import { GRAPHICS, graphicsPreset } from './settings.js';
 import { PerfHud } from './perfHud.js';
+import { applyUpgrades, upgradeSignature } from './upgrades.js';
+import { raceReward, addMoney } from './economy.js';
 import { SLIDE_ASSIST } from './car.js';
 import { routeKey, loadBest } from './stage.js';
 import { showResultsView } from './resultsView.js';
 import { getProgress, newUnlocks } from './progression.js';
+import { starsFor } from './stars.js';
 
 // Kehityskäyttöön: /results tai ?results näyttää kaikkien etappien ja autojen parhaat ajat
 // (resultsView.js) eikä peliä käynnistetä lainkaan.
@@ -116,12 +119,13 @@ function clearCanvas() {
 function buildSession(trackIdx, carIdx) {
   session?.dispose();
   session = null;
-  session = new RaceSession(RAPIER, TRACKS[trackIdx], CARS[carIdx]);
-  session.choice = { track: trackIdx, car: carIdx };
+  const carDef = applyUpgrades(CARS[carIdx]);   // viritysosat (upgrades.js)
+  session = new RaceSession(RAPIER, TRACKS[trackIdx], carDef);
+  session.choice = { track: trackIdx, car: carIdx, upgrades: upgradeSignature(CARS[carIdx].id) };
   session.onImpact = (strength, material) => audio.impact(strength, material);
   session.stage.onCount = (n) => audio.countBeep(n === 0);   // lähtölaskennan piippaukset
-  audio.setCar(CARS[carIdx], TRACKS[trackIdx].theme);
-  gauges.setCar(CARS[carIdx], audio.profile.redline);
+  audio.setCar(carDef, TRACKS[trackIdx].theme);
+  gauges.setCar(carDef, audio.profile.redline);
   postfx.configure(session.atmo);
 }
 
@@ -145,7 +149,8 @@ const menu = new Menu({
   async onStart(trackIdx, carIdx) {
     const c = session?.choice;
     // Rakennetaan alusta, jos rata tai auto vaihtui tai kehittäjän paneelin poistamat puut palautetaan
-    if (!c || c.track !== trackIdx || c.car !== carIdx || perf.needsRebuild(session)) {
+    if (!c || c.track !== trackIdx || c.car !== carIdx || c.upgrades !== upgradeSignature(CARS[carIdx].id)
+      || perf.needsRebuild(session)) {
       // Näytetään latausruutu ennen raskasta rakennusta
       const t = TRACKS[trackIdx];
       loading = true;   // pelisilmukka ei aja eikä piirrä vanhaa tilannetta latauksen aikana
@@ -323,7 +328,11 @@ renderer.setAnimationLoop((now) => {
           const progressNow = getProgress();
           const unlocked = newUnlocks(progressBefore, progressNow);
           progressBefore = progressNow;
-          results.show(stage.result, TRACKS[c.track], CARS[c.car], prevBestAny, unlocked);
+          // Palkkio (economy.js): ajosta ja etapin uusista tähdistä
+          const track = TRACKS[c.track];
+          const reward = raceReward(track, CARS[c.car].id, starsFor(track.id, stage.result.time), starsFor(track.id, prevBestAny));
+          addMoney(reward.total);
+          results.show(stage.result, track, CARS[c.car], prevBestAny, unlocked, reward);
           stage.result = null;   // näytetään kerran
           touch.releaseAll();
         }
