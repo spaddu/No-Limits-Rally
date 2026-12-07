@@ -184,18 +184,22 @@ export class Car {
     const tire = mat('#222225', { roughness: 0.95 });
     const rim = mat('#c9ccd1', { roughness: 0.35, metalness: 0.5 });
 
+    // Viritysosien kappaleet merkitään (userData.part), jotta Tune car -näkymä voi korostaa ne
+    let partTag = null;
+    const tagPart = (id) => { partTag = id; };
     const add = (geo, material, x, y, z) => {
       const m = new THREE.Mesh(geo, material);
       m.position.set(x, y, z);
       m.castShadow = true;
       m.receiveShadow = true;
+      if (partTag) m.userData.part = partTag;
       group.add(m);
       return m;
     };
 
     if (M.style === 'hatch') {
       // Oma tarkempi malli (js/modelHatch.js)
-      buildHatchBody({ add, paint, dark, glass, headlight, taillight }, C);
+      buildHatchBody({ add, tagPart, paint, dark, glass, headlight, taillight }, C, this.upgrades);
     } else if (M.style === 'retro') {
       // 70-luvun ralli-sedan (js/modelRetro.js)
       buildRetroBody({ add, paint, dark, glass, headlight, taillight }, C, M);
@@ -261,7 +265,9 @@ export class Car {
     }
 
     // Näkyvät viritysosat, esim. takasiipi (upgrades.js)
+    tagPart('wing');
     addUpgradeVisuals(add, M.style, this.upgrades, { paint, carbon: mat('#1c1d21', { roughness: 0.5 }) });
+    tagPart(null);
 
     // Renkaat: pivot (jousitus + ohjaus) -> spin (pyöriminen) -> meshit
     const tireGeo = new THREE.CylinderGeometry(C.wheelRadius, C.wheelRadius, C.wheelWidth, 14).rotateX(Math.PI / 2);
@@ -274,7 +280,7 @@ export class Car {
       t.castShadow = true;
       rm.castShadow = true;
       spin.add(t);
-      if (M.style === 'hatch') addHatchRim(spin, C, rim, dark);
+      if (M.style === 'hatch') addHatchRim(spin, C, rim, dark, this.upgrades);
       else if (M.style === 'retro') addRetroRim(spin, C, rim, dark);
       else if (M.style === 'wrc') addWrcRim(spin, C, dark);
       else spin.add(rm);

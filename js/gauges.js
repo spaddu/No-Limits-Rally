@@ -6,7 +6,8 @@
 //   SPEED_HEADROOM  nopeusmittarin asteikko = auton huippunopeus × tämä (pyöristys 20 km/h)
 //   SWEEP           viisarin kääntökulma asteina (270 = klassinen mittari)
 
-const SPEED_HEADROOM = 1.25;
+const SPEED_SCALE = 1.2;
+const SPEED_HEADROOM = 1.5;
 const SWEEP = 270;
 const START = 90 + (360 - SWEEP) / 2;   // nolla vasemmalla alhaalla (SVG:ssä kulma myötäpäivään)
 const NS = 'http://www.w3.org/2000/svg';
@@ -75,7 +76,7 @@ export class Gauges {
   setCar(carDef, redline) {
     this.carDef = carDef;
     const top = carDef.config?.maxSpeed ?? 30;
-    const maxKmh = Math.ceil((top * 3.6 * SPEED_HEADROOM) / 20) * 20;
+    const maxKmh = Math.ceil((top * 3.6 * SPEED_SCALE * SPEED_HEADROOM) / 20) * 20;
     this.speed = new Dial(this.speedSvg, {
       max: maxKmh, major: 20, minor: 10, label: (v) => v, caption: 'km/h',
     });
@@ -89,7 +90,7 @@ export class Gauges {
   /** Päivittää viisarit: car = Car (nopeus), audio = GameAudio (kierrokset ja vaihde). */
   update(car, audio) {
     if (!this.speed) return;
-    const kmh = Math.abs(car.speed) * 3.6;
+    const kmh = Math.abs(car.speed) * 3.6 * SPEED_SCALE;
     this.speed.set(kmh);
     this.rpm.set(audio.rpm / 1000);
     const shownKmh = Math.round(kmh);

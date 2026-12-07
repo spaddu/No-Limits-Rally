@@ -144,6 +144,9 @@ function applyGraphics() {
   }
 }
 
+// Tune car: osan asennuksen ääni (upgradeView.js)
+addEventListener('part-installed', () => audio.partInstalled());
+
 const menu = new Menu({
   onGraphics: applyGraphics,
   async onStart(trackIdx, carIdx) {

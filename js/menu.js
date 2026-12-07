@@ -11,7 +11,7 @@ import { buildRoad } from './road.js';
 import { routeKey, loadBest, formatTime } from './stage.js';
 import { starsFor, nextStarTime, starsHtml, MAX_STARS } from './stars.js';
 import { getMoney, formatMoney } from './economy.js';
-import { hasNewParts } from './upgrades.js';
+import { hasNewParts, applyUpgrades } from './upgrades.js';
 import { UpgradeView } from './upgradeView.js';
 import { getProgress, newUnlocks, isNew, markSeen, countryCode } from './progression.js';
 
@@ -246,9 +246,14 @@ export class Menu {
 
   buildCarCards() {
     // Pelin automallit kuvina; jos WebGL-kuvan teko epäonnistuu, näytetään vanha palikka
+    // Kuvissa näkyvät ostetut viritysosat (upgrades.js); kuvat tehdään uudelleen ostettaessa
     let shots = [];
-    try { shots = renderCarThumbnails(CARS); } catch (err) { console.warn('Autokuvat epäonnistuivat', err); }
+    try { shots = renderCarThumbnails(CARS.map((c) => applyUpgrades(c))); } catch (err) { console.warn('Autokuvat epäonnistuivat', err); }
     this.carShots = shots;
+    addEventListener('upgrades-changed', () => {
+      clearTimeout(this.shotTimer);
+      this.shotTimer = setTimeout(() => this.refreshCarShots(), 50);
+    });
     this.carCards = CARS.map((c, i) => {
       const card = document.createElement('button');
       card.type = 'button';
@@ -279,6 +284,18 @@ export class Menu {
       this.carWrap.appendChild(card);
       return card;
     });
+  }
+
+  /** Autokuvat uudelleen (viritysosat muuttuivat). */
+  refreshCarShots() {
+    let shots;
+    try { shots = renderCarThumbnails(CARS.map((c) => applyUpgrades(c))); } catch { return; }
+    this.carShots = shots;
+    this.carCards.forEach((card, i) => {
+      const img = card.querySelector('.car-shot');
+      if (img && shots[i]) img.src = shots[i];
+    });
+    if (this.isOpen) this.update();
   }
 
   /** Grafiikkatasojen kortit: nimi, kuvaus ja lista käytössä olevista ominaisuuksista. */

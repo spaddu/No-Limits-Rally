@@ -188,7 +188,109 @@ export class UpgradeView {
       tile.classList.remove('bought');
       void tile.offsetWidth;
       tile.classList.add('bought');
+      this.playInstall(id);
     }
+  }
+
+  // --- Asennusanimaatio: auto kääntyy osa kameraan päin, osa välähtää keltaisena, pölypöllähdys
+  //     ja asennusääni (main.js: 'part-installed' → audio.partInstalled) ----------------------
+  playInstall(partId) {
+    if (!this.model) return;
+    this.endInstall();
+    const meshes = [];
+    this.model.traverse((o) => { if (o.isMesh && o.userData.part === partId) meshes.push(o); });
+    if (!meshes.length) return;
+    // Kohta, jota näytetään: symmetrisissä osissa (vanteet, levikkeet) oikea etukulma
+    this.model.updateMatrixWorld(true);
+    const inv = new THREE.Matrix4().copy(this.model.matrixWorld).invert();
+    const centerOf = (m) => new THREE.Box3().setFromObject(m).getCenter(new THREE.Vector3()).applyMatrix4(inv);
+    const all = new THREE.Box3();
+    meshes.forEach((m) => all.expandByObject(m));
+    let anchor = all.getCenter(new THREE.Vector3()).applyMatrix4(inv);
+    if (Math.hypot(anchor.x, anchor.z) < 0.6) {
+      anchor = meshes.map(centerOf).reduce((a, b) => (b.x * 0.6 + b.z > a.x * 0.6 + a.z ? b : a));
+    }
+    // Kääntö lyhintä reittiä niin, että kohta on kameraan päin hieman viistosti
+    const target = 0.5 - Math.atan2(anchor.x, anchor.z);
+    let d = (target - this.yaw) % (Math.PI * 2);
+    if (d > Math.PI) d -= Math.PI * 2;
+    if (d < -Math.PI) d += Math.PI * 2;
+    this.install = { meshes, anchor, t: 0, yaw0: this.yaw, yaw1: this.yaw + d, hit: false, puffs: [] };
+  }
+
+  /** Animaation vaihe (dt sekunteina); palauttaa false, kun animaatio on ohi. */
+  stepInstall(dt) {
+    const A = this.install;
+    A.t += dt;
+    const TURN = 0.6, FLASH = 1.0, HOLD = 2.2;
+    const k = Math.min(1, A.t / TURN);
+    this.yaw = A.yaw0 + (A.yaw1 - A.yaw0) * (k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2);
+    if (!A.hit && A.t >= TURN) {
+      A.hit = true;
+      // Osa keltaiseksi hehkuvaksi (materiaalit kopioidaan, ettei muu kori välähdä)
+      A.orig = A.meshes.map((m) => m.material);
+      A.meshes.forEach((m) => {
+        m.material = m.material.clone();
+        if (!m.material.emissive) m.material.emissive = new THREE.Color();
+      });
+      this.spawnPuff(A);
+      dispatchEvent(new Event('part-installed'));
+    }
+    if (A.hit) {
+      const f = Math.min(1, (A.t - TURN) / FLASH);
+      const glow = Math.max(0, Math.sin(f * Math.PI * 3)) * (1 - f) * 2.2 + (f < 1 ? 0 : 0);
+      A.meshes.forEach((m) => {
+        m.material.emissive.setRGB(1, 0.78, 0.1);
+        m.material.emissiveIntensity = glow;
+      });
+      if (f >= 1 && A.orig) {
+        A.meshes.forEach((m, i) => { m.material.dispose(); m.material = A.orig[i]; });
+        A.orig = null;
+      }
+      this.stepPuff(A, dt);
+    }
+    if (A.t >= HOLD) { this.endInstall(); return false; }
+    return true;
+  }
+
+  /** Valkoinen pölypöllähdys ja keltaisia kipinöitä osan kohdalta. */
+  spawnPuff(A) {
+    const geo = (this.puffGeo ??= new THREE.IcosahedronGeometry(0.09, 0));
+    const out = new THREE.Vector3(A.anchor.x, 0, A.anchor.z).normalize();
+    for (let i = 0; i < 26; i++) {
+      const spark = i >= 18;
+      const mat = new THREE.MeshBasicMaterial({ color: spark ? 0xffc21a : 0xffffff, transparent: true, opacity: spark ? 1 : 0.85, depthWrite: false });
+      const m = new THREE.Mesh(geo, mat);
+      m.position.copy(A.anchor);
+      const v = new THREE.Vector3((Math.random() - 0.5) * 2, Math.random() * 1.2 + 0.3, (Math.random() - 0.5) * 2)
+        .addScaledVector(out, 1.2).normalize().multiplyScalar(spark ? 3 + Math.random() * 2 : 1 + Math.random() * 1.4);
+      m.scale.setScalar(spark ? 0.35 : 0.6 + Math.random() * 0.6);
+      m.userData = { v, spark, life: spark ? 0.5 + Math.random() * 0.3 : 0.9 + Math.random() * 0.4, age: 0 };
+      this.model.add(m);
+      A.puffs.push(m);
+    }
+  }
+
+  stepPuff(A, dt) {
+    for (const m of A.puffs) {
+      const u = m.userData;
+      if (!m.visible) continue;
+      u.age += dt;
+      const k = u.age / u.life;
+      if (k >= 1) { m.visible = false; continue; }
+      m.position.addScaledVector(u.v, dt);
+      if (u.spark) u.v.y -= 9 * dt;
+      else { u.v.multiplyScalar(1 - 2.5 * dt); m.scale.multiplyScalar(1 + 1.8 * dt); }
+      m.material.opacity = (u.spark ? 1 : 0.85) * (1 - k);
+    }
+  }
+
+  endInstall() {
+    const A = this.install;
+    if (!A) return;
+    if (A.orig) A.meshes.forEach((m, i) => { m.material.dispose(); m.material = A.orig[i]; });
+    for (const m of A.puffs) { m.removeFromParent(); m.material.dispose(); }
+    this.install = null;
   }
 
   /** Näppäimet: ↑↓ osa, ←→ sarake, Q/E auto, Enter/Space osta. Vahvistusikkunassa Enter = osta,
@@ -308,6 +410,7 @@ export class UpgradeView {
 
   setModel(def) {
     if (!this.renderer) this.initRenderer();
+    this.endInstall();
     if (this.model) {
       this.turntable.remove(this.model);
       disposeTree(this.model);
@@ -339,7 +442,9 @@ export class UpgradeView {
       this.raf = requestAnimationFrame(loop);
       const dt = Math.min(0.05, (t - this.last) / 1000);
       this.last = t;
-      if (this.drag == null) this.yaw += dt * SPIN;
+      if (this.install) {
+        if (this.stepInstall(dt)) this.drag = null;
+      } else if (this.drag == null) this.yaw += dt * SPIN;
       this.turntable.rotation.y = this.yaw;
       this.resize();
       this.renderer.render(this.scene, this.camera);

@@ -203,6 +203,7 @@ export class GameAudio {
     this.engineBus = gain(DRIVE_MOTOR, this.master);
     this.surfaceBus = gain(DRIVE_SURFACE, this.master);
     this.fxBus = gain(1, this.master);
+    this.uiBus = gain(0.9, comp);   // valikon äänet (soivat myös valikossa, jossa pelin äänet ovat hiljaa)
 
     this.noiseBuf = this.makeNoise(2);
     this.crackleBuf = this.makeCrackle(2, 700);
@@ -607,6 +608,34 @@ export class GameAudio {
     f.connect(g);
     o.start(t);
     o.stop(t + dur + 0.05);
+  }
+
+  /** Viritysosan asennus (Tune car): mutterinväännin surisee, sitten metallinen loksahdus. */
+  partInstalled() {
+    if (!this.ctx || this.muted) return;
+    const prev = this.fxBus;
+    this.fxBus = this.uiBus;   // apufunktiot soittavat fxBusiin
+    try {
+      for (let i = 0; i < 4; i++) this.noiseBurst('bandpass', 2600 + i * 150, 2.5, 0.05, 0.22, i * 0.055);   // trrrt
+      const t = this.ctx.currentTime + 0.26;
+      // Matala tömähdys
+      const g = this.gainNode(0, this.uiBus);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.55, t + 0.006);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
+      const o = this.ctx.createOscillator();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(140, t);
+      o.frequency.exponentialRampToValueAtTime(55, t + 0.2);
+      o.connect(g);
+      o.start(t);
+      o.stop(t + 0.25);
+      // Metallinen kalahdus ja helinä
+      this.noiseBurst('bandpass', 1800, 1.2, 0.06, 0.35, 0.26);
+      this.ring([380, 610, 990, 1530], 0.45, 0.09, 0.265);
+    } finally {
+      this.fxBus = prev;
+    }
   }
 
   /** Metallinen sointi (peltiä, korin rutinaa): pari epäharmonista ääntä nopeasti vaimeten. */

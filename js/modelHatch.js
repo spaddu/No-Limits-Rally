@@ -51,8 +51,34 @@ function bodyProfile(wheelX) {
   return shapeFrom(pts);
 }
 
-export function buildHatchBody({ add, paint, dark, glass, headlight, taillight }, C) {
+/** Konepellin pinnan korkeus keskilinjalla kohdassa x (korin profiili + viiste). */
+function hoodY(x) {
+  if (x >= 1.6) return 0.17 + ((x - 1.6) / 0.4) * (0.07 - 0.17) + BEVEL;
+  return 0.17 + ((1.6 - x) / 0.74) * (0.24 - 0.17) + BEVEL;
+}
+const HOOD_TILT = Math.atan2(0.24 - 0.17, 0.86 - 1.6);   // konepellin kaltevuus (rad, keula alempana)
+
+/** Korin kavennus leveyssuunnassa kohdassa (x, y): keula, perä ja pyöristetty olkalinja. */
+function bodyTaper(x, y) {
+  let f = 1;
+  if (x > 1.5) f -= 0.13 * Math.min(1, (x - 1.5) / 0.6) ** 1.5;      // keula kapenee
+  if (x < -1.65) f -= 0.08 * Math.min(1, (-1.65 - x) / 0.4) ** 1.5;  // perä kapenee
+  if (y > 0.08) f -= 0.07 * Math.min(1, (y - 0.08) / 0.25);          // pyöristetty olkalinja
+  return f;
+}
+
+const carbonMat = () => new THREE.MeshStandardMaterial({ color: '#141518', flatShading: true, roughness: 0.32, metalness: 0.35 });
+
+/**
+ * parts = käytössä olevat viritysosat (upgrades.js): näkyvät muutokset
+ *   engine  ilmanottoaukko konepellissä      gearbox  tuplapakoputki
+ *   brakes  levikkeet ja leveät helmat       weight   hiilikuitukonepelti
+ *   (tyres = vanteet: addHatchRim, wing = takasiipi: upgrades.js)
+ */
+export function buildHatchBody({ add, tagPart = () => {}, paint, dark, glass, headlight, taillight }, C, parts = []) {
   const V = (x, y, z) => new THREE.Vector3(x, y, z);
+  const has = (id) => parts.includes(id);
+  const carbon = has('weight') ? carbonMat() : null;
 
   /** Ohut palkki kahden pisteen välille. */
   const beam = (a, b, t, material) => {
@@ -70,14 +96,7 @@ export function buildHatchBody({ add, paint, dark, glass, headlight, taillight }
   });
   body.translate(0, 0, -depth / 2);
   const bp = body.getAttribute('position');
-  for (let i = 0; i < bp.count; i++) {
-    const x = bp.getX(i), y = bp.getY(i);
-    let f = 1;
-    if (x > 1.5) f -= 0.13 * Math.min(1, (x - 1.5) / 0.6) ** 1.5;      // keula kapenee
-    if (x < -1.65) f -= 0.08 * Math.min(1, (-1.65 - x) / 0.4) ** 1.5;  // perä kapenee
-    if (y > 0.08) f -= 0.07 * Math.min(1, (y - 0.08) / 0.25);          // pyöristetty olkalinja
-    bp.setZ(i, bp.getZ(i) * f);
-  }
+  for (let i = 0; i < bp.count; i++) bp.setZ(i, bp.getZ(i) * bodyTaper(bp.getX(i), bp.getY(i)));
   body.computeVertexNormals();
   add(body, paint, 0, 0, 0);
 
@@ -147,7 +166,84 @@ export function buildHatchBody({ add, paint, dark, glass, headlight, taillight }
   }
   add(new THREE.BoxGeometry(0.02, 0.1, 0.44), mat('#f2f2ee'), -2.085, -0.08, 0);  // tyhjä kilpi
   add(new THREE.BoxGeometry(0.1, 0.12, 1.3), dark, -2.06, -0.38, 0);              // takahelma
-  add(new THREE.CylinderGeometry(0.065, 0.065, 0.14, 8).rotateZ(Math.PI / 2), mat('#9a9ca2', { metalness: 0.6, roughness: 0.3 }), -2.1, -0.4, 0);
+  const chrome = mat('#9a9ca2', { metalness: 0.6, roughness: 0.3 });
+  if (has('gearbox')) {
+    // Tuplapakoputki: isommat putket sivuittain, tummat suuaukot
+    tagPart('gearbox');
+    for (const z of [-0.15, 0.15]) {
+      add(new THREE.CylinderGeometry(0.075, 0.075, 0.2, 10).rotateZ(Math.PI / 2), chrome, -2.11, -0.4, z);
+      add(new THREE.CylinderGeometry(0.052, 0.052, 0.02, 10).rotateZ(Math.PI / 2), dark, -2.21, -0.4, z);
+    }
+    tagPart(null);
+  } else {
+    add(new THREE.CylinderGeometry(0.065, 0.065, 0.14, 8).rotateZ(Math.PI / 2), chrome, -2.1, -0.4, 0);
+  }
+
+  // --- Viritysosat -----------------------------------------------------------
+  // Hiilikuitukonepelti: musta kiiltävä paneeli konepellin päälle (pelti on osa korin profiilia)
+  if (carbon) {
+    tagPart('weight');
+    // Ohut levy konepellin profiilin mukaan (tuulilasista keulaan), kavennettu samoin kuin kori
+    const T = 0.012, TH = 0.03;
+    const xs = [];
+    for (let x = 0.9; x < 2.02; x += 0.08) xs.push(x);
+    xs.push(2.02);
+    const pts = [...xs.map((x) => [x, hoodY(x) + T]), ...xs.slice().reverse().map((x) => [x, hoodY(x) + T - TH])];
+    const panel = new THREE.ExtrudeGeometry(shapeFrom(pts), { depth: 1, bevelEnabled: false }).translate(0, 0, -0.5);
+    const pp = panel.getAttribute('position');
+    for (let i = 0; i < pp.count; i++) {
+      const x = pp.getX(i);
+      const half = (HALF_W - 0.03) * bodyTaper(x, hoodY(x) - BEVEL);
+      pp.setZ(i, pp.getZ(i) * 2 * half);
+    }
+    panel.computeVertexNormals();
+    add(panel, carbon, 0, 0, 0);
+    tagPart(null);
+  }
+
+  // Ilmanottoaukko: korin värinen kiila konepellin (tai hiilikuitupaneelin) päällä, aukko eteenpäin
+  if (has('engine')) {
+    tagPart('engine');
+    const scoopX = 1.2;
+    const shape = shapeFrom([[0.28, 0], [-0.24, 0], [-0.24, 0.11], [0.12, 0.11]]);
+    const tilt = HOOD_TILT + Math.PI;   // pellin suuntaan (keula alempana)
+    const base = hoodY(scoopX) + (carbon ? 0.022 : 0.005);   // hiilikuitupaneelin päälle
+    const place = (g) => g.rotateZ(tilt).translate(scoopX, base, 0);
+    const scoop = new THREE.ExtrudeGeometry(shape, { depth: 0.52, bevelEnabled: false }).translate(0, 0, -0.26);
+    add(place(scoop), paint, 0, 0, 0);
+    // Aukko: tumma levy viistossa etupinnassa
+    const n = Math.atan2(0.12, 0.11);   // etupinnan normaalin suunta
+    const hole = new THREE.BoxGeometry(0.025, 0.1, 0.44).rotateZ(n)
+      .translate(0.2 + Math.cos(n) * 0.006, 0.055 + Math.sin(n) * 0.006, 0);
+    add(place(hole), dark, 0, 0, 0);
+    tagPart(null);
+  }
+
+  // Levikkeet ja leveät helmat (jarrupaketti): korin väriset lokasuojien levikkeet pyöränkaarille
+  if (has('brakes')) {
+    tagPart('brakes');
+    const flare = new THREE.Shape();
+    const RO = 0.68, RI = 0.56, N = 10;
+    for (let i = 0; i <= N; i++) {
+      const a = (i / N) * Math.PI;
+      if (i === 0) flare.moveTo(RO * Math.cos(a), RO * Math.sin(a)); else flare.lineTo(RO * Math.cos(a), RO * Math.sin(a));
+    }
+    for (let i = N; i >= 0; i--) {
+      const a = (i / N) * Math.PI;
+      flare.lineTo(RI * Math.cos(a), RI * Math.sin(a));
+    }
+    for (const s of [-1, 1]) {
+      for (const wx of [-C.wheelX, C.wheelX]) {
+        const g = new THREE.ExtrudeGeometry(flare, { depth: 0.16, bevelEnabled: false }).translate(wx, SILL + 0.02, s > 0 ? 0.86 : -1.02);
+        add(g, paint, 0, 0, 0);
+      }
+      // Leveä helma pyöränkaarien välissä
+      add(new THREE.BoxGeometry(2 * (C.wheelX - RO) + 0.02, 0.14, 0.14), paint, 0, SILL + 0.05, s * 0.95);
+    }
+    add(new THREE.BoxGeometry(0.34, 0.04, 1.74), paint, 2.0, -0.53, 0);      // leveämpi etuhelma
+    add(new THREE.BoxGeometry(0.16, 0.1, 1.74), paint, -2.04, -0.46, 0);     // leveämpi takahelma
+    tagPart(null);
+  }
 
   // Antenni katolla
   beam(V(-0.45, ROOF + 0.03, 0), V(-0.75, ROOF + 0.38, 0), 0.016, dark);
@@ -158,9 +254,10 @@ export function buildHatchBody({ add, paint, dark, glass, headlight, taillight }
 }
 
 /** Viisipuolaisen vanteen tummat aukot pyörän pyörivään osaan. */
-export function addHatchRim(spin, C, rimMat, darkMat) {
+export function addHatchRim(spin, C, rimMat, darkMat, parts = []) {
   const R = C.wheelRadius;
   const W = C.wheelWidth;
+  if (parts.includes('tyres')) return addSportRim(spin, R, W, darkMat);
   const disc = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.7, R * 0.7, W + 0.02, 15).rotateX(Math.PI / 2), rimMat);
   spin.add(disc);
   const holeGeo = new THREE.BoxGeometry(R * 0.3, R * 0.2, W + 0.035);
@@ -173,4 +270,24 @@ export function addHatchRim(spin, C, rimMat, darkMat) {
   }
   const cap = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.12, R * 0.12, W + 0.045, 6).rotateX(Math.PI / 2), rimMat);
   spin.add(cap);
+}
+
+/** Viritetty vanne (Rally tyres): kultainen kymmenpuolainen kilpavanne, tumma keskiö. */
+function addSportRim(spin, R, W, darkMat) {
+  const gold = new THREE.MeshStandardMaterial({ color: '#e0a92e', flatShading: true, roughness: 0.3, metalness: 0.65 });
+  spin.add(new THREE.Mesh(new THREE.CylinderGeometry(R * 0.76, R * 0.76, W + 0.02, 20).rotateX(Math.PI / 2), gold));
+  // Puolien väliset aukot: kapeat tummat raot
+  const holeGeo = new THREE.BoxGeometry(R * 0.34, R * 0.09, W + 0.035);
+  for (let k = 0; k < 10; k++) {
+    const a = (k / 10) * Math.PI * 2;
+    const h = new THREE.Mesh(holeGeo, darkMat);
+    h.position.set(Math.cos(a) * R * 0.47, Math.sin(a) * R * 0.47, 0);
+    h.rotation.z = a;
+    spin.add(h);
+  }
+  // Ulkokehä ja keskiö
+  spin.add(new THREE.Mesh(new THREE.TorusGeometry(R * 0.72, R * 0.035, 4, 20), gold).translateZ(W / 2 + 0.012));
+  spin.add(new THREE.Mesh(new THREE.TorusGeometry(R * 0.72, R * 0.035, 4, 20), gold).translateZ(-W / 2 - 0.012));
+  spin.add(new THREE.Mesh(new THREE.CylinderGeometry(R * 0.15, R * 0.15, W + 0.05, 6).rotateX(Math.PI / 2), darkMat));
+  spin.traverse((o) => { if (o.isMesh && o.material !== spin.children[0]?.material) o.userData.part = 'tyres'; });
 }
