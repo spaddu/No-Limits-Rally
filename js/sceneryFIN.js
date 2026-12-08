@@ -261,7 +261,22 @@ export function buildFinland({ scene, world, RAPIER, terrain, road, layout, rand
         if (dd < bd) { bd = dd; bs = k; }
       }
       const yaw = Math.atan2(road.xs[bs] - x, road.zs[bs] - z);
-      const base = Math.min(H(x, z), H(x + 5, z), H(x - 5, z), H(x, z + 5), H(x, z - 5)) - 0.4;
+      // Talon ja ladon pohjan korkeudet erikseen omista nurkistaan (paikallinen u, v → maailma);
+      // liian kalteva paikka hylätään, ettei rakennus jää ilmaan tai maan sisään
+      const cy = Math.cos(yaw), sy = Math.sin(yaw);
+      const footprint = (u0, u1, v0, v1) => {
+        const hs = [];
+        for (const u of [u0, (u0 + u1) / 2, u1]) for (const v of [v0, (v0 + v1) / 2, v1]) {
+          hs.push(H(x + u * cy + v * sy, z - u * sy + v * cy));
+        }
+        return { min: Math.min(...hs), max: Math.max(...hs) };
+      };
+      const fh = footprint(-4.6, 4.6, -3.1, 3.1);
+      const fb = footprint(7.4, 18.6, -7.9, -0.1);
+      if (fh.max - fh.min > 2.2 || fb.max - fb.min > 2.6) continue;
+      // Lattia rinteen yläreunan tasolle; seinät jatkuvat alas rinteen alapäähän (ei rakoa)
+      const base = fh.max - 0.3;
+      const barnY = fb.max - 0.3 - base;   // ladon lattia suhteessa taloon
       const g = new THREE.Group();
       g.position.set(x, base, z);
       g.rotation.y = yaw;
@@ -274,7 +289,8 @@ export function buildFinland({ scene, world, RAPIER, terrain, road, layout, rand
       };
       // Asuinrakennus
       const wh = 4.2;
-      add(new THREE.BoxGeometry(9, wh, 6), red, 0, wh / 2, 0);
+      const sink = fh.max - fh.min;
+      add(new THREE.BoxGeometry(9, wh + sink, 6), red, 0, (wh - sink) / 2, 0);
       add(gableRoofGeometry(9, 2.2, 6, 0.4), roofDark, 0, wh + 1.1, 0);
       for (const [cx, cz] of [[4.5, 3], [-4.5, 3], [4.5, -3], [-4.5, -3]]) add(new THREE.BoxGeometry(0.25, wh, 0.25), white, cx, wh / 2, cz);
       for (const wx of [-2.8, 0, 2.8]) {
@@ -284,13 +300,14 @@ export function buildFinland({ scene, world, RAPIER, terrain, road, layout, rand
       add(new THREE.BoxGeometry(1.1, 2.1, 0.1), white, -4.0 + 0.8, 1.45, 3.03);
       add(new THREE.BoxGeometry(0.7, 1.4, 0.7), red, 2, wh + 1.7, -1);   // savupiippu
       // Lato sivulla
-      add(new THREE.BoxGeometry(11, 5, 7.5), barnRed, 13, 2.5, -4);
-      add(gableRoofGeometry(11, 2.6, 7.5, 0.4), roofDark, 13, 5 + 1.3, -4);
-      add(new THREE.BoxGeometry(3.6, 3.6, 0.1), white, 13, 1.8, -0.2);
+      const bw = 5 + (fb.max - fb.min);
+      add(new THREE.BoxGeometry(11, bw, 7.5), barnRed, 13, barnY + 5 - bw / 2, -4);
+      add(gableRoofGeometry(11, 2.6, 7.5, 0.4), roofDark, 13, barnY + 5 + 1.3, -4);
+      add(new THREE.BoxGeometry(3.6, 3.6, 0.1), white, 13, barnY + 1.8, -0.2);
       scene.add(g);
       const cos = Math.cos(yaw), sin = Math.sin(yaw);
       addBoxCollider(world, RAPIER, body, x, base + wh / 2, z, 4.6, wh / 2 + 0.5, 3.1, yaw);
-      addBoxCollider(world, RAPIER, body, x + 13 * cos - 4 * sin, base + 2.5, z - 13 * sin - 4 * cos, 5.6, 2.8, 3.8, yaw);
+      addBoxCollider(world, RAPIER, body, x + 13 * cos - 4 * sin, base + barnY + 2.5, z - 13 * sin - 4 * cos, 5.6, 2.8, 3.8, yaw);
       taken.push([x, z, 20]);
       break;
     }

@@ -79,7 +79,7 @@ export const TRACKS = [
     road: FIN1,
     scenery: {
       trees: 2600, seed: 99, legacyDistance: true, farmsteads: [{ at: 519, side: -1 }],
-      cottages: [{ at: 1695, side: 1 }],   // mummonmökki maalin jälkeen oikealla
+      cottages: [{ at: 1497, side: -1 }],  // mummonmökki maalin jälkeen vasemmalla
     },
   },
   {
