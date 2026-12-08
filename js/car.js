@@ -202,7 +202,7 @@ export class Car {
       buildHatchBody({ add, tagPart, paint, dark, glass, headlight, taillight }, C, this.upgrades);
     } else if (M.style === 'retro') {
       // 70-luvun ralli-sedan (js/modelRetro.js)
-      buildRetroBody({ add, paint, dark, glass, headlight, taillight }, C, M);
+      buildRetroBody({ add, tagPart, paint, dark, glass, headlight, taillight }, C, M, this.upgrades);
     } else if (M.style === 'wrc') {
       // Rally1-tyylinen kilpa-auto (js/modelWrc.js)
       buildWrcBody({ add, paint, dark, glass, headlight, taillight }, C, M);
@@ -281,7 +281,7 @@ export class Car {
       rm.castShadow = true;
       spin.add(t);
       if (M.style === 'hatch') addHatchRim(spin, C, rim, dark, this.upgrades);
-      else if (M.style === 'retro') addRetroRim(spin, C, rim, dark);
+      else if (M.style === 'retro') addRetroRim(spin, C, rim, dark, this.upgrades);
       else if (M.style === 'wrc') addWrcRim(spin, C, dark);
       else spin.add(rm);
       pivot.add(spin);

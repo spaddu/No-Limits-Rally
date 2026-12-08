@@ -31,6 +31,20 @@ function mat(color, extra = {}) {
   return new THREE.MeshStandardMaterial({ color, flatShading: true, roughness: 0.6, metalness: 0.05, ...extra });
 }
 
+/** Korin kavennus leveyssuunnassa kohdassa (x, y): keula, perä ja olkalinja. */
+function bodyTaper(x, y) {
+  let f = 1;
+  if (x > 1.85) f -= 0.04 * Math.min(1, (x - 1.85) / 0.3);
+  if (x < -1.85) f -= 0.04 * Math.min(1, (-1.85 - x) / 0.25);
+  if (y > 0.22) f -= 0.04 * Math.min(1, (y - 0.22) / 0.1);
+  return f;
+}
+
+/** Konepellin pinnan korkeus kohdassa x (suora pelti 0.8 → 2.06, + viiste). */
+const hoodSurface = (x) => 0.27 + ((x - 0.8) / (2.06 - 0.8)) * (0.22 - 0.27) + BEVEL;
+
+const carbonMat = () => mat('#141518', { roughness: 0.32, metalness: 0.35 });
+
 /** Korin sivuprofiili: pitkä suora konepelti, pysty keula ja tavaratila. */
 function bodyProfile(wheelX) {
   const pts = [[-2.03, -0.33], [-1.95, SILL]];
@@ -75,8 +89,15 @@ function raceNumberTexture() {
   return numberTex;
 }
 
-export function buildRetroBody({ add, paint, dark, glass, headlight, taillight }, C, M) {
+/**
+ * parts = käytössä olevat viritysosat (upgrades.js): näkyvät muutokset
+ *   engine  ilmanottoaukko konepellissä      gearbox  tuplapakoputki
+ *   brakes  levikkeet ja leveät helmat       weight   hiilikuitukonepelti
+ *   (tyres = vanteet: addRetroRim, wing = takasiipi: upgrades.js)
+ */
+export function buildRetroBody({ add, tagPart = () => {}, paint, dark, glass, headlight, taillight }, C, M, parts = []) {
   const V = (x, y, z) => new THREE.Vector3(x, y, z);
+  const has = (id) => parts.includes(id);
   const accent = mat(M.accent ?? '#c51f2a', { roughness: 0.45 });
   const accent2 = mat(M.accent2 ?? '#1d4ea3', { roughness: 0.45 });
   const chrome = mat('#d9dde2', { roughness: 0.25, metalness: 0.7 });
@@ -98,14 +119,7 @@ export function buildRetroBody({ add, paint, dark, glass, headlight, taillight }
   });
   body.translate(0, 0, -depth / 2);
   const bp = body.getAttribute('position');
-  for (let i = 0; i < bp.count; i++) {
-    const x = bp.getX(i), y = bp.getY(i);
-    let f = 1;
-    if (x > 1.85) f -= 0.04 * Math.min(1, (x - 1.85) / 0.3);
-    if (x < -1.85) f -= 0.04 * Math.min(1, (-1.85 - x) / 0.25);
-    if (y > 0.22) f -= 0.04 * Math.min(1, (y - 0.22) / 0.1);
-    bp.setZ(i, bp.getZ(i) * f);
-  }
+  for (let i = 0; i < bp.count; i++) bp.setZ(i, bp.getZ(i) * bodyTaper(bp.getX(i), bp.getY(i)));
   body.computeVertexNormals();
   add(body, paint, 0, 0, 0);
 
@@ -136,14 +150,54 @@ export function buildRetroBody({ add, paint, dark, glass, headlight, taillight }
   }
 
   // --- Teippaus ----------------------------------------------------------------
-  // Konepelti punaisena valkoisin raidoin
+  // Konepelti punaisena valkoisin raidoin (hiilikuitukonepellin kanssa ei teippausta)
   const hoodTilt = Math.atan2(0.27 - 0.22, 2.06 - 0.8);
   const hoodY = 0.27 + BEVEL - Math.tan(hoodTilt) * (1.44 - 0.8) + 0.012;
-  const hood = add(new THREE.BoxGeometry(1.24, 0.02, 1.36), accent, 1.44, hoodY, 0);
-  hood.rotation.z = -hoodTilt;
-  for (const z of [-0.4, -0.2, 0.2, 0.4]) {
-    const st = add(new THREE.BoxGeometry(1.24, 0.022, 0.045), white, 1.44, hoodY + 0.001, z);
-    st.rotation.z = -hoodTilt;
+  if (has('weight')) {
+    // Hiilikuitukonepelti: ohut levy pellin muodon mukaan tuulilasista keulan reunaan
+    tagPart('weight');
+    const T = 0.012, TH = 0.03;
+    const xs = [];
+    for (let x = 0.84; x < 2.08; x += 0.1) xs.push(x);
+    xs.push(2.08);
+    const pts = [...xs.map((x) => [x, hoodSurface(x) + T]), ...xs.slice().reverse().map((x) => [x, hoodSurface(x) + T - TH])];
+    const panel = new THREE.ExtrudeGeometry(shapeFrom(pts), { depth: 1, bevelEnabled: false }).translate(0, 0, -0.5);
+    const pp = panel.getAttribute('position');
+    for (let i = 0; i < pp.count; i++) {
+      const x = pp.getX(i);
+      pp.setZ(i, pp.getZ(i) * 2 * (HALF_W - 0.03) * bodyTaper(x, hoodSurface(x) - BEVEL));
+    }
+    panel.computeVertexNormals();
+    add(panel, carbonMat(), 0, 0, 0);
+    // Valkoiset raidat kuten punaisessa pellissä
+    const sy = hoodSurface(1.44) + T + 0.002;
+    for (const z of [-0.4, -0.2, 0.2, 0.4]) {
+      const st = add(new THREE.BoxGeometry(1.24, 0.006, 0.045), white, 1.44, sy, z);
+      st.rotation.z = -hoodTilt;
+    }
+    // Valkoiset vauhtiraidat punaiseen kattoon
+    for (const z of [-0.13, 0.13]) add(new THREE.BoxGeometry(1.06, 0.006, 0.09), white, -0.38, ROOF + 0.042, z);
+    tagPart(null);
+  } else {
+    const hood = add(new THREE.BoxGeometry(1.24, 0.02, 1.36), accent, 1.44, hoodY, 0);
+    hood.rotation.z = -hoodTilt;
+    for (const z of [-0.4, -0.2, 0.2, 0.4]) {
+      const st = add(new THREE.BoxGeometry(1.24, 0.022, 0.045), white, 1.44, hoodY + 0.001, z);
+      st.rotation.z = -hoodTilt;
+    }
+  }
+
+  // Ilmanottoaukko (moottori): korostusvärinen kiila pellin keskellä raitojen välissä, aukko eteen
+  if (has('engine')) {
+    tagPart('engine');
+    const sx = 1.3;
+    const base = hoodSurface(sx) + (has('weight') ? 0.012 : 0.02);
+    const place = (g) => g.rotateZ(-hoodTilt).translate(sx, base, 0);
+    const shape = shapeFrom([[0.3, 0], [-0.26, 0], [-0.26, 0.12], [0.14, 0.12]]);
+    add(place(new THREE.ExtrudeGeometry(shape, { depth: 0.34, bevelEnabled: false }).translate(0, 0, -0.17)), accent, 0, 0, 0);
+    const n = Math.atan2(0.16, 0.12);
+    add(place(new THREE.BoxGeometry(0.025, 0.1, 0.28).rotateZ(n).translate(0.22 + Math.cos(n) * 0.006, 0.06 + Math.sin(n) * 0.006, 0)), dark, 0, 0, 0);
+    tagPart(null);
   }
   // Kylkiraidat: punainen edessä, sininen takakyljessä; numerokilpi ovessa
   const sideOut = HALF_W + 0.006;
@@ -201,13 +255,49 @@ export function buildRetroBody({ add, paint, dark, glass, headlight, taillight }
   }
   add(new THREE.BoxGeometry(0.1, 0.09, 1.84), chrome, -2.1, -0.2, 0);          // takapuskuri
   add(new THREE.BoxGeometry(0.02, 0.1, 0.42), white, -2.1, 0.02, 0);         // tyhjä kilpi
-  add(new THREE.CylinderGeometry(0.05, 0.05, 0.2, 8).rotateZ(Math.PI / 2), chrome, -2.08, -0.42, 0.55); // pakoputki
+  if (has('gearbox')) {
+    // Tuplapakoputki: kaksi isompaa putkea rinnakkain, tummat suuaukot
+    tagPart('gearbox');
+    for (const z of [0.44, 0.64]) {
+      add(new THREE.CylinderGeometry(0.068, 0.068, 0.24, 10).rotateZ(Math.PI / 2), chrome, -2.1, -0.42, z);
+      add(new THREE.CylinderGeometry(0.048, 0.048, 0.02, 10).rotateZ(Math.PI / 2), dark, -2.22, -0.42, z);
+    }
+    tagPart(null);
+  } else {
+    add(new THREE.CylinderGeometry(0.05, 0.05, 0.2, 8).rotateZ(Math.PI / 2), chrome, -2.08, -0.42, 0.55); // pakoputki
+  }
+
+  // Levikkeet ja leveät helmat (jarrupaketti): korin väriset lokasuojien levikkeet pyöränkaarille
+  if (has('brakes')) {
+    tagPart('brakes');
+    const flare = new THREE.Shape();
+    const RO = 0.69, RI = 0.56, N = 10;
+    for (let i = 0; i <= N; i++) {
+      const a = (i / N) * Math.PI;
+      if (i === 0) flare.moveTo(RO * Math.cos(a), RO * Math.sin(a)); else flare.lineTo(RO * Math.cos(a), RO * Math.sin(a));
+    }
+    for (let i = N; i >= 0; i--) {
+      const a = (i / N) * Math.PI;
+      flare.lineTo(RI * Math.cos(a), RI * Math.sin(a));
+    }
+    for (const s of [-1, 1]) {
+      for (const wx of [-C.wheelX, C.wheelX]) {
+        const g = new THREE.ExtrudeGeometry(flare, { depth: 0.17, bevelEnabled: false }).translate(wx, SILL + 0.02, s > 0 ? 0.84 : -1.01);
+        add(g, paint, 0, 0, 0);
+      }
+      add(new THREE.BoxGeometry(2 * (C.wheelX - RO) + 0.02, 0.14, 0.15), paint, 0, SILL + 0.05, s * 0.94);  // leveä helma
+    }
+    add(new THREE.BoxGeometry(0.3, 0.05, 1.8), paint, 2.06, -0.49, 0);     // etuhelma puskurin alla
+    add(new THREE.BoxGeometry(0.2, 0.08, 1.8), paint, -2.0, -0.44, 0);     // takahelma
+    tagPart(null);
+  }
 }
 
-/** Peltivanne: hopea levy, pieni reikärivi ja napakapseli. */
-export function addRetroRim(spin, C, rimMat, darkMat) {
+/** Peltivanne: hopea levy, pieni reikärivi ja napakapseli. Rally tyres: kultainen kilpavanne. */
+export function addRetroRim(spin, C, rimMat, darkMat, parts = []) {
   const R = C.wheelRadius;
   const W = C.wheelWidth;
+  if (parts.includes('tyres')) return addMiniliteRim(spin, R, W, darkMat);
   spin.add(new THREE.Mesh(new THREE.CylinderGeometry(R * 0.66, R * 0.66, W + 0.02, 14).rotateX(Math.PI / 2), rimMat));
   const holeGeo = new THREE.CylinderGeometry(R * 0.07, R * 0.07, W + 0.034, 6).rotateX(Math.PI / 2);
   for (let k = 0; k < 8; k++) {
@@ -217,4 +307,24 @@ export function addRetroRim(spin, C, rimMat, darkMat) {
     spin.add(h);
   }
   spin.add(new THREE.Mesh(new THREE.CylinderGeometry(R * 0.22, R * 0.25, W + 0.05, 10).rotateX(Math.PI / 2), rimMat));
+}
+
+/** Viritetty vanne (Rally tyres): 70-luvun tyyliin kultainen kahdeksanpuolainen kilpavanne. */
+function addMiniliteRim(spin, R, W, darkMat) {
+  const gold = mat('#e0a92e', { roughness: 0.3, metalness: 0.65 });
+  const first = spin.children.length;
+  spin.add(new THREE.Mesh(new THREE.CylinderGeometry(R * 0.74, R * 0.74, W + 0.02, 20).rotateX(Math.PI / 2), gold));
+  // Puolien väliset aukot: leveät tummat ikkunat
+  const holeGeo = new THREE.CylinderGeometry(R * 0.13, R * 0.13, W + 0.035, 8).rotateX(Math.PI / 2).scale(1.35, 1, 1);
+  for (let k = 0; k < 8; k++) {
+    const a = (k / 8) * Math.PI * 2 + Math.PI / 8;
+    const h = new THREE.Mesh(holeGeo, darkMat);
+    h.position.set(Math.cos(a) * R * 0.46, Math.sin(a) * R * 0.46, 0);
+    h.rotation.z = a;
+    spin.add(h);
+  }
+  spin.add(new THREE.Mesh(new THREE.TorusGeometry(R * 0.71, R * 0.035, 4, 20), gold).translateZ(W / 2 + 0.012));
+  spin.add(new THREE.Mesh(new THREE.TorusGeometry(R * 0.71, R * 0.035, 4, 20), gold).translateZ(-W / 2 - 0.012));
+  spin.add(new THREE.Mesh(new THREE.CylinderGeometry(R * 0.16, R * 0.16, W + 0.05, 8).rotateX(Math.PI / 2), darkMat));
+  spin.children.slice(first).forEach((o) => { o.userData.part = 'tyres'; });
 }

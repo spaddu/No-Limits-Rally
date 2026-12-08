@@ -250,10 +250,9 @@ export class Menu {
     let shots = [];
     try { shots = renderCarThumbnails(CARS.map((c) => applyUpgrades(c))); } catch (err) { console.warn('Autokuvat epäonnistuivat', err); }
     this.carShots = shots;
-    addEventListener('upgrades-changed', () => {
-      clearTimeout(this.shotTimer);
-      this.shotTimer = setTimeout(() => this.refreshCarShots(), 50);
-    });
+    // Kuvien teko vie hetken, joten se tehdään vasta Tune car -näkymästä poistuttaessa
+    // (muuten ostoanimaatio nykii)
+    addEventListener('upgrades-changed', () => { this.shotsDirty = true; });
     this.carCards = CARS.map((c, i) => {
       const card = document.createElement('button');
       card.type = 'button';
@@ -378,6 +377,10 @@ export class Menu {
     this.stepUpgrade.hidden = !onUpgrade;
     this.upgradeBtn.hidden = onSettings;   // asetuksissa ja virityksessä Done riittää
     this.upgradeView.show(onUpgrade && this.isOpen);
+    if (this.shotsDirty && !onUpgrade) {
+      this.shotsDirty = false;
+      setTimeout(() => this.refreshCarShots(), 0);
+    }
     this.settingsBtn.classList.toggle('active', this.step === 'settings');
     this.presetCards.forEach((card, k) => card.classList.toggle('selected', this.presetKeys[k] === graphicsPreset));
     const restart = GRAPHICS.antialias !== STARTUP_ANTIALIAS;
