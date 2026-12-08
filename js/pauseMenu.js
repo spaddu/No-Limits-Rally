@@ -6,7 +6,7 @@
 
 import { formatMoney } from './economy.js';
 import { formatTime } from './stage.js';
-import { starsFor, nextStarTime, starsHtml, MAX_STARS } from './stars.js';
+import { starsFor, nextStarTime, starsHtml, MAX_STARS, hasTrophy, trophyHtml } from './stars.js';
 
 /** Yhteinen pohja: napit, valinta ja näppäimet. items = [[toiminto, teksti], …]. */
 class OverlayMenu {
@@ -96,6 +96,7 @@ export class ResultsMenu extends OverlayMenu {
     this.confetti = this.root.querySelector('.res-confetti');
     this.unlocksEl = this.root.querySelector('.res-unlocks');
     this.moneyEl = this.root.querySelector('.res-money');
+    this.trophyEl = this.root.querySelector('.res-trophy');
   }
 
   /**
@@ -127,6 +128,7 @@ export class ResultsMenu extends OverlayMenu {
       const rows = [['Finish', reward.finish]];
       if (reward.stars) rows.push([`<i class="rm-stars">${'★'.repeat(reward.stars)}</i> ${reward.stars > 1 ? 'Stars' : 'Star'}`, reward.starMoney]);
       if (reward.bonus) rows.push([`New ${reward.newStars > 1 ? 'stars' : 'star'} bonus`, reward.bonus, 'bonus']);
+      if (reward.trophyBonus) rows.push(['Platinum trophy', reward.trophyBonus, 'bonus trophy-row']);
       this.moneyEl.innerHTML = rows.map(([label, v, cls], i) =>
         `<div class="rm-row${cls ? ` ${cls}` : ''}" style="--i:${i}"><span>${label}</span><b>${formatMoney(v)}</b></div>`).join('')
         + `<div class="rm-total" style="--i:${rows.length}"><span>Total</span><b>+${formatMoney(0)}</b></div>`;
@@ -202,10 +204,18 @@ export class ResultsMenu extends OverlayMenu {
     const tag = gained > 0 && before > 0 ? `<span class="new-star">+${gained} ★</span>`
       : gained > 0 ? '<span class="new-star">New!</span>' : '';
     this.starsMsg.innerHTML = `<b>${title}</b>${tag}<span>${sub}</span>`;
+    // Salainen pokaali: juhla ensimmäisellä kerralla; 3 tähden ajon jälkeen pieni vihje, jos puuttuu
+    const trophyNow = hasTrophy(trackId, time);
+    const newTrophy = trophyNow && !hasTrophy(trackId, prevBestAny);
+    const hint = stars === MAX_STARS && !trophyNow && !hasTrophy(trackId, prevBestAny);
+    this.trophyEl.className = `res-trophy${newTrophy ? ' won' : hint ? ' hint' : ''}`;
+    this.trophyEl.innerHTML = newTrophy ? `${trophyHtml('big')}<b>Platinum trophy!</b>`
+      : hint ? '<span>Faster drivers may find a hidden reward…</span>' : '';
     this.panel.classList.toggle('celebrate', stars >= 2);
     this.panel.classList.toggle('perfect', stars === MAX_STARS);
     this.confetti.textContent = '';
     if (stars >= 2) this.burst(stars === MAX_STARS ? 46 : 24);
+    if (newTrophy) this.burst(40);
   }
 
   /** Konfettipurske tulospaneelin yläosasta (CSS-animaatio). */

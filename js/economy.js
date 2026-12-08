@@ -6,26 +6,19 @@
 //      (tulosikkunassa eriteltynä: maaliin ajo ja tähdet)
 //    + uusien tähtien bonus = newStar × uudet tähdet × maan kerroin   (kertaluontoinen:
 //      vain tähdet, joita etapilta ei ole ennen saatu millään autolla)
+//    + pokaalibonus = trophy × maan kerroin, kun etapin salainen pokaali saadaan ensi kertaa
 //  Myöhemmät maat maksavat paremmin, samoin nopeampi auto. Viritys ei vaikuta palkkioon.
 //
 //  Mitoitus: kaikki osat kaikkiin autoihin maksavat ~42 100 (upgrades.js). Uusien tähtien
 //  bonuksista kertyy koko pelissä ~45 700, ja ajopalkkio on 200–1 600 ajoa kohden.
 // =============================================================================
 
-/*export const ECONOMY = {
+export const ECONOMY = {
   startMoney: 0,     // uuden pelin alkurahat (riittää ensimmäiseen osaan)
   finish: 200,          // maaliin ajosta
   perStar: 100,         // jokaisesta tämän ajon tähdestä
   newStar: 500,         // jokaisesta etapin uudesta tähdestä (kerran)
-  country: { Finland: 1, Italy: 1.25, Egypt: 1.5, USA: 1.8, Bahamas: 2.1, Scotland: 2.5 },
-  car: { etuveto: 1, takaveto: 1.15, wrc: 1.3 },   // cars.js: id
-};*/
-
-export const ECONOMY = {
-  startMoney: 100000,     // uuden pelin alkurahat (riittää ensimmäiseen osaan)
-  finish: 200,          // maaliin ajosta
-  perStar: 100,         // jokaisesta tämän ajon tähdestä
-  newStar: 500,         // jokaisesta etapin uudesta tähdestä (kerran)
+  trophy: 2000,         // salainen platinapokaali (stars.js), kerran etappia kohden
   country: { Finland: 1, Italy: 1.25, Egypt: 1.5, USA: 1.8, Bahamas: 2.1, Scotland: 2.5 },
   car: { etuveto: 1, takaveto: 1.15, wrc: 1.3 },   // cars.js: id
 };
@@ -63,15 +56,17 @@ export function spend(amount) {
 /**
  * Maaliin ajon palkkio: track = tracks.js, carId = cars.js id, stars = tämän ajon tähdet,
  * before = etapin tähdet ennen ajoa (millä tahansa autolla).
- * Palauttaa { finish, stars, starMoney, newStars, bonus, total }.
+ * newTrophy = etapin pokaali saatiin tällä ajolla ensimmäistä kertaa.
+ * Palauttaa { finish, stars, starMoney, newStars, bonus, trophyBonus, total }.
  */
-export function raceReward(track, carId, stars, before) {
+export function raceReward(track, carId, stars, before, newTrophy = false) {
   const k = (ECONOMY.country[track.country] ?? 1) * (ECONOMY.car[carId] ?? 1);
   const finish = round10(ECONOMY.finish * k);
   const starMoney = round10(ECONOMY.perStar * stars * k);
   const newStars = Math.max(0, stars - before);
   const bonus = round10(ECONOMY.newStar * newStars * (ECONOMY.country[track.country] ?? 1));
-  return { finish, stars, starMoney, newStars, bonus, total: finish + starMoney + bonus };
+  const trophyBonus = newTrophy ? round10((ECONOMY.trophy ?? 0) * (ECONOMY.country[track.country] ?? 1)) : 0;
+  return { finish, stars, starMoney, newStars, bonus, trophyBonus, total: finish + starMoney + bonus + trophyBonus };
 }
 
 export const formatMoney = (n) => `$${Math.round(n).toLocaleString('en-US')}`;

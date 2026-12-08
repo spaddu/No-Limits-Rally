@@ -9,7 +9,7 @@ import { TRACKS, COUNTRIES } from './tracks.js';
 import { CARS } from './cars.js';
 import { buildRoad } from './road.js';
 import { routeKey, loadBest, formatTime } from './stage.js';
-import { starsFor, nextStarTime, starsHtml, MAX_STARS } from './stars.js';
+import { starsFor, nextStarTime, starsHtml, MAX_STARS, hasTrophy, trophyHtml } from './stars.js';
 import { getMoney, formatMoney } from './economy.js';
 import { hasNewParts, applyUpgrades } from './upgrades.js';
 import { INGAME_MUSIC_KEY } from './audio.js';
@@ -74,6 +74,7 @@ export class Menu {
     this.prevStep = 'car';          // mihin vaiheeseen asetuksista palataan
     this.shell = document.querySelector('#menu .menu-shell');
     this.starTotal = document.getElementById('star-total');
+    this.trophyTotal = document.getElementById('trophy-total');
     this.moneyEl = document.getElementById('money');
     addEventListener('money-changed', () => { this.showMoney(true); this.updateTuneBadge(); });
     this.root = document.getElementById('menu');
@@ -223,6 +224,7 @@ export class Menu {
           <span class="ss">SS ${this.stageNum(i)}</span>${NEW_BADGE}
           <span class="len">${km(this.stageLength(i))}</span>
           <span class="card-stars"></span>
+          <span class="card-trophy">${trophyHtml()}</span>
           <span class="lock-badge"></span>
         </div>
         <div class="card-body">
@@ -420,6 +422,9 @@ export class Menu {
     const totalMax = TRACKS.length * MAX_STARS;
     this.starTotal.innerHTML = `<b>★</b><span>${total}</span><em>/ ${totalMax}</em>`;
     this.starTotal.classList.toggle('complete', total === totalMax);
+    // Pokaalilaskuri näkyy vasta ensimmäisen pokaalin jälkeen
+    this.trophyTotal.hidden = !P.trophies;
+    if (P.trophies) this.trophyTotal.innerHTML = `${trophyHtml('mini')}<span>${P.trophies}</span>`;
     this.showMoney();
     if (this.isOpen) this.tabEls[ci].scrollIntoView({ block: 'nearest', inline: 'nearest' });
 
@@ -438,6 +443,7 @@ export class Menu {
       const stars = starsFor(t.id, anyBest);
       card.querySelector('.card-stars').innerHTML = starsHtml(stars);
       card.classList.toggle('full-stars', stars === MAX_STARS);
+      card.classList.toggle('has-trophy', hasTrophy(t.id, anyBest));   // salainen pokaali
       const next = nextStarTime(t.id, anyBest);
       const lockText = this.trackLockText(i);
       card.classList.toggle('locked', !!lockText);

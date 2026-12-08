@@ -10,7 +10,7 @@ import { TRACKS, COUNTRIES } from './tracks.js';
 import { CARS } from './cars.js';
 import { buildRoad } from './road.js';
 import { routeKey, loadBest } from './stage.js';
-import { starsFor } from './stars.js';
+import { starsFor, hasTrophy } from './stars.js';
 
 export const UNLOCKS = {
   countries: { Finland: 0, Italy: 4, Egypt: 10, USA: 15, Bahamas: 22, Scotland: 30 },
@@ -76,7 +76,10 @@ export function getProgress() {
     if (pos > 0 && stars[list[pos - 1]] < UNLOCKS.nextStageStars) return { prevStage: pos };   // SS pos
     return null;
   });
-  return { best, stars, total, countryNeed, carNeed, trackLock, all };
+  // Salaiset pokaalit (stars.js): eivät vaikuta avauksiin
+  const trophy = TRACKS.map((t, i) => hasTrophy(t.id, best[i]?.[0] ?? null));
+  const trophies = trophy.filter(Boolean).length;
+  return { best, stars, total, countryNeed, carNeed, trackLock, all, trophy, trophies };
 }
 
 /**

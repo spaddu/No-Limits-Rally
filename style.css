@@ -4285,3 +4285,175 @@ body:not(.touch):not(.menu-open):not(.paused):not(.results-open) #pause-btn {
     transform-origin: right bottom;
   }
 }
+
+/* ------------------------------------------- Salainen platinapokaali (stars.js) */
+.trophy {
+  display: inline-block;
+  line-height: 0;
+}
+
+.trophy svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.tr-handle {
+  fill: none;
+  stroke: #d9a42a;
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
+.tr-body {
+  fill: url(#tr-gold);
+  stroke: #8a5a0c;
+  stroke-width: 1.2;
+  stroke-linejoin: round;
+}
+
+.tr-gleam {
+  fill: url(#tr-shine);
+  pointer-events: none;
+}
+
+.tr-star {
+  fill: #fffbe6;
+}
+
+/* Etappikortti: pokaali kuvan keskellä, hehkuu ja kiiltää */
+.card-trophy {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 2;
+  display: none;
+  width: 78px;
+  height: 78px;
+  transform: translate(-50%, -54%);
+  filter: drop-shadow(0 0 10px rgba(255, 200, 60, 0.75)) drop-shadow(0 3px 4px rgba(0, 0, 0, 0.55));
+  animation: trophy-glow 2.6s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.card-trophy .trophy {
+  width: 100%;
+  height: 100%;
+}
+
+.stage-card.has-trophy .card-trophy {
+  display: block;
+}
+
+@keyframes trophy-glow {
+  0%, 100% { filter: drop-shadow(0 0 8px rgba(255, 200, 60, 0.55)) drop-shadow(0 3px 4px rgba(0, 0, 0, 0.55)); }
+  50% { filter: drop-shadow(0 0 16px rgba(255, 215, 90, 0.95)) drop-shadow(0 3px 4px rgba(0, 0, 0, 0.55)); }
+}
+
+@media (max-height: 860px) {
+  .card-trophy { width: 66px; height: 66px; }
+}
+
+@media (max-height: 520px) {
+  .card-trophy { width: 42px; height: 42px; }
+}
+
+/* Yläreunan pokaalilaskuri (näkyy ensimmäisen pokaalin jälkeen) */
+.trophy-total {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px 3px;
+  background: rgba(0, 0, 0, 0.32);
+  box-shadow: inset 0 -3px 0 #e0a92e;
+  font-style: italic;
+  font-weight: 900;
+  transform: skewX(-14deg);
+}
+
+.trophy-total[hidden] {
+  display: none;
+}
+
+.trophy-total > * {
+  transform: skewX(14deg);
+}
+
+.trophy-total .trophy {
+  width: 28px;
+  height: 28px;
+}
+
+.trophy-total span {
+  font-size: 22px;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-height: 520px) {
+  .trophy-total { padding: 3px 8px 2px; }
+  .trophy-total .trophy { width: 18px; height: 18px; }
+  .trophy-total span { font-size: 16px; }
+}
+
+/* Tulosikkuna: pokaalin juhla tai vihje */
+.res-trophy:empty {
+  display: none;
+}
+
+.res-trophy {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
+.res-trophy.won .trophy {
+  width: 64px;
+  height: 64px;
+  filter: drop-shadow(0 0 14px rgba(255, 210, 80, 0.9));
+}
+
+.res-trophy.won b {
+  color: #ffd75a;
+  font-size: 28px;
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  text-shadow: 0 0 18px rgba(255, 200, 60, 0.6);
+}
+
+.res-trophy.hint span {
+  color: rgba(255, 220, 140, 0.75);
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 13px;
+  font-style: italic;
+}
+
+.results-panel.animate .res-trophy.won {
+  animation: trophy-in 0.6s cubic-bezier(0.2, 1.6, 0.4, 1) calc(var(--msg-delay, 1.6s) + 0.15s) both;
+}
+
+.results-panel.animate .res-trophy.hint {
+  animation: res-in 0.4s ease-out calc(var(--msg-delay, 1.6s) + 0.2s) both;
+}
+
+@keyframes trophy-in {
+  0% { opacity: 0; transform: scale(0.2) rotate(-12deg); }
+  100% { opacity: 1; transform: none; }
+}
+
+.rm-row.trophy-row span,
+.rm-row.trophy-row b {
+  color: #ffd75a;
+}
+
+@media (max-height: 560px) {
+  .res-trophy.won .trophy { width: 40px; height: 40px; }
+  .res-trophy.won b { font-size: 20px; }
+  .res-trophy.hint span { font-size: 11px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card-trophy, .results-panel.animate .res-trophy { animation: none; }
+}

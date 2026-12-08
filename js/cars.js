@@ -20,7 +20,7 @@ export const CARS = [
     description: 'Light and grippy, easy to drive, but the least power',
     color: '#2350b8',
     model: { style: 'hatch', color: '#2350b8' },
-    stats: { power: 2, grip: 5, agility: 4 },
+    stats: { power: 2, grip: 3, agility: 4 },
     // Moottorin ääni (audio.js): kireä ja kirkas nelonen
     sound: { cylinders: 4, idle: 950, redline: 7400, tone: 1.15, rough: 0.12, volume: 0.9, turbo: 0, pops: 0.15 },
     config: {
@@ -102,7 +102,7 @@ export const CARS = [
     color: '#c51f2a',
     // color = korin pohjaväri, accent = katto, konepelti ja kylkiraita, accent2 = takakyljen raita
     model: { style: 'retro', color: '#f1efe8', accent: '#c51f2a', accent2: '#1d4ea3' },
-    stats: { power: 5, grip: 2, agility: 3 },
+    stats: { power: 4, grip: 3, agility: 3 },
     // Moottorin ääni: matala, rouhea ja epätasaisesti käyvä 70-luvun kone
     sound: { cylinders: 4, idle: 780, redline: 6300, tone: 0.75, rough: 0.85, volume: 1.05, turbo: 0, pops: 1.0 },
     config: {
@@ -185,7 +185,7 @@ export const CARS = [
     color: '#d8342c',
     // color = keula ja punaiset raidat, body = muu kori, roof = katto
     model: { style: 'wrc', color: '#d8262c', body: '#25272c', roof: '#f1f1ef' },
-    stats: { power: 4, grip: 3, agility: 5 },
+    stats: { power: 5, grip: 4, agility: 5 },
     // Moottorin ääni: korkeat kierrokset, turbon vihellys ja pamahdukset kaasua nostettaessa
     sound: { cylinders: 4, idle: 1100, redline: 8200, tone: 1, rough: 0.42, volume: 1, turbo: 1, pops: 1 },
     config: {

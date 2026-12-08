@@ -20,7 +20,7 @@ import { SLIDE_ASSIST } from './car.js';
 import { routeKey, loadBest } from './stage.js';
 import { showResultsView } from './resultsView.js';
 import { getProgress, newUnlocks } from './progression.js';
-import { starsFor } from './stars.js';
+import { starsFor, hasTrophy } from './stars.js';
 
 // Kehityskäyttöön: /results tai ?results näyttää kaikkien etappien ja autojen parhaat ajat
 // (resultsView.js) eikä peliä käynnistetä lainkaan.
@@ -262,12 +262,25 @@ function closeMenu() {
 const testIdx = TRACKS.findIndex((t) => t.id === new URLSearchParams(location.search).get('track'));
 if (testIdx >= 0) menu.selectTrack(testIdx);
 
+// Uusi pelaaja (ei koskaan käynnistänyt peliä eikä yhtään aikaa): suoraan FIN1:n lähtöön
+// FWD-autolla; seuraavilla kerroilla peli alkaa valikosta
+const FIRST_RUN_KEY = 'nlr-launched';
+let firstRun = false;
+try {
+  firstRun = !localStorage.getItem(FIRST_RUN_KEY) && getProgress().total === 0 && testIdx < 0;
+  localStorage.setItem(FIRST_RUN_KEY, '1');
+} catch { /* ei tallennusta */ }
+if (firstRun) {
+  menu.selectTrack(0);
+  menu.car = 0;
+}
+
 // Ensimmäinen näkymä: viimeksi valittu rata ja auto valikon taustalla
 loaderText.textContent = `Loading ${TRACKS[menu.track].country} · ${TRACKS[menu.track].name}…`;
 loaderTip.textContent = TIPS[tipIndex++ % TIPS.length];
 await Promise.all([loaderReady(), loadTrackHeightmap(TRACKS[menu.track])]);
 buildSession(menu.track, menu.car);
-if (testIdx >= 0) closeMenu();
+if (testIdx >= 0 || firstRun) closeMenu();
 else menu.open();
 hideLoader();
 
@@ -336,7 +349,8 @@ renderer.setAnimationLoop((now) => {
           progressBefore = progressNow;
           // Palkkio (economy.js): ajosta ja etapin uusista tähdistä
           const track = TRACKS[c.track];
-          const reward = raceReward(track, CARS[c.car].id, starsFor(track.id, stage.result.time), starsFor(track.id, prevBestAny));
+          const newTrophy = hasTrophy(track.id, stage.result.time) && !hasTrophy(track.id, prevBestAny);
+          const reward = raceReward(track, CARS[c.car].id, starsFor(track.id, stage.result.time), starsFor(track.id, prevBestAny), newTrophy);
           addMoney(reward.total);
           results.show(stage.result, track, CARS[c.car], prevBestAny, unlocked, reward);
           stage.result = null;   // näytetään kerran

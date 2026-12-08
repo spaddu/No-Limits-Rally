@@ -2,32 +2,35 @@
 // parhaasta ajasta millä tahansa autolla. Tähdet lasketaan aina tallennetuista ajoista, joten
 // rajoja voi muuttaa milloin tahansa ja valikko päivittyy niiden mukaan.
 //
-// STAR_TIMES: etapin aikarajat sekunteina [1 tähti, 2 tähteä, 3 tähteä]. Aika on etapin
+// STAR_TIMES: etapin aikarajat sekunteina [1 tähti, 2 tähteä, 3 tähteä, pokaali]. Aika on etapin
 // ajanoton aika (pelin aika, session.js TIME_SCALE ei vaikuta siihen). Alle 1 tähden rajan
 // ajettu aika = 0 tähteä. Alustavat rajat on arvioitu radan pituudesta ja mutkista.
 // Huom: jos radan reittiä muutetaan editorissa, sen ennätykset (ja tähdet) nollautuvat.
+//
+// Pokaali (neljäs aika): salainen platinapokaali, joka näkyy vasta kun sen saa. Ei vaikuta
+// tähtiin eikä avauksiin. Alustavat rajat = 3 tähden aika − 5 %; säädä omien ennätysten mukaan.
 
 export const MAX_STARS = 3;
 
 export const STAR_TIMES = {
-  FIN1: [108.0,  85.0,  78.0],   // Harju
-  FIN2: [108.0,  85.0,  78.0],   // Päijälä
-  FIN3: [135.0, 108.0, 100.0],   // Ouninpohja
-  ITA1: [110.0,  86.0,  80.0],   // Torrevecchia
-  ITA2: [111.0,  87.0,  81.0],   // Tricarico
-  ITA3: [103.0,  79.0,  73.0],   // Durazzano
-  EGY1: [ 93.0,  73.0,  68.0],   // Bawiti
-  EGY2: [102.0,  82.0,  77.0],   // Giza
-  EGY3: [ 96.0,  78.0,  71.0],   // Ghamrin
-  USA1: [100.0,  86.0,  80.0],   // Flagstaff
-  USA2: [ 98.0,  83.0,  77.0],   // Bull Mountain
-  USA3: [103.0,  88.0,  82.0],   // Beaver Valley
-  BAH1: [ 93.0,  82.0,  76.0],   // Long Cay
-  BAH2: [ 88.0,  77.0,  71.0],   // Bullet Hill
-  BAH3: [ 88.0,  77.0,  71.0],   // Treasure Cay
-  SCO1: [ 85.0,  79.0,  75.0],   // Loch Ness
-  SCO2: [ 89.0,  83.0,  79.0],   // Fort William
-  SCO3: [ 84.0,  78.0,  74.0],   // Skelwick
+  FIN1: [ 92.0,  69.0,  62.0,  55.0 ],   // Harju
+  FIN2: [108.0,  85.0,  78.0,  72.0 ],   // Päijälä
+  FIN3: [124.0,  97.0,  89.0,  81.0 ],   // Ouninpohja
+  ITA1: [110.0,  86.0,  80.0,  73.5 ],   // Torrevecchia
+  ITA2: [111.0,  87.0,  81.0,  76.30],   // Tricarico
+  ITA3: [103.0,  79.0,  73.0,  67.0 ],   // Durazzano
+  EGY1: [ 93.0,  73.0,  68.0,  63.0 ],   // Bawiti
+  EGY2: [102.0,  82.0,  77.0,  72.4 ],   // Giza
+  EGY3: [ 96.0,  78.0,  71.0,  68.3 ],   // Ghamrin
+  USA1: [100.0,  86.0,  80.0,  75.5 ],   // Flagstaff
+  USA2: [ 98.0,  83.0,  77.0,  72.0 ],   // Bull Mountain
+  USA3: [103.0,  88.0,  82.0,  77.4 ],   // Beaver Valley
+  BAH1: [ 93.0,  82.0,  76.0,  72.0 ],   // Long Cay
+  BAH2: [ 88.0,  77.0,  71.0,  66.8 ],   // Bullet Hill
+  BAH3: [ 88.0,  77.0,  71.0,  66.5 ],   // Treasure Cay
+  SCO1: [ 85.0,  79.0,  75.0,  69.1 ],   // Loch Ness
+  SCO2: [ 89.0,  83.0,  79.0,  75.3 ],   // Fort William
+  SCO3: [ 84.0,  78.0,  74.0,  70.1 ],   // Skelwick
 };
 
 /** Tähtien määrä (0–3) etapin ajasta; time = null (ei aikaa) → 0. */
@@ -35,8 +38,29 @@ export function starsFor(trackId, time) {
   const limits = STAR_TIMES[trackId];
   if (!limits || !(time > 0)) return 0;
   let stars = 0;
-  limits.forEach((limit, i) => { if (time <= limit) stars = i + 1; });
+  limits.slice(0, MAX_STARS).forEach((limit, i) => { if (time <= limit) stars = i + 1; });
   return stars;
+}
+
+/** Pokaalin aikaraja (s) tai null. */
+export function trophyTime(trackId) {
+  return STAR_TIMES[trackId]?.[MAX_STARS] ?? null;
+}
+
+/** Onko etapin ajalla pokaali (time = null → ei). */
+export function hasTrophy(trackId, time) {
+  const t = trophyTime(trackId);
+  return t !== null && time > 0 && time <= t;
+}
+
+/** Kiiltävä pokaali (SVG); cls = lisäluokka. Liukuvärit #tr-gold ja #tr-shine: index.html. */
+export function trophyHtml(cls = '') {
+  return `<span class="trophy ${cls}" aria-label="Platinum trophy"><svg viewBox="0 0 64 64" aria-hidden="true">
+    <path class="tr-handle" d="M17 14H8c0 12 6 18 13 19M47 14h9c0 12-6 18-13 19"/>
+    <g class="tr-body"><path d="M16 8h32v12c0 11-7 19-16 19S16 31 16 20z"/><path d="M28 38h8l2 10H26z"/><path d="M19 48h26v8H19z"/></g>
+    <g class="tr-gleam"><path d="M16 8h32v12c0 11-7 19-16 19S16 31 16 20z"/><path d="M28 38h8l2 10H26z"/><path d="M19 48h26v8H19z"/></g>
+    <path class="tr-star" d="M32 14.5l2.3 4.6 5.1.7-3.7 3.6.9 5.1-4.6-2.4-4.6 2.4.9-5.1-3.7-3.6 5.1-.7z"/>
+  </svg></span>`;
 }
 
 /** Seuraavan tähden aikaraja (s) tai null, jos tähdet ovat jo täynnä. */
