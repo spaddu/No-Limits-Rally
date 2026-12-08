@@ -9,9 +9,14 @@ import { CARS } from './cars.js';
 /** Uusintaohje: taukovalikon Restart (kosketuslaitteella PAUSE-nappi, muuten Esc). */
 const retryHint = () => (document.body.classList.contains('touch') ? 'Tap PAUSE › Restart to try again' : 'Esc › Restart to try again');
 
-const NEAR_ROAD = 6;   // m: tätä kauempana tiestä eteneminen ei kasva
+const NEAR_ROAD = 7;   // m: tätä kauempana tiestä eteneminen ei kasva
 const MAX_SKIP = 25;    // m: suurin sallittu hyppäys eteenpäin kerralla
 const MISSED_DELAY = 0.4;   // s: näin kauan reitiltä edellä ennen varoitusta (ei välähdä turhaan)
+// "Wrong way": auto liikkuu tiellä (tai sen vieressä) ajosuuntaa vastaan
+const WRONG_SPEED = 15 / 3.6;   // m/s: tätä hitaammin ei varoiteta (pyörähdykset, pakitus paikallaan)
+const WRONG_DOT = -0.5;         // liikesuunnan ja tien suunnan pistetulo (< -0.5 = yli 120° väärään)
+const WRONG_DELAY = 1.5;        // s: näin kauan väärään suuntaan ennen varoitusta (ei luisuista)
+const WRONG_NEAR = 15;          // m: kauempana tiestä ei varoiteta (silloin näkyy "Missed the route")
 // Lähtölaskenta: COUNT_DELAY s taukoa, sitten 3 → 2 → 1 (1 s välein) ja GO; ohjaus ja ajanotto
 // alkavat GO-hetkellä. Laskenta kulkee pelin ajassa (pysähtyy tauolla ja kartan ajaksi).
 const COUNT_FROM = 2;
@@ -89,6 +94,7 @@ export class Stage {
     this.warnBtn = this.warnEl.querySelector('.rw-back');
     this.backRequested = false;
     this.warnBtn.onclick = () => { this.warnBtn.blur(); this.backRequested = true; };
+    this.wrongEl = document.getElementById('wrong-way');
 
     this.key = routeKey(road, carId);
     this.best = loadBest(this.key);
@@ -168,7 +174,11 @@ export class Stage {
     this.hint = this.spawnS;
     this.missed = 0;        // m: kuinka paljon auto on hyväksytyn etenemisen edellä (oikaisu)
     this.missedTime = 0;
+    this.wrongTime = 0;
+    this.prevPos = null;
+    this.vx = this.vz = 0;
     this.setWarning(false);
+    this.setWrongWay(false);
     this.timeEl.textContent = formatTime(0);
     this.timeEl.classList.remove('finished');
     this.showRecord();
@@ -233,6 +243,19 @@ export class Stage {
       this.missed = 0;
     }
 
+    // Ajosuunta: liikesuunta (paikan muutoksesta, tasoitettu) verrattuna tien suuntaan
+    if (this.prevPos && dt > 0) {
+      const k = Math.min(1, dt * 8);
+      this.vx += ((pos.x - this.prevPos.x) / dt - this.vx) * k;
+      this.vz += ((pos.z - this.prevPos.z) / dt - this.vz) * k;
+    }
+    (this.prevPos ??= { x: 0, z: 0 }).x = pos.x;
+    this.prevPos.z = pos.z;
+    const v = Math.hypot(this.vx, this.vz);
+    const dot = v > 0.01 ? (this.vx * this.road.tx[s] + this.vz * this.road.tz[s]) / v : 0;
+    if (this.state === 'running' && d < WRONG_NEAR && v > WRONG_SPEED && dot < WRONG_DOT) this.wrongTime += dt;
+    else if (dot > 0 || v < 1) this.wrongTime = 0;   // oikeaan suuntaan tai pysähtyi: varoitus pois
+
     if (this.state === 'countdown') {
       this.countdown -= dt;
       const n = this.countdown > COUNT_FROM ? null : Math.max(0, Math.ceil(this.countdown));
@@ -255,6 +278,7 @@ export class Stage {
   finish() {
     this.state = 'finished';
     this.setWarning(false);
+    this.setWrongWay(false);
     const t = this.time;
     // Tulos tulosikkunaa varten (pauseMenu.js: ResultsMenu); prevBest = ennätys ennen tätä ajoa
     this.result = { time: t, prevBest: this.best };
@@ -283,6 +307,14 @@ export class Stage {
     this.showCount(null);
     this.msgEl.classList.remove('show');
     this.setWarning(false);
+    this.setWrongWay(false);
+  }
+
+  /** Vilkkuva "Wrong way" -varoitus ruudun yläreunassa. */
+  setWrongWay(on) {
+    if (on === this.wrongOn) return;
+    this.wrongOn = on;
+    this.wrongEl?.classList.toggle('show', on);
   }
 
   /** Vilkkuva "Missed the route" -varoitus ruudun yläreunassa (dist = matka takaisin, m). */
@@ -325,6 +357,9 @@ export class Stage {
       this.timeEl.textContent = formatTime(this.time);
       this.setProgress((this.furthest - this.startS) / (this.finishS - this.startS));
     }
-    this.setWarning(this.state === 'running' && this.missedTime >= MISSED_DELAY, this.missed);
+    const missed = this.state === 'running' && this.missedTime >= MISSED_DELAY;
+    this.setWarning(missed, this.missed);
+    // "Missed the route" on tärkeämpi: molemmat eivät näy yhtä aikaa
+    this.setWrongWay(this.state === 'running' && !missed && this.wrongTime >= WRONG_DELAY);
   }
 }

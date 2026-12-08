@@ -15,6 +15,7 @@ import { MenuMusic } from './music.js';
 
 const SAVE_KEY = 'autopeli-aani';
 const MUSIC_KEY = 'autopeli-musiikki';
+export const INGAME_MUSIC_KEY = 'nlr-ingame-music';   // Settings: soiko musiikki myös ajon aikana
 // Voimakkuudet
 const MASTER = 0.4;          // kaikki pelin äänet (ei vaikuta musiikkiin)
 const DRIVE_MOTOR = 0.4;     // moottori
@@ -65,6 +66,12 @@ export class GameAudio {
     this.paused = true;
     try { this.muted = localStorage.getItem(SAVE_KEY) === 'off'; } catch { this.muted = false; }
     try { this.musicEnabled = localStorage.getItem(MUSIC_KEY) !== 'off'; } catch { this.musicEnabled = true; }
+    try { this.ingameMusic = localStorage.getItem(INGAME_MUSIC_KEY) !== 'off'; } catch { this.ingameMusic = true; }
+    // Asetus muuttuu valikossa (menu.js): 'ingame-music-changed'
+    addEventListener('ingame-music-changed', () => {
+      try { this.ingameMusic = localStorage.getItem(INGAME_MUSIC_KEY) !== 'off'; } catch { /* ei tallennusta */ }
+      this.applyRunning();
+    });
     this.loading = false;
     this.profile = DEFAULT_PROFILE;
     this.surface = SURFACES.gravel;
@@ -154,7 +161,9 @@ export class GameAudio {
     this.master.gain.setTargetAtTime(on ? MASTER : 0, ctx.currentTime, on ? 0.15 : 0.05);
     // Musiikki (MP3, music.js) soi katkeamatta valikon, latauksen ja ajon läpi (ajossa hiljempaa,
     // DRIVE_MUSIC); pois kytkettynä se jatkaa myöhemmin samasta kohdasta.
-    if (!this.muted && this.musicEnabled) this.music.start(this.paused ? MENU_VOLUME : DRIVE_MUSIC);
+    // Settings → "Play in-game music" pois: musiikki soi vain valikossa ja latauksen aikana
+    const driving = !this.paused && !this.loading;
+    if (!this.muted && this.musicEnabled && (!driving || this.ingameMusic)) this.music.start(this.paused ? MENU_VOLUME : DRIVE_MUSIC);
     else this.music.stop();
   }
 

@@ -222,7 +222,7 @@ export const STAT_ROWS = [
 // Takasiipi: paikka mallityylin mukaan (auton +X = eteen, y = korin koordinaatit)
 const WING_MOUNT = {
   hatch: { x: -1.66, y: 1.04, base: [-1.58, 0.66], width: 1.66 },
-  // wrc: mallissa on jo iso takasiipi (modelWrc.js), joten erillistä siipeä ei lisätä
+  // wrc: iso takasiipi piirretään mallissa (modelWrc.js)
   retro: { x: -1.9, y: 0.56, base: [-1.86, 0.3], width: 1.5 },
 };
 

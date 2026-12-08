@@ -12,6 +12,7 @@ import { routeKey, loadBest, formatTime } from './stage.js';
 import { starsFor, nextStarTime, starsHtml, MAX_STARS } from './stars.js';
 import { getMoney, formatMoney } from './economy.js';
 import { hasNewParts, applyUpgrades } from './upgrades.js';
+import { INGAME_MUSIC_KEY } from './audio.js';
 import { UpgradeView } from './upgradeView.js';
 import { getProgress, newUnlocks, isNew, markSeen, countryCode } from './progression.js';
 
@@ -111,6 +112,13 @@ export class Menu {
     this.buildStageCards();
     this.buildCarCards();
     this.buildSettingsCards();
+    // Audio: musiikki ajon aikana (audio.js lukee saman tallennuksen)
+    const ingame = document.getElementById('ingame-music');
+    try { ingame.checked = localStorage.getItem(INGAME_MUSIC_KEY) !== 'off'; } catch { ingame.checked = true; }
+    ingame.addEventListener('change', () => {
+      try { localStorage.setItem(INGAME_MUSIC_KEY, ingame.checked ? 'on' : 'off'); } catch { /* ei tallennusta */ }
+      dispatchEvent(new Event('ingame-music-changed'));
+    });
     this.upgradeView = new UpgradeView(this.stepUpgrade, {
       getCar: () => this.car,
       setCar: (i) => { this.car = i; this.update(); },

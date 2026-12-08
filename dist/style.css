@@ -480,6 +480,7 @@ body.touch #progress {
 /* ---------------------------------------------------------------- Valikko */
 
 body.menu-open #hud,
+body.menu-open #minimap,
 body.menu-open #timer,
 body.menu-open #progress,
 body.menu-open #countdown,
@@ -488,7 +489,9 @@ body.menu-open #message,
 body.paused #message,
 body.results-open #message,
 body.menu-open #route-warning,
-body.paused #route-warning {
+body.paused #route-warning,
+body.menu-open #wrong-way,
+body.paused #wrong-way {
   display: none;
 }
 
@@ -1645,6 +1648,11 @@ body.touch #gauges {
   display: none;
 }
 
+/* Minikartta vain tietokoneella */
+body.touch #minimap {
+  display: none;
+}
+
 @media (max-width: 700px) {
   .t-top button {
     width: 42px;
@@ -2137,6 +2145,73 @@ body.touch #route-warning {
   top: calc(78px + env(safe-area-inset-top));
 }
 
+/* ----------------------------------------------------------- Väärä ajosuunta (stage.js) */
+#wrong-way {
+  position: fixed;
+  top: 86px;
+  left: 50%;
+  display: none;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 26px 7px 18px;
+  transform: translateX(-50%) skewX(-12deg);
+  background: #d8291f;
+  border-left: 6px solid var(--rally);
+  box-shadow: 5px 5px 0 rgba(0, 0, 0, 0.4);
+  font-family: var(--cond);
+  color: #fff;
+  text-transform: uppercase;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+#wrong-way.show {
+  display: flex;
+  animation: route-blink 0.9s steps(1, end) infinite;
+}
+
+#wrong-way > * {
+  transform: skewX(12deg);
+}
+
+#wrong-way b {
+  font-size: 30px;
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: 1.5px;
+  line-height: 1;
+}
+
+/* Kääntymistä osoittava nuoli pyörii hitaasti */
+#wrong-way svg {
+  width: 38px;
+  height: 38px;
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+#wrong-way.show svg {
+  animation: wrong-turn 1.8s ease-in-out infinite;
+}
+
+@keyframes wrong-turn {
+  0%, 20% { transform: skewX(12deg) rotate(0deg); }
+  60%, 100% { transform: skewX(12deg) rotate(-360deg); }
+}
+
+body.touch #wrong-way {
+  top: calc(78px + env(safe-area-inset-top));
+}
+
+@media (max-height: 520px) {
+  #wrong-way { padding: 5px 18px 4px 12px; gap: 8px; }
+  #wrong-way b { font-size: 22px; }
+  #wrong-way svg { width: 28px; height: 28px; }
+}
+
 /* ----------------------------------------------------------- Tulosikkuna */
 
 .results-panel {
@@ -2273,6 +2348,87 @@ body.touch #route-warning {
   font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
   font-size: 13px;
   opacity: 0.6;
+}
+
+/* Audio-asetukset: valintaruutu */
+.audio-title {
+  margin-top: 20px;
+}
+
+.settings-check {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  width: fit-content;
+  padding: 10px 16px;
+  background: rgba(255, 255, 255, 0.05);
+  box-shadow: inset 0 0 0 1px var(--line);
+  font-size: 18px;
+  font-weight: 800;
+  font-style: italic;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.settings-check:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.settings-check input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.check-box {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  background: rgba(0, 0, 0, 0.4);
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.4);
+  transform: skewX(-10deg);
+}
+
+.settings-check input:checked + .check-box {
+  background: var(--rally);
+  box-shadow: none;
+}
+
+.settings-check input:checked + .check-box::after {
+  content: '';
+  width: 10px;
+  height: 5px;
+  margin-top: -3px;
+  border-left: 3px solid var(--ink);
+  border-bottom: 3px solid var(--ink);
+  transform: rotate(-45deg) skewX(10deg);
+}
+
+.settings-check input:focus-visible + .check-box {
+  outline: 2px solid var(--rally);
+  outline-offset: 2px;
+}
+
+.settings-check small {
+  flex-basis: 100%;
+  padding-left: 34px;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 12px;
+  font-weight: 400;
+  font-style: normal;
+  letter-spacing: 0;
+  text-transform: none;
+  opacity: 0.6;
+}
+
+@media (max-height: 520px) {
+  .audio-title { margin-top: 8px; }
+  .settings-check { padding: 5px 12px; font-size: 15px; }
+  .settings-check small { display: none; }
+  #step-settings .settings-note { display: none; }
 }
 
 /* Kapeammalla näytöllä yläreunan napeissa vain kuvake, jotta logo mahtuu yhdelle riville */
@@ -4028,4 +4184,104 @@ body:not(.touch):not(.menu-open):not(.paused):not(.results-open) #pause-btn {
   .results-panel { padding: 18px 30px; }
   .res-main { gap: 8px; }
   .res-side { gap: 10px; }
+}
+
+/* ------------------------------------------- Minikartta (minimap.js) */
+#minimap {
+  --mm-car-y: 0.14;   /* auton paikka keskikohdan alapuolella (osuus koosta) */
+  position: fixed;
+  right: 18px;
+  bottom: 16px;
+  width: 190px;
+  height: 190px;
+  pointer-events: none;
+  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.45));
+}
+
+#minimap > svg {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+/* Ratataso: pyöreä rajaus, jonka sisällä kallistettu kartta */
+.mm-clip {
+  position: absolute;
+  inset: 3%;
+  overflow: hidden;
+  border-radius: 50%;
+}
+
+/* Kartta viisi kertaa minikartan kokoinen (kallistettuna kaukainen reuna ei näy ympyrässä),
+   keskipiste = auton paikka; kallistus perspektiiviin */
+.mm-tilt {
+  position: absolute;
+  left: calc(50% - 250% * 190 / 178);
+  top: calc(50% + var(--mm-car-y) * 100% * 190 / 178 - 250% * 190 / 178);
+  width: calc(500% * 190 / 178);
+  height: calc(500% * 190 / 178);
+  transform: perspective(380px) rotateX(52deg);
+  transform-origin: 50% 50%;
+}
+
+.mm-map {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.mm-rim {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.14);
+  stroke-width: 2;
+}
+
+.mm-car {
+  transform: translateY(28px);
+}
+
+.mm-road-edge,
+.mm-road {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.mm-road-edge {
+  stroke: rgba(0, 0, 0, 0.55);
+  stroke-width: 8;
+}
+
+.mm-road {
+  stroke: rgba(255, 255, 255, 0.92);
+  stroke-width: 4;
+}
+
+.mm-start {
+  fill: #2fae55;
+  stroke: #fff;
+  stroke-width: 2;
+}
+
+.mm-finish {
+  fill: #d8291f;
+  stroke: #fff;
+  stroke-width: 2;
+}
+
+.mm-car path {
+  fill: var(--rally);
+  stroke: #111;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+@media (max-height: 620px) {
+  #minimap {
+    transform: scale(0.8);
+    transform-origin: right bottom;
+  }
 }

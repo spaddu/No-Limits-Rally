@@ -4,6 +4,7 @@ import { Input } from './input.js';
 import { Menu } from './menu.js';
 import { PauseMenu, ResultsMenu } from './pauseMenu.js';
 import { Gauges } from './gauges.js';
+import { Minimap } from './minimap.js';
 import { loadTrackHeightmap } from './terrainData.js';
 import { TouchControls } from './touchControls.js';
 import { GameAudio } from './audio.js';
@@ -29,6 +30,7 @@ if (/\/results\/?$/.test(location.pathname) || new URLSearchParams(location.sear
 }
 
 const gauges = new Gauges();   // nopeus- ja kierroslukumittari (gauges.js)
+const minimap = new Minimap();   // reittikartta oikeassa alakulmassa (minimap.js)
 
 const nextFrame = () => new Promise((r) => requestAnimationFrame(() => r()));
 
@@ -126,6 +128,7 @@ function buildSession(trackIdx, carIdx) {
   session.stage.onCount = (n) => audio.countBeep(n === 0);   // lähtölaskennan piippaukset
   audio.setCar(carDef, TRACKS[trackIdx].theme);
   gauges.setCar(carDef, audio.profile.redline);
+  minimap.setRoad(session.road, session.stage.startS, session.stage.finishS);
   postfx.configure(session.atmo);
 }
 
@@ -343,7 +346,10 @@ renderer.setAnimationLoop((now) => {
     }
   }
 
-  if (!menu.isOpen) gauges.update(session.car, audio);
+  if (!menu.isOpen) {
+    gauges.update(session.car, audio);
+    minimap.update(session.car);
+  }
   perf.beforeRender(session);   // törmäysmuotojen viivat (jos näkyvissä)
   const renderStart = performance.now();
   if (!menu.isOpen || menuScenery) {

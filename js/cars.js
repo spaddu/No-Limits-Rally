@@ -206,8 +206,8 @@ export const CARS = [
         suspensionRelaxation: 3.6,    // vaimennus palautuessa
         maxSuspensionForce: 100000,
 
-        frictionFront: 1.10,
-        frictionRear: 1.0,
+        frictionFront: 1.00,
+        frictionRear: 0.9,
         frictionHandbrake: 0.4,
 
         driveFront: 0.4,              // vetävien renkaiden jako: 1 = etuveto, 0 = takaveto
@@ -232,7 +232,7 @@ export const CARS = [
         airYaw: 0,                 // Nm, ilmassa A/D kääntää autoa
 
         // Alusta: soratiellä käytetään yllä olevia pitoarvoja, maastossa näitä kertoimia
-        offroadGrip: 0.75,            // pidon kerroin tien ulkopuolella
+        offroadGrip: 0.70,            // pidon kerroin tien ulkopuolella
         offroadDrag: 0.12,            // vierintävastus tien ulkopuolella (1/s): hidastaa ja laskee huippunopeutta
         // Sivuluisun apu (car.js, SLIDE_DEFAULTS): puuttuvat arvot tulevat oletuksista
         slide: {
@@ -251,7 +251,7 @@ export const CARS = [
     tune: {
         engine:  { maxSpeed: 32 },                                   // huippunopeus
         gearbox: { engineForce: 5300 },                              // kiihtyvyys
-        tyres:   { frictionFront: 1.30, frictionRear: 1.2, offroadGrip: 0.85 },
+        tyres:   { frictionFront: 1.20, frictionRear: 1.1, offroadGrip: 0.80 },
         brakes:  { brake: 100, handbrake: 65 },
         wing:    { slide: { slideGripRear: 0.75, yawDamping: 9 } },
         weight:  { mass: 1250 },

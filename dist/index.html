@@ -51,6 +51,9 @@
     </div>
   </div>
 
+  <!-- Minikartta oikeassa alakulmassa (minimap.js) -->
+  <div id="minimap"></div>
+
   <!-- Aika ja radan ennätys (stage.js) -->
   <div id="timer">
     <div class="tm-box tm-main"><span class="tm-label"></span><span id="time">0:00.00</span></div>
@@ -67,6 +70,9 @@
   <!-- Oikaisuvaroitus (stage.js): vilkkuu, kunnes auto palaa reitille -->
   <div id="route-warning"><b>Missed the route!</b><span class="rw-dist"></span>
     <button type="button" class="rw-back">&#9664; Back to route <kbd>B</kbd></button></div>
+
+  <!-- Väärä ajosuunta (stage.js) -->
+  <div id="wrong-way"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9a6 6 0 1 1 1.8 8.3"/><path d="M3.5 5.5 7 9l3.5-3"/></svg><b>Wrong way!</b></div>
 
   <div id="message"></div>
 
@@ -141,6 +147,9 @@
       <section id="step-settings" class="menu-step" hidden>
         <h2 class="settings-title">Graphics quality</h2>
         <div class="cards settings-cards" id="settings-cards"></div>
+        <h2 class="settings-title audio-title">Audio</h2>
+        <label class="settings-check"><input type="checkbox" id="ingame-music"><span class="check-box"></span>Play in-game music
+          <small>The Music button at the top turns all music on or off</small></label>
         <p class="settings-note">Changes apply right away and are saved on this device.</p>
       </section>
 
