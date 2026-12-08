@@ -12,8 +12,17 @@
 //  bonuksista kertyy koko pelissä ~45 700, ja ajopalkkio on 200–1 600 ajoa kohden.
 // =============================================================================
 
-export const ECONOMY = {
+/*export const ECONOMY = {
   startMoney: 0,     // uuden pelin alkurahat (riittää ensimmäiseen osaan)
+  finish: 200,          // maaliin ajosta
+  perStar: 100,         // jokaisesta tämän ajon tähdestä
+  newStar: 500,         // jokaisesta etapin uudesta tähdestä (kerran)
+  country: { Finland: 1, Italy: 1.25, Egypt: 1.5, USA: 1.8, Bahamas: 2.1, Scotland: 2.5 },
+  car: { etuveto: 1, takaveto: 1.15, wrc: 1.3 },   // cars.js: id
+};*/
+
+export const ECONOMY = {
+  startMoney: 100000,     // uuden pelin alkurahat (riittää ensimmäiseen osaan)
   finish: 200,          // maaliin ajosta
   perStar: 100,         // jokaisesta tämän ajon tähdestä
   newStar: 500,         // jokaisesta etapin uudesta tähdestä (kerran)
