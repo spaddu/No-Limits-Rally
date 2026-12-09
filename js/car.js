@@ -44,9 +44,16 @@ export function buildCarModel(carDef) {
 //      pyörähtämisen luisun alussa että vastaohjauksen heilautuksen toiseen suuntaan.
 //      Takarenkaiden pito heikkenee luisussa vähemmän (slideGripRear), koska takapään
 //      pidon menetys ruokkii pyörähdystä.
+//   4. Kääntöapu: jos auto kiertyy hitaammin kuin ohjaus ja vauhti edellyttävät, rungolle
+//      annetaan kääntömomenttia (turnAssist), kuitenkin enintään renkaiden pidon rajaan asti.
+//      Auto kääntyy siististi ilman käsijarrua; käsijarrulla pääsee rajan yli (tiukempi käännös).
+//      Ilman kaasua (turnCoast) ja jarruttaessa (turnBrake) apu on voimakkaampi, kuten oikeassa
+//      autossa painon siirtyessä keulalle.
+//   Eturenkaan luistokulmaan lasketaan ohjauskulmasta vain osa (steerSlipWeight), ettei pito
+//   putoa heti, kun rattia käännetään mutkaan tullessa (aliohjaus).
 // Arvot ovat autokohtaisia (cars.js: config), oletukset alla. Kehittäjän paneelista apu
 // saa pois päältä vertailua varten (SLIDE_ASSIST.enabled).
-export const SLIDE_ASSIST = { enabled: true, stability: true };
+export const SLIDE_ASSIST = { enabled: true, stability: true, turn: true };
 const SLIDE_DEFAULTS = {
   slipStart: 0.1,       // rad (~6°): tähän asti rengas pitää täysin
   slipFull: 0.42,       // rad (~24°): tästä eteenpäin pito on slideGrip
@@ -58,6 +65,12 @@ const SLIDE_DEFAULTS = {
   slideAlign: 0.4,      // rad/s: kuinka nopeasti nopeusvektori kääntyy kohti keulaa luisussa
   slideAlignThrottle: 0.5, // kaasu lisää suuntausta tällä osuudella (rallityyli: kaasulla ulos)
   slideSpeedKeep: 0.985, // osuus nopeudesta, joka säilyy suuntauksessa (per käännetty radiaani)
+  turnAssist: 3,        // 1/s: kääntöapu kohti ohjauksen tavoittelemaa kiertymistä (0 = pois)
+  turnGrip: 1.5,        // kääntöavun raja: sivukiihtyvyys enintään kitka × g × turnGrip (pelillinen pito)
+  turnCoast: 1.25,      // kääntöavun kerroin ilman kaasua ja jarrua (paino keulalla: terävämpi)
+  turnBrake: 1.5,       // kääntöavun kerroin jarruttaessa eteenpäin ajossa (jarrutus mutkaan)
+  turnBlend: 0.25,      // s: kertoimen siirtymä tilanteesta toiseen (ei nykäisyä kaasua nostaessa)
+  steerSlipWeight: 0.35, // osuus ohjauskulmasta eturenkaan luistokulmassa (1 = koko ohjauskulma)
 };
 
 const _q = new THREE.Quaternion();
@@ -82,6 +95,7 @@ export class Car {
     this.world = world;
     this.steer = 0;
     this.sideGrip = [1, 1, 1, 1];   // sivukitkan jäykkyys renkaittain (luisun apu)
+    this.turnMode = 1;              // kääntöavun kerroin: kaasu 1, rullaus turnCoast, jarru turnBrake
     this.slipAngle = 0;            // auton luistokulma (rad), efekteille ja mittareille
     this.speed = 0;
     this.anyWheelContact = true;
@@ -347,6 +361,14 @@ export class Car {
 
     this.steer += (steerInput * maxSteer - this.steer) * Math.min(1, dt * C.steerSpeed);
 
+    // Kääntöavun kerroin tilanteen mukaan: kaasulla 1, ilman kaasua turnCoast, jarrulla turnBrake
+    if (S) {
+      const braking = input.back && !input.forward && speed > 1;
+      const coasting = !input.forward && !input.back;
+      const modeTarget = braking ? S.turnBrake : coasting ? S.turnCoast : 1;
+      this.turnMode += (modeTarget - this.turnMode) * Math.min(1, dt / Math.max(0.01, S.turnBlend));
+    }
+
     // 1. Pito renkaan luistokulman mukaan (pehmeä raja ja hidas palautuminen)
     if (S) {
       const av = this.body.angvel();
@@ -357,7 +379,7 @@ export class Car {
         const front = WHEELS[i].front;
         // Renkaan sivunopeus: auton sivuliike + kiertymisestä tuleva osuus
         const lat = front ? vLat - yaw * C.wheelX : vLat + yaw * C.wheelX;
-        const alpha = Math.abs(Math.atan2(lat, vLong) + (front ? this.steer : 0));
+        const alpha = Math.abs(Math.atan2(lat, vLong) + (front ? this.steer * S.steerSlipWeight : 0));
         const t = THREE.MathUtils.smoothstep(alpha, S.slipStart, S.slipFull);
         const minGrip = front ? S.slideGrip : S.slideGripRear;
         const target = Math.abs(speed) > 3 ? 1 - (1 - minGrip) * t : 1;
@@ -427,10 +449,23 @@ export class Car {
         //  - vastakkaiseen suuntaan (auto kiertyy vaikka ohjataan toiseen suuntaan): ylittävä osa
         const allowed = yaw * intended > 0 ? Math.abs(intended) + S.yawTolerance : S.yawTolerance;
         const over = Math.abs(yaw) - allowed;
+        const inertiaY = (C.inertia ?? { y: 1350 }).y;
         if (over > 0) {
-          const inertiaY = (C.inertia ?? { y: 1350 }).y;
           const k = -Math.sign(yaw) * over * inertiaY * Math.min(1, S.yawDamping * dt);
           this.body.applyTorqueImpulse({ x: ux * k, y: uy * k, z: uz * k }, true);
+        }
+        // 4. Kääntöapu: jos auto kiertyy ohjauksen suuntaan hitaammin kuin tavoite (tai ei
+        //    ollenkaan), lisätään kiertymistä kohti tavoitetta. Tavoite on rajattu pidon mukaan
+        //    (maastossa vähemmän), joten apu ei koskaan käännä autoa pidon rajan yli.
+        if (SLIDE_ASSIST.turn && S.turnAssist > 0 && Math.abs(intended) > 0.02 && yaw * intended >= -0.05) {
+          const grip = 1 - this.offroad * (1 - (C.offroadGrip ?? 1));
+          const limT = (Math.max(C.frictionFront, C.frictionRear) * 9.81 * S.turnGrip * this.turnMode * grip) / speed;
+          const target = THREE.MathUtils.clamp((speed * Math.tan(this.steer)) / (2 * C.wheelX), -limT, limT);
+          const under = Math.abs(target) - Math.abs(yaw) * Math.sign(yaw * target || 1);
+          if (under > 0) {
+            const k = Math.sign(target) * under * inertiaY * Math.min(1, S.turnAssist * this.turnMode * dt);
+            this.body.applyTorqueImpulse({ x: ux * k, y: uy * k, z: uz * k }, true);
+          }
         }
       }
     }
@@ -534,6 +569,7 @@ export class Car {
     this.body.setLinvel({ x: 0, y: 0, z: 0 }, true);
     this.body.setAngvel({ x: 0, y: 0, z: 0 }, true);
     this.steer = 0;
+    this.turnMode = 1;
     this.readBody(this.currPos, this.currQuat);
     this.prevPos.copy(this.currPos);
     this.prevQuat.copy(this.currQuat);

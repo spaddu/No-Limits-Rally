@@ -59,7 +59,7 @@ export const CARS = [
 
         maxSteer: 0.55,               // rad paikallaan
         minSteer: 0.1,                // rad vähintään
-        steerFalloff: 20,             // m/s; kääntökulma puolittuu tällä nopeudella
+        steerFalloff: 25,             // m/s; kääntökulma puolittuu tällä nopeudella
         steerSpeed: 10,
 
         airLevel: 4000,               // Nm, ilmassa auto oikaisee itseään
@@ -81,6 +81,13 @@ export const CARS = [
             slideAlign: 0.4,          // rad/s: nopeusvektorin kääntyminen kohti keulaa luisussa
             slideAlignThrottle: 0.5,  // kaasun lisävaikutus suuntaukseen
             slideSpeedKeep: 0.985,    // nopeudesta säilyvä osuus suuntauksessa (per radiaani)
+            // Kääntöapu (car.js): rungolle kääntömomenttia kohti ohjauksen tavoitetta
+            turnAssist: 2,            // 1/s: kuinka nopeasti apu vetää kohti tavoitetta (0 = pois)
+            turnGrip: 1.5,            // kuinka tiukasti auto voi kääntyä ilman käsijarrua (isompi = tiukemmin)
+            turnCoast: 1.4,          // kerroin ilman kaasua ja jarrua (terävämpi kuin kaasulla)
+            turnBrake: 1.7,           // kerroin jarruttaessa (jarrutus mutkaan, terävin)
+            turnBlend: 0.25,          // s: kertoimen pehmeä siirtymä tilanteesta toiseen
+            steerSlipWeight: 0.35,    // osuus ohjauskulmasta etupidon heikkenemisessä (pienempi = vähemmän aliohjausta)
         },
     },
     // Viritysosien arvot (upgrades.js, Tune car): osan ollessa ostettu config-arvot korvataan näillä.
@@ -124,7 +131,7 @@ export const CARS = [
         maxSuspensionForce: 100000,
 
         frictionFront: 0.9,
-        frictionRear: 0.8,
+        frictionRear: 0.75,
         frictionHandbrake: 0.35,
 
         driveFront: 0.1,              // vetävien renkaiden jako: 1 = etuveto, 0 = takaveto
@@ -166,12 +173,19 @@ export const CARS = [
             slideAlign: 0.5,          // auto oikaisee luisusta hieman nopeammin
             slideAlignThrottle: 0.8,  // kaasulla ulos luisusta (takavedon tapa ajaa)
             slideSpeedKeep: 0.99,     // luisu syö vähemmän vauhtia
+            // Kääntöapu (car.js): rungolle kääntömomenttia kohti ohjauksen tavoitetta
+            turnAssist: 3,            // 1/s: kuinka nopeasti apu vetää kohti tavoitetta (0 = pois)
+            turnGrip: 1.5,            // kuinka tiukasti auto voi kääntyä ilman käsijarrua (isompi = tiukemmin)
+            turnCoast: 1.25,          // kerroin ilman kaasua ja jarrua (terävämpi kuin kaasulla)
+            turnBrake: 1.5,           // kerroin jarruttaessa (jarrutus mutkaan, terävin)
+            turnBlend: 0.25,          // s: kertoimen pehmeä siirtymä tilanteesta toiseen
+            steerSlipWeight: 0.35,    // osuus ohjauskulmasta etupidon heikkenemisessä (pienempi = vähemmän aliohjausta)
         },
     },
     tune: {
         engine:  { maxSpeed: 29 },                                   // huippunopeus
         gearbox: { engineForce: 5700 },                              // kiihtyvyys
-        tyres:   { frictionFront: 1.0, frictionRear: 0.9, offroadGrip: 0.85 },
+        tyres:   { frictionFront: 1.0, frictionRear: 0.85, offroadGrip: 0.85 },
         brakes:  { brake: 65, handbrake: 65 },
         wing:    { slide: { slideGripRear: 0.75, yawDamping: 7 } },
         weight:  { mass: 1100 },
@@ -206,8 +220,8 @@ export const CARS = [
         suspensionRelaxation: 3.6,    // vaimennus palautuessa
         maxSuspensionForce: 100000,
 
-        frictionFront: 1.00,
-        frictionRear: 0.9,
+        frictionFront: 0.9,
+        frictionRear: 0.8,
         frictionHandbrake: 0.4,
 
         driveFront: 0.4,              // vetävien renkaiden jako: 1 = etuveto, 0 = takaveto
@@ -246,12 +260,19 @@ export const CARS = [
             slideAlign: 0.45,          // rad/s: nopeusvektorin kääntyminen kohti keulaa luisussa
             slideAlignThrottle: 0.6,  // kaasun lisävaikutus suuntaukseen
             slideSpeedKeep: 0.985,    // nopeudesta säilyvä osuus suuntauksessa (per radiaani)
+            // Kääntöapu (car.js): rungolle kääntömomenttia kohti ohjauksen tavoitetta
+            turnAssist: 1.5,            // 1/s: kuinka nopeasti apu vetää kohti tavoitetta (0 = pois)
+            turnGrip: 1.5,            // kuinka tiukasti auto voi kääntyä ilman käsijarrua (isompi = tiukemmin)
+            turnCoast: 1.25,          // kerroin ilman kaasua ja jarrua (terävämpi kuin kaasulla)
+            turnBrake: 1.5,           // kerroin jarruttaessa (jarrutus mutkaan, terävin)
+            turnBlend: 0.25,          // s: kertoimen pehmeä siirtymä tilanteesta toiseen
+            steerSlipWeight: 0.35,    // osuus ohjauskulmasta etupidon heikkenemisessä (pienempi = vähemmän aliohjausta)
         },
     },
     tune: {
         engine:  { maxSpeed: 32 },                                   // huippunopeus
         gearbox: { engineForce: 5300 },                              // kiihtyvyys
-        tyres:   { frictionFront: 1.20, frictionRear: 1.1, offroadGrip: 0.80 },
+        tyres:   { frictionFront: 1.10, frictionRear: 1.0, offroadGrip: 0.80 },
         brakes:  { brake: 100, handbrake: 65 },
         wing:    { slide: { slideGripRear: 0.75, yawDamping: 9 } },
         weight:  { mass: 1250 },
