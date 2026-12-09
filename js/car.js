@@ -78,6 +78,7 @@ const _v = new THREE.Vector3();
 const _up = new THREE.Vector3();
 const _av = new THREE.Vector3();
 const _axis = new THREE.Vector3();
+const _pitchAxis = new THREE.Vector3();
 const _right = new THREE.Vector3();
 // Auton yläsuunta kvaternionista ilman väliaikaisia olioita
 const up_x = (q) => 2 * (q.x * q.y - q.w * q.z);
@@ -516,7 +517,8 @@ export class Car {
     this.anyWheelContact = contact;
     if (!contact) {
       // Arcade-apu: ilmassa auto kääntyy hiljalleen pyörät alaspäin,
-      // ja A/D kääntää autoa pystyakselin ympäri.
+      // A/D kääntää autoa pystyakselin ympäri (airYaw), ja kaasu nostaa keulaa /
+      // jarru laskee keulaa (airPitch, auton poikittaisakselin ympäri).
       const upv = _up.set(0, 1, 0).applyQuaternion(_q);
       const av = this.body.angvel();
       const spin = _av.set(av.x, av.y, av.z);
@@ -525,6 +527,11 @@ export class Car {
       const torque = level.multiplyScalar(C.airLevel)
         .addScaledVector(spin, -C.airLevelDamping)
         .addScaledVector(upv, steerInput * C.airYaw);
+      const pitchInput = (input.forward ? 1 : 0) - (input.back ? 1 : 0);
+      if (pitchInput && C.airPitch) {
+        const right = _pitchAxis.set(0, 0, 1).applyQuaternion(_q);   // poikittaisakseli (+Z = oikealle)
+        torque.addScaledVector(right, pitchInput * C.airPitch);
+      }
       this.body.applyTorqueImpulse({ x: torque.x * dt, y: torque.y * dt, z: torque.z * dt }, true);
     }
   }

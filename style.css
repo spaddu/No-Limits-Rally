@@ -519,7 +519,10 @@ body.paused #wrong-way {
   display: flex;
   flex-direction: column;
   width: min(1120px, 100%);
-  max-height: calc(100vh - 32px);
+  /* border-box: korkeusraja sisältää paddingin, joten alareuna ei valu ruudun ulkopuolelle */
+  box-sizing: border-box;
+  --shell-cap: calc(100vh - 32px);
+  max-height: var(--shell-cap);
   overflow-y: auto;
   padding: 18px 26px 16px;
   background: var(--grain), var(--panel);
@@ -1689,7 +1692,7 @@ body.touch .menu-controls-touch {
     padding: 6px calc(8px + env(safe-area-inset-right)) 6px calc(8px + env(safe-area-inset-left));
   }
   .menu-shell {
-    max-height: calc(100dvh - 12px);
+    --shell-cap: calc(100vh - 12px);
     padding: 8px 14px 10px;
     border-left-width: 4px;
   }
@@ -4456,4 +4459,74 @@ body:not(.touch):not(.menu-open):not(.paused):not(.results-open) #pause-btn {
 
 @media (prefers-reduced-motion: reduce) {
   .card-trophy, .results-panel.animate .res-trophy { animation: none; }
+}
+
+/* Tune car: ostettu osa vihreänä (upgradeView.js: .owned / .on) */
+.upg-part.owned {
+  --upg-green: #4cd06a;
+  background: rgba(76, 208, 106, 0.12);
+  box-shadow: inset 0 0 0 1px rgba(76, 208, 106, 0.55);
+}
+
+.upg-part.owned:hover {
+  background: rgba(76, 208, 106, 0.18);
+}
+
+.upg-part.owned.selected {
+  background: rgba(76, 208, 106, 0.2);
+  box-shadow: inset 0 0 0 2px var(--upg-green);
+}
+
+.upg-part.on .upg-icon {
+  background: var(--upg-green);
+}
+
+.upg-part.on .upg-icon svg {
+  stroke: #0d2414;
+}
+
+.upg-part.on .upg-effect {
+  color: var(--upg-green);
+}
+
+.upg-part.owned .upg-btn:disabled {
+  color: var(--upg-green);
+}
+
+@keyframes upg-bought {
+  0% { background: rgba(76, 208, 106, 0.6); }
+  100% { background: rgba(76, 208, 106, 0.12); }
+}
+
+/* Mobiiliselaimen osoitepalkki: dvh = oikeasti näkyvä korkeus (vh voi olla isompi) */
+@supports (height: 100dvh) {
+  .menu-shell {
+    --shell-cap: calc(100dvh - 32px);
+  }
+  @media (max-height: 520px) {
+    .menu-shell {
+      --shell-cap: calc(100dvh - 12px);
+    }
+  }
+}
+
+/* Matala näyttö: jos näkymä ei mahdu, vain näkymän sisältö vierii ja alanapit pysyvät aina näkyvissä */
+@media (max-height: 520px) {
+  .menu-shell {
+    overflow: hidden;
+  }
+  .menu-step {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    touch-action: pan-y;
+  }
+  #step-car:not([hidden]),
+  #step-upgrade:not([hidden]) {
+    justify-content: safe center;
+  }
+  .menu-actions {
+    flex: none;
+  }
 }

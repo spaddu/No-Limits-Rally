@@ -72,6 +72,7 @@ export const CARS = [
         airLevel: 4000,               // Nm, ilmassa auto oikaisee itseään
         airLevelDamping: 1200,
         airYaw: 0,                 // Nm, ilmassa A/D kääntää autoa
+        airPitch: 1500,               // Nm, ilmassa kaasu nostaa keulaa ja jarru laskee (0 = pois)
 
         // Alusta: soratiellä käytetään yllä olevia pitoarvoja, maastossa näitä kertoimia
         offroadGrip: 0.75,            // pidon kerroin tien ulkopuolella
@@ -144,7 +145,7 @@ export const CARS = [
         frictionFrontBrake: 0.95,        // etupito jarruttaessa
         frictionRearBrake: 0.7,        // takapito jarruttaessa
         frictionFrontThrottle: 0.9,     // etupito kaasulla
-        frictionRearThrottle: 0.70,     // takapito kaasulla
+        frictionRearThrottle: 0.75,     // takapito kaasulla
         frictionHandbrake: 0.35,
 
         driveFront: 0.1,              // vetävien renkaiden jako: 1 = etuveto, 0 = takaveto
@@ -167,6 +168,7 @@ export const CARS = [
         airLevel: 4000,               // Nm, ilmassa auto oikaisee itseään
         airLevelDamping: 1200,
         airYaw: 0,                 // Nm, ilmassa A/D kääntää autoa
+        airPitch: 1500,               // Nm, ilmassa kaasu nostaa keulaa ja jarru laskee (0 = pois)
 
         // Alusta: soratiellä käytetään yllä olevia pitoarvoja, maastossa näitä kertoimia
         offroadGrip: 0.75,            // pidon kerroin tien ulkopuolella
@@ -187,10 +189,10 @@ export const CARS = [
             slideAlignThrottle: 0.8,  // kaasulla ulos luisusta (takavedon tapa ajaa)
             slideSpeedKeep: 0.99,     // luisu syö vähemmän vauhtia
             // Kääntöapu (car.js): rungolle kääntömomenttia kohti ohjauksen tavoitetta
-            turnAssist: 3,            // 1/s: kuinka nopeasti apu vetää kohti tavoitetta (0 = pois)
-            turnGrip: 1.5,            // kuinka tiukasti auto voi kääntyä ilman käsijarrua (isompi = tiukemmin)
-            turnCoast: 1.25,          // kerroin ilman kaasua ja jarrua (terävämpi kuin kaasulla)
-            turnBrake: 1.5,           // kerroin jarruttaessa (jarrutus mutkaan, terävin)
+            turnAssist: 2,            // 1/s: kuinka nopeasti apu vetää kohti tavoitetta (0 = pois)
+            turnGrip: 1.4,            // kuinka tiukasti auto voi kääntyä ilman käsijarrua (isompi = tiukemmin)
+            turnCoast: 1.2,          // kerroin ilman kaasua ja jarrua (terävämpi kuin kaasulla)
+            turnBrake: 1.4,           // kerroin jarruttaessa (jarrutus mutkaan, terävin)
             turnBlend: 0.25,          // s: kertoimen pehmeä siirtymä tilanteesta toiseen
             steerSlipWeight: 0.35,    // osuus ohjauskulmasta etupidon heikkenemisessä (pienempi = vähemmän aliohjausta)
         },
@@ -263,6 +265,7 @@ export const CARS = [
         airLevel: 4000,               // Nm, ilmassa auto oikaisee itseään
         airLevelDamping: 1200,
         airYaw: 0,                 // Nm, ilmassa A/D kääntää autoa
+        airPitch: 1500,               // Nm, ilmassa kaasu nostaa keulaa ja jarru laskee (0 = pois)
 
         // Alusta: soratiellä käytetään yllä olevia pitoarvoja, maastossa näitä kertoimia
         offroadGrip: 0.70,            // pidon kerroin tien ulkopuolella

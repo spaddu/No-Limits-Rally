@@ -136,6 +136,7 @@ export class Menu {
     addEventListener('keydown', (e) => this.onKey(e), true);
     // Valikon korkeus pysyy samana kaikissa näkymissä (mitataan uudelleen ikkunan koon muuttuessa)
     addEventListener('resize', () => requestAnimationFrame(() => this.fitHeight()));
+    window.visualViewport?.addEventListener('resize', () => requestAnimationFrame(() => this.fitHeight()));
     document.fonts?.ready.then(() => this.fitHeight());
     addEventListener('progress-changed', () => {
       if (this.progressAtClose) this.progressAtClose = getProgress();
@@ -538,7 +539,8 @@ export class Menu {
     steps.forEach((s, i) => { s.hidden = was[i]; });
     const cap = parseFloat(getComputedStyle(shell).maxHeight);
     if (Number.isFinite(cap)) max = Math.min(max, cap);
-    shell.style.minHeight = `${max}px`;
+    // min() pitää paneelin näkyvän alueen sisällä, vaikka osoitepalkki ilmestyisi myöhemmin
+    shell.style.minHeight = `min(${max}px, var(--shell-cap))`;
     shell.scrollTop = scroll;
   }
 
