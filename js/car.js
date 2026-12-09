@@ -96,6 +96,8 @@ export class Car {
     this.steer = 0;
     this.sideGrip = [1, 1, 1, 1];   // sivukitkan jäykkyys renkaittain (luisun apu)
     this.turnMode = 1;              // kääntöavun kerroin: kaasu 1, rullaus turnCoast, jarru turnBrake
+    this.gripF = this.config.frictionFront;   // tilanteen mukainen pito (kaasu / rullaus / jarru)
+    this.gripR = this.config.frictionRear;
     this.slipAngle = 0;            // auton luistokulma (rad), efekteille ja mittareille
     this.speed = 0;
     this.anyWheelContact = true;
@@ -361,12 +363,20 @@ export class Car {
 
     this.steer += (steerInput * maxSteer - this.steer) * Math.min(1, dt * C.steerSpeed);
 
+    // Tilanne: kaasu, rullaus vai jarrutus eteenpäin ajossa
+    const brakingFwd = (input.back && !input.forward && speed > 1) || (input.brake && speed > 1);
+    const coasting = !brakingFwd && !input.forward && !input.back;
+    const blendK = Math.min(1, dt / Math.max(0.01, S?.turnBlend ?? 0.25));
+    // Renkaiden pito tilanteen mukaan (cars.js: friction…Brake / friction… / friction…Throttle),
+    // vaihtuu pehmeästi
+    const gF = brakingFwd ? C.frictionFrontBrake : coasting ? C.frictionFront : C.frictionFrontThrottle;
+    const gR = brakingFwd ? C.frictionRearBrake : coasting ? C.frictionRear : C.frictionRearThrottle;
+    this.gripF += ((gF ?? C.frictionFront) - this.gripF) * blendK;
+    this.gripR += ((gR ?? C.frictionRear) - this.gripR) * blendK;
     // Kääntöavun kerroin tilanteen mukaan: kaasulla 1, ilman kaasua turnCoast, jarrulla turnBrake
     if (S) {
-      const braking = input.back && !input.forward && speed > 1;
-      const coasting = !input.forward && !input.back;
-      const modeTarget = braking ? S.turnBrake : coasting ? S.turnCoast : 1;
-      this.turnMode += (modeTarget - this.turnMode) * Math.min(1, dt / Math.max(0.01, S.turnBlend));
+      const modeTarget = brakingFwd ? S.turnBrake : coasting ? S.turnCoast : 1;
+      this.turnMode += (modeTarget - this.turnMode) * blendK;
     }
 
     // 1. Pito renkaan luistokulman mukaan (pehmeä raja ja hidas palautuminen)
@@ -406,7 +416,7 @@ export class Car {
       // Vetotapa: driveFront-osuus etupyörille, loput takapyörille (2 rengasta kummallakin)
       let e = engine * 2 * (front ? C.driveFront : 1 - C.driveFront);
       let b = brake;
-      let slip = (front ? C.frictionFront : C.frictionRear) * (this.wheelOnRoad[i] ? 1 : C.offroadGrip);
+      let slip = (front ? this.gripF : this.gripR) * (this.wheelOnRoad[i] ? 1 : C.offroadGrip);
       if (input.handbrake && !front) {
         e = 0;
         b = C.handbrake;
@@ -570,6 +580,8 @@ export class Car {
     this.body.setAngvel({ x: 0, y: 0, z: 0 }, true);
     this.steer = 0;
     this.turnMode = 1;
+    this.gripF = this.config.frictionFront;
+    this.gripR = this.config.frictionRear;
     this.readBody(this.currPos, this.currQuat);
     this.prevPos.copy(this.currPos);
     this.prevQuat.copy(this.currQuat);

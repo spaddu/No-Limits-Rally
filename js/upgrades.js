@@ -172,11 +172,26 @@ export function resetUpgrades() {
  */
 export function applyUpgrades(def, parts = activeParts(def.id)) {
   const out = { ...def, config: structuredClone(def.config), upgrades: [...parts] };
+  const baseF = def.config.frictionFront, baseR = def.config.frictionRear;
   for (const p of PARTS) {
     if (!parts.includes(p.id)) continue;
     p.apply(out.config, out);                         // oletuskerroin
     const tuned = def.tune?.[p.id];
-    if (tuned) assignDeep(out.config, tuned);          // auton omat arvot (cars.js: tune)
+    if (tuned) {
+      // gripFront / gripRear: renkaiden pidon kertoimet (1.2 = 20 % enemmän pitoa kuin ilman
+      // viritystä); koskevat kaikkia pitoarvoja (rullaus, jarrutus, kaasu), ks. alla
+      const { gripFront, gripRear, ...rest } = tuned;
+      assignDeep(out.config, rest);                     // auton omat arvot (cars.js: tune)
+      if (gripFront !== undefined) out.config.frictionFront = baseF * gripFront;
+      if (gripRear !== undefined) out.config.frictionRear = baseR * gripRear;
+    }
+  }
+  // Jarrutus- ja kaasupito seuraavat rullauspidon muutosta samassa suhteessa (esim. Rally tyres),
+  // ellei viritysosa aseta niitä itse
+  const C = out.config, kF = C.frictionFront / baseF, kR = C.frictionRear / baseR;
+  for (const [key, k] of [['frictionFrontBrake', kF], ['frictionFrontThrottle', kF], ['frictionRearBrake', kR], ['frictionRearThrottle', kR]]) {
+    const own = parts.some((id) => def.tune?.[id]?.[key] !== undefined);
+    if (typeof C[key] === 'number' && !own) C[key] = def.config[key] * k;
   }
   return out;
 }

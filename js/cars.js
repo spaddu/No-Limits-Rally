@@ -10,6 +10,7 @@
 //  model = placeholder-mallin tyyli ('hatch', 'retro', 'wrc') ja väri.
 //  stats = valikon palkit (0–5), puhtaasti näyttöä varten.
 //  tune = viritysosien (upgrades.js) arvot tälle autolle: { osa: { muuttuja: arvo } }.
+//         tyres: gripFront / gripRear = renkaiden pidon kertoimet (1.2 = 20 % enemmän pitoa).
 // =============================================================================
 
 export const CARS = [
@@ -41,8 +42,14 @@ export const CARS = [
         suspensionRelaxation: 3.6,    // vaimennus palautuessa
         maxSuspensionForce: 100000,
 
-        frictionFront: 0.9,
-        frictionRear: 0.8,
+        // Renkaiden pito tilanteen mukaan (car.js): rullatessa (ei kaasua eikä jarrua),
+        // jarruttaessa ja kaasulla. Viritysosa Rally tyres nostaa kaikkia samassa suhteessa.
+        frictionFront: 0.9,             // etupito rullatessa
+        frictionRear: 0.8,              // takapito rullatessa
+        frictionFrontBrake: 0.9,        // etupito jarruttaessa
+        frictionRearBrake: 0.8,         // takapito jarruttaessa
+        frictionFrontThrottle: 0.9,     // etupito kaasulla
+        frictionRearThrottle: 0.8,      // takapito kaasulla
         frictionHandbrake: 0.4,
 
         driveFront: 1.0,              // vetävien renkaiden jako: 1 = etuveto, 0 = takaveto
@@ -95,7 +102,7 @@ export const CARS = [
     tune: {
         engine:  { maxSpeed: 26 },                                   // huippunopeus
         gearbox: { engineForce: 4300 },                              // kiihtyvyys
-        tyres:   { frictionFront: 1.0, frictionRear: 0.9, offroadGrip: 0.85 },
+        tyres:   { gripFront: 1.11, gripRear: 1.13, offroadGrip: 0.85 },   // pitokertoimet: 1.0 = kuin ilman viritystä
         brakes:  { brake: 65, handbrake: 65 },
         wing:    { slide: { slideGripRear: 0.8, yawDamping: 8 } },
         weight:  { mass: 1000 },                                       // −7 %
@@ -130,8 +137,14 @@ export const CARS = [
         suspensionRelaxation: 3.6,    // vaimennus palautuessa
         maxSuspensionForce: 100000,
 
-        frictionFront: 0.9,
-        frictionRear: 0.75,
+        // Renkaiden pito tilanteen mukaan (car.js): rullatessa (ei kaasua eikä jarrua),
+        // jarruttaessa ja kaasulla. Viritysosa Rally tyres nostaa kaikkia samassa suhteessa.
+        frictionFront: 0.9,             // etupito rullatessa
+        frictionRear: 0.75,             // takapito rullatessa
+        frictionFrontBrake: 0.95,        // etupito jarruttaessa
+        frictionRearBrake: 0.7,        // takapito jarruttaessa
+        frictionFrontThrottle: 0.9,     // etupito kaasulla
+        frictionRearThrottle: 0.70,     // takapito kaasulla
         frictionHandbrake: 0.35,
 
         driveFront: 0.1,              // vetävien renkaiden jako: 1 = etuveto, 0 = takaveto
@@ -167,7 +180,7 @@ export const CARS = [
             slipFull: 0.5,            // rad (~29°): pito heikkenee loivemmin = luisu ennakoitavampi
             slideGrip: 0.7,           // etupyörät pitävät paremmin: vastaohjaus purree
             slideGripRear: 0.65,      // perä ei karkaa täysin, vaikka kaasu on pohjassa
-            yawTolerance: 0.65,        // hieman enemmän luisutteluvaraa kuin muilla
+            yawTolerance: 0.7,        // hieman enemmän luisutteluvaraa kuin muilla
             yawDamping: 6,            // pyörähdyssuoja vähän pehmeämpi, mutta ottaa vielä kiinni
             gripRecovery: 0.1,        // pito palaa nopeammin: ei jälkiheilahdusta toiseen suuntaan
             slideAlign: 0.5,          // auto oikaisee luisusta hieman nopeammin
@@ -185,7 +198,7 @@ export const CARS = [
     tune: {
         engine:  { maxSpeed: 29 },                                   // huippunopeus
         gearbox: { engineForce: 5700 },                              // kiihtyvyys
-        tyres:   { frictionFront: 1.0, frictionRear: 0.85, offroadGrip: 0.85 },
+        tyres:   { gripFront: 1.11, gripRear: 1.13, offroadGrip: 0.85 },   // pitokertoimet: 1.0 = kuin ilman viritystä
         brakes:  { brake: 65, handbrake: 65 },
         wing:    { slide: { slideGripRear: 0.75, yawDamping: 7 } },
         weight:  { mass: 1100 },
@@ -220,8 +233,14 @@ export const CARS = [
         suspensionRelaxation: 3.6,    // vaimennus palautuessa
         maxSuspensionForce: 100000,
 
-        frictionFront: 0.9,
-        frictionRear: 0.8,
+        // Renkaiden pito tilanteen mukaan (car.js): rullatessa (ei kaasua eikä jarrua),
+        // jarruttaessa ja kaasulla. Viritysosa Rally tyres nostaa kaikkia samassa suhteessa.
+        frictionFront: 0.9,             // etupito rullatessa
+        frictionRear: 0.8,              // takapito rullatessa
+        frictionFrontBrake: 0.9,        // etupito jarruttaessa
+        frictionRearBrake: 0.8,         // takapito jarruttaessa
+        frictionFrontThrottle: 0.9,     // etupito kaasulla
+        frictionRearThrottle: 0.8,      // takapito kaasulla
         frictionHandbrake: 0.4,
 
         driveFront: 0.4,              // vetävien renkaiden jako: 1 = etuveto, 0 = takaveto
@@ -272,7 +291,7 @@ export const CARS = [
     tune: {
         engine:  { maxSpeed: 32 },                                   // huippunopeus
         gearbox: { engineForce: 5300 },                              // kiihtyvyys
-        tyres:   { frictionFront: 1.10, frictionRear: 1.0, offroadGrip: 0.80 },
+        tyres:   { gripFront: 1.22, gripRear: 1.25, offroadGrip: 0.80 },   // pitokertoimet: 1.0 = kuin ilman viritystä
         brakes:  { brake: 100, handbrake: 65 },
         wing:    { slide: { slideGripRear: 0.75, yawDamping: 9 } },
         weight:  { mass: 1250 },
