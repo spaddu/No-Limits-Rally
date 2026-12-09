@@ -2,7 +2,7 @@
 // ja soralla kamera tärisee hyvin hienovaraisesti.
 
 // Säädöt yhdessä paikassa. Etäisyys, korkeus ja katsekorkeus ovat autokohtaisia
-// (cars.js: camera: { distance, height, lookHeight }, oletus 8.5 / 3.2 / 1.0).
+// (cars.js: camera: { distance, mobileDistance, height, lookHeight }, oletukset alla ChaseCamerassa).
 export const CAMERA_FX = {
   follow: 7,           // kuinka nopeasti kamera hakeutuu paikalleen (isompi = jäykempi)
   speedLag: 0.35,      // 0 = kamera pysyy vauhdissa samalla etäisyydellä, 1 = jää jälkeen
@@ -18,11 +18,15 @@ export const CAMERA_FX = {
 
 import * as THREE from 'three';
 
+// Mobiili tunnistetaan samoin kuin kosketusohjaus (touchControls.js)
+const IS_MOBILE = matchMedia('(hover: none) and (pointer: coarse)').matches;
+
 export class ChaseCamera {
-  constructor(camera, terrain, { distance = 7.5, height = 3.2, lookHeight = 1.0 } = {}) {
+  // distance = etäisyys autosta tietokoneella, mobileDistance = sama kosketusnäytöllisillä laitteilla
+  constructor(camera, terrain, { distance = 6.5, mobileDistance = 5.5, height = 3.2, lookHeight = 1.0 } = {}) {
     this.camera = camera;
     this.terrain = terrain;
-    this.distance = distance;
+    this.distance = IS_MOBILE ? mobileDistance : distance;
     this.height = height;
     this.lookHeight = lookHeight;
     this.dir = new THREE.Vector3(1, 0, 0); // tasossa oleva suunta, jota kohti kamera katsoo

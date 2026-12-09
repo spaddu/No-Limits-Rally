@@ -237,12 +237,12 @@ export const CARS = [
 
         // Renkaiden pito tilanteen mukaan (car.js): rullatessa (ei kaasua eikä jarrua),
         // jarruttaessa ja kaasulla. Viritysosa Rally tyres nostaa kaikkia samassa suhteessa.
-        frictionFront: 0.9,             // etupito rullatessa
-        frictionRear: 0.8,              // takapito rullatessa
-        frictionFrontBrake: 0.9,        // etupito jarruttaessa
-        frictionRearBrake: 0.8,         // takapito jarruttaessa
-        frictionFrontThrottle: 0.9,     // etupito kaasulla
-        frictionRearThrottle: 0.8,      // takapito kaasulla
+        frictionFront: 0.8,             // etupito rullatessa
+        frictionRear: 0.7,              // takapito rullatessa
+        frictionFrontBrake: 0.8,        // etupito jarruttaessa
+        frictionRearBrake: 0.7,         // takapito jarruttaessa
+        frictionFrontThrottle: 0.8,     // etupito kaasulla
+        frictionRearThrottle: 0.7,      // takapito kaasulla
         frictionHandbrake: 0.4,
 
         driveFront: 0.4,              // vetävien renkaiden jako: 1 = etuveto, 0 = takaveto
