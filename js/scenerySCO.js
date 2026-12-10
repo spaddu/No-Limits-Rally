@@ -24,6 +24,7 @@ import * as THREE from 'three';
 import { createNoise2D, smoothstep } from './noise.js';
 import {
   UP, slopeAt, flatMaterial, InstanceBatch, addCylinderCollider, addBoxCollider, scatterRocks, gableRoofGeometry,
+  treeTinter,
 } from './sceneryKit.js';
 
 const STONE = ['#8f8a80', '#7d786f', '#9b968b', '#858076', '#a39e92', '#6f6b63'].map((c) => new THREE.Color(c));
@@ -384,13 +385,15 @@ export function buildScotland({ scene, world, RAPIER, terrain, road, layout, ran
     const leaf = ['#7f9a45', '#93ad55', '#6f8a3a', '#a7a84e', '#86a04a'].map((c) => new THREE.Color(c));
     const pineLeaf = ['#2f4a2a', '#3a5a32', '#2a4426', '#40603a'].map((c) => new THREE.Color(c));
     const clump = createNoise2D(7373);
+    const tint = treeTinter(915, options.treeTint ?? 1);   // puiden sävyvaihtelu
+    const treeCol = new THREE.Color();
     const dwarfBirch = (x, z, g) => {
       const ht = 1.8 + rand() * 2.4, lean = (rand() - 0.5) * 0.35, dir = rand() * 6.28;
       q.setFromEuler(e.set(Math.sin(dir) * lean, 0, Math.cos(dir) * lean));
       m.compose(p.set(x, g - 0.1, z), q, s.set(1, ht, 1));
       trunk.add(m);
       const top = new THREE.Vector3(0, ht, 0).applyQuaternion(q);
-      const c = pick(leaf);
+      const c = tint(treeCol.copy(pick(leaf)), x, z);
       for (let k = 0; k < 3; k++) {
         const cs = 0.6 + rand() * 0.6;
         m.compose(p.set(x + top.x + (rand() - 0.5) * 1.1, g + top.y * (0.65 + rand() * 0.35), z + top.z + (rand() - 0.5) * 1.1),
@@ -403,7 +406,7 @@ export function buildScotland({ scene, world, RAPIER, terrain, road, layout, ran
       const ht = 6 + rand() * 5, sc = 1.6 + rand() * 0.8;
       m.compose(p.set(x, g - 0.2, z), q.setFromAxisAngle(UP, rand() * 6.28), s.set(sc, ht, sc));
       trunk.add(m);
-      const c = pick(leaf);
+      const c = tint(treeCol.copy(pick(leaf)), x, z);
       for (let k = 0; k < 6; k++) {
         const a = rand() * 6.28, r = rand() * 1.6, cs = 1.1 + rand() * 1.0;
         m.compose(p.set(x + Math.cos(a) * r, g + ht * (0.55 + rand() * 0.45), z + Math.sin(a) * r),
@@ -416,7 +419,7 @@ export function buildScotland({ scene, world, RAPIER, terrain, road, layout, ran
       const ht = 8 + rand() * 7;
       m.compose(p.set(x, g - 0.2, z), q.setFromAxisAngle(UP, rand() * 6.28), s.set(1, ht, 1));
       pineTrunk.add(m);
-      const c = pick(pineLeaf);
+      const c = tint(treeCol.copy(pick(pineLeaf)), x, z);
       // Kotimännyn laakea latvus: muutama litteä pilvi korkealla
       for (let k = 0; k < 4; k++) {
         const a = rand() * 6.28, r = 0.6 + rand() * 1.8, cs = 1.3 + rand() * 1.1;

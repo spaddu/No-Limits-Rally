@@ -14,6 +14,7 @@ import * as THREE from 'three';
 import { createNoise2D, mulberry32, smoothstep } from './noise.js';
 import {
   UP, slopeAt, flatMaterial, InstanceBatch, addCylinderCollider, addBoxCollider, gableRoofGeometry, scatterRocks,
+  treeTinter,
 } from './sceneryKit.js';
 import { buildGuardrails } from './guardrails.js';
 
@@ -235,6 +236,8 @@ export function buildArizona({ scene, world, RAPIER, terrain, road, layout, rand
     const crownA = new InstanceBatch(new THREE.ConeGeometry(1.7, 3.6, 7).translate(0, 1.8, 0), flatMaterial('#ffffff'), { tag: 'tree' });
     const crownB = new InstanceBatch(new THREE.ConeGeometry(1.2, 2.8, 7).translate(0, 1.4, 0), flatMaterial('#ffffff'), { tag: 'tree' });
     const greens = ['#3f5f2e', '#4a6b33', '#365428', '#527338'].map((c) => new THREE.Color(c));
+    const tint = treeTinter(914, options.treeTint ?? 1);   // puiden sävyvaihtelu
+    const colLow = new THREE.Color();                        // alempi latva hieman tummempi
     const nPines = options.pines ?? 1800;
     for (let attempt = 0, placed = 0; attempt < nPines * 12 && placed < nPines; attempt++) {
       const x = (rand() * 2 - 1) * limit, z = (rand() * 2 - 1) * limit;
@@ -249,9 +252,10 @@ export function buildArizona({ scene, world, RAPIER, terrain, road, layout, rand
       q.setFromAxisAngle(UP, yaw);
       m.compose(p.set(x, y, z), q, s.set(sc, H * 0.45 + 3.2 * sc, sc));   // runko latvan sisään asti
       trunk.add(m);
-      col.copy(greens[Math.floor(rand() * greens.length)]).multiplyScalar(0.9 + rand() * 0.2);
+      tint(col.copy(greens[Math.floor(rand() * greens.length)]).multiplyScalar(0.9 + rand() * 0.2), x, z);
+      colLow.copy(col).multiplyScalar(1 - 0.12 * Math.min(options.treeTint ?? 1, 1));
       m.compose(p.set(x, y + H * 0.45, z), q, s.set(sc, sc * 1.1, sc));
-      crownA.add(m, col);
+      crownA.add(m, colLow);
       m.compose(p.set(x, y + H * 0.45 + 2.4 * sc, z), q, s.set(sc, sc * 1.1, sc));
       crownB.add(m, col);
       addCylinderCollider(world, RAPIER, body, x, y, z, H, 0.3 * sc);

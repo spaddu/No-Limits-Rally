@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { createNoise2D, mulberry32, smoothstep } from './noise.js';
 import {
   UP, slopeAt, flatMaterial, InstanceBatch, addCylinderCollider, addBoxCollider, scatterRocks,
+  treeTinter,
 } from './sceneryKit.js';
 
 const hash2 = (i, j) => {
@@ -109,6 +110,8 @@ export function buildDesert({ scene, world, RAPIER, terrain, road, layout, rand,
   const s = new THREE.Vector3();
   const e = new THREE.Euler();
   const col = new THREE.Color();
+  const tint = treeTinter(912, options?.treeTint ?? 1);   // puiden sävyvaihtelu
+  const treeCol = new THREE.Color();
   const H = (x, z) => terrain.heightAt(x, z);
   const taken = [];
   const free = (x, z, r) => !taken.some(([tx, tz, tr]) => Math.hypot(tx - x, tz - z) < tr + r);
@@ -170,7 +173,7 @@ export function buildDesert({ scene, world, RAPIER, terrain, road, layout, rand,
       trunk.add(m);
       top.set(0, hgt - 0.2, 0).applyQuaternion(q).add(p);
       const nf = 7 + ((rand() * 2) | 0);
-      const green = frondGreens[(rand() * 3) | 0];
+      const green = tint(treeCol.copy(frondGreens[(rand() * 3) | 0]), x, z);
       for (let f = 0; f < nf; f++) {
         q2.setFromEuler(e.set(0.35 + rand() * 0.35, (f / nf) * 6.28 + rand() * 0.4, 0, 'YXZ'));
         m.compose(top, q2, s.set(1, 1, 0.9 + rand() * 0.3));
@@ -282,6 +285,8 @@ function buildDelta({ scene, world, RAPIER, terrain, road, layout, rand, body, o
   const s = new THREE.Vector3();
   const e = new THREE.Euler();
   const col = new THREE.Color();
+  const tint = treeTinter(912, options?.treeTint ?? 1);   // puiden sävyvaihtelu
+  const treeCol = new THREE.Color();
   const darkMat = flatMaterial('#2f2a26');
   const rebarMat = flatMaterial('#4a3f38');
   const wallMats = HOUSE_COLORS.map((c) => flatMaterial(c));
@@ -360,7 +365,7 @@ function buildDelta({ scene, world, RAPIER, terrain, road, layout, rand, body, o
     trunk.add(m);
     top.set(0, hgt - 0.2, 0).applyQuaternion(q).add(p);
     const nf = 7 + ((rand() * 2) | 0);
-    const green = greens[(rand() * 3) | 0];
+    const green = tint(treeCol.copy(greens[(rand() * 3) | 0]), x, z);
     for (let f = 0; f < nf; f++) {
       q2.setFromEuler(e.set(0.35 + rand() * 0.35, (f / nf) * 6.28 + rand() * 0.4, 0, 'YXZ'));
       m.compose(top, q2, s.set(1, 1, 0.9 + rand() * 0.3));

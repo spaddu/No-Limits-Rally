@@ -45,9 +45,40 @@ export function createScenery(scene, world, RAPIER, terrain, road, options = {},
   const trunks = new InstanceBatch(trunkGeo, trunkMat, { tag: 'tree' });
   const leavesA = new InstanceBatch(leafGeoA, leafMat, { tag: 'tree' });
   const leavesB = new InstanceBatch(leafGeoB, leafMat, { tag: 'tree' });
-  const leafColors = ['#2f7d3b', '#3b8f45', '#2a6e3a', '#4a9a3f'].map((c) => new THREE.Color(c));
+  // Sävyvaihtelu: perusvihreät + tumma sinertävä kuusi ja vaaleampi kellertävä.
+  // TREE_TINT = vaihtelun voimakkuus (0 = vanha hienovarainen vaihtelu, 1 = oletus, isompi = rajumpi)
+  const leafColors = ['#2f7d3b', '#3b8f45', '#2a6e3a', '#4a9a3f', '#235a3e', '#5b9140'].map((c) => new THREE.Color(c));
+  const TREE_TINT = options.treeTint ?? 1;
+  const tintNoise = createNoise2D(83);   // sävy vaihtelee alueittain: lähekkäiset puut samansävyisiä
+  const colLow = new THREE.Color();      // alempi oksakerros hieman tummempi -> syvyyttä
 
   let placed = 0;
+
+  // Puiden vähimmäisväli (m, runkojen keskipisteiden etäisyys): liian lähelle osuva puu jätetään
+  // pois. Tarkistus tehdään vasta arvonnan jälkeen, joten muiden puiden paikat eivät muutu.
+  const TREE_MIN_DIST = options.treeMinDist ?? 2;
+  const cell = Math.max(TREE_MIN_DIST, 1);
+  const grid = new Map();
+  const key = (cx, cz) => cx * 73856093 ^ cz * 19349663;
+  const tooClose = (x, z) => {
+    const cx = Math.floor(x / cell), cz = Math.floor(z / cell);
+    for (let i = -1; i <= 1; i++) {
+      for (let j = -1; j <= 1; j++) {
+        const list = grid.get(key(cx + i, cz + j));
+        if (!list) continue;
+        for (let k = 0; k < list.length; k += 2) {
+          const dx = list[k] - x, dz = list[k + 1] - z;
+          if (dx * dx + dz * dz < TREE_MIN_DIST * TREE_MIN_DIST) return true;
+        }
+      }
+    }
+    return false;
+  };
+  const remember = (x, z) => {
+    const kk = key(Math.floor(x / cell), Math.floor(z / cell));
+    const list = grid.get(kk);
+    if (list) list.push(x, z); else grid.set(kk, [x, z]);
+  };
 
   /**
    * Arpoo puita alueelle: sample(rnd) palauttaa [x, z] tai null (ei kelpaa), count = montako
@@ -79,9 +110,18 @@ export function createScenery(scene, world, RAPIER, terrain, road, options = {},
       const s = (0.8 + rnd() * 0.7) * TREE_SCALE;
       const sy = s * (0.85 + rnd() * 0.35);
       const yaw = rnd() * Math.PI * 2;
-      col.copy(leafColors[Math.floor(rnd() * leafColors.length)]).multiplyScalar(0.9 + rnd() * 0.2);
+      // Sama määrä rnd()-kutsuja kuin ennen, joten puiden paikat eivät muutu
+      const pick = rnd(), bright = rnd();
+      const nColors = TREE_TINT > 0 ? leafColors.length : 4;
+      col.copy(leafColors[Math.floor(pick * nColors)]);
+      const g = tintNoise(x * 0.008, z * 0.008);   // -1..1: alueen sävy
+      col.offsetHSL(g * 0.03 * TREE_TINT, g * 0.06 * TREE_TINT, g * 0.035 * TREE_TINT);
+      col.multiplyScalar(0.9 + bright * 0.2 + (bright - 0.5) * 0.2 * TREE_TINT);
+      colLow.copy(col).multiplyScalar(1 - 0.12 * Math.min(TREE_TINT, 1));
       made++;
       if (clearAt && clearAt(x, z)) continue;   // piha
+      if (TREE_MIN_DIST > 0 && tooClose(x, z)) continue;   // toisen puun sisällä
+      remember(x, z);
 
       const h = terrain.heightAt(x, z);
       pos.set(x, h - 0.15 * TREE_SCALE, z);   // runko hieman maan sisään rinteessä
@@ -89,7 +129,7 @@ export function createScenery(scene, world, RAPIER, terrain, road, options = {},
       scl.set(s, sy, s);
       m.compose(pos, q, scl);
       trunks.add(m);
-      leavesA.add(m, col);
+      leavesA.add(m, colLow);
       leavesB.add(m, col);
 
       world.createCollider(

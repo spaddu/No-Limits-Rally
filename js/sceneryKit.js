@@ -1,6 +1,7 @@
 // Yhteiset apuvälineet maisemaelementeille (puut, rakennukset, kivet…).
 
 import * as THREE from 'three';
+import { createNoise2D } from './noise.js';
 
 export const UP = new THREE.Vector3(0, 1, 0);
 
@@ -147,4 +148,22 @@ export function scatterRocks(scene, world, RAPIER, body, terrain, rand, { count,
     placed++;
   }
   batch.build(scene);
+}
+
+/**
+ * Puiden sävyvaihtelu. Palauttaa funktion tint(color, x, z), joka sävyttää värin paikan mukaan:
+ * alueittain (lähekkäiset puut samansävyisiä, tummempia/sinertäviä tai vaaleampia/kellertäviä
+ * laikkuja) sekä puukohtaisesti. Ei käytä satunnaislukuja, joten puiden paikat eivät muutu.
+ * amount = voimakkuus (0 = ei vaihtelua, 1 = oletus). Radan asetus: scenery.treeTint.
+ */
+export function treeTinter(seed, amount = 1) {
+  const noise = createNoise2D(seed);
+  return (col, x, z) => {
+    if (!(amount > 0)) return col;
+    const g = noise(x * 0.008, z * 0.008);                        // -1..1: alueen sävy
+    let h = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453;
+    h = h - Math.floor(h) - 0.5;                                  // -0.5..0.5: puun oma sävy
+    col.offsetHSL((g * 0.03 + h * 0.015) * amount, g * 0.06 * amount, (g * 0.035 + h * 0.06) * amount);
+    return col;
+  };
 }

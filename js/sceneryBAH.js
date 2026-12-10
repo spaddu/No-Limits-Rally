@@ -13,6 +13,7 @@ import * as THREE from 'three';
 import { createNoise2D, smoothstep } from './noise.js';
 import {
   UP, slopeAt, flatMaterial, InstanceBatch, addCylinderCollider, addBoxCollider, scatterRocks,
+  treeTinter,
 } from './sceneryKit.js';
 
 const PASTEL = ['#f4a6b8', '#f7d774', '#8fd8d2', '#b6e3a1', '#c9b6e8', '#f6b48a', '#9cc9f0'];
@@ -103,6 +104,8 @@ export function buildTropical({ scene, world, RAPIER, terrain, road, layout, ran
   const p = new THREE.Vector3();
   const s = new THREE.Vector3();
   const col = new THREE.Color();
+  const tint = treeTinter(911, options.treeTint ?? 1);   // puiden sävyvaihtelu
+  const treeCol = new THREE.Color();
   const taken = [];
   const free = (x, z, r) => !taken.some(([tx, tz, tr]) => Math.hypot(tx - x, tz - z) < tr + r);
   const H = (x, z) => terrain.heightAt(x, z);
@@ -195,7 +198,7 @@ export function buildTropical({ scene, world, RAPIER, terrain, road, layout, ran
         trunks.add(m);
         px += dx * segLen; py += dy * segLen; pz += dz * segLen;
       }
-      const g = greens[Math.floor(rand() * greens.length)];
+      const g = tint(treeCol.copy(greens[Math.floor(rand() * greens.length)]), x, z);
       const nf = 8 + Math.floor(rand() * 3), size = 3.2 + rand() * 1.3;
       for (let f = 0; f < nf; f++) {
         const a = (f / nf) * 6.28 + rand() * 0.3;
@@ -236,7 +239,7 @@ export function buildTropical({ scene, world, RAPIER, terrain, road, layout, ran
       const th = 4 + rand() * 5, sc = 0.8 + rand() * 0.6;
       m.compose(p.set(x, h - 0.2, z), q.setFromAxisAngle(UP, rand() * 6.28), s.set(sc, th, sc));
       trunk.add(m);
-      const c = leaf[Math.floor(rand() * leaf.length)];
+      const c = tint(treeCol.copy(leaf[Math.floor(rand() * leaf.length)]), x, z);
       for (let k = 0; k < 4; k++) {
         const a = rand() * 6.28, r = rand() * 1.8 * sc, cs = (1.6 + rand() * 1.4) * sc;
         m.compose(p.set(x + Math.cos(a) * r, h + th + (rand() - 0.3) * 1.5, z + Math.sin(a) * r),
