@@ -14,23 +14,23 @@ export const MAX_STARS = 3;
 
 export const STAR_TIMES = {
   FIN1: [ 92.0,  69.0,  62.0,  55.0 ],   // Harju
-  FIN2: [108.0,  85.0,  78.0,  72.0 ],   // Päijälä
+  FIN2: [110.0,  87.0,  80.0,  71.0 ],   // Päijälä
   FIN3: [124.0,  97.0,  89.0,  81.0 ],   // Ouninpohja
   ITA1: [110.0,  86.0,  80.0,  73.5 ],   // Torrevecchia
-  ITA2: [111.0,  87.0,  81.0,  76.30],   // Tricarico
+  ITA2: [111.0,  87.0,  81.0,  75.3 ],   // Tricarico
   ITA3: [103.0,  79.0,  73.0,  67.0 ],   // Durazzano
-  EGY1: [ 93.0,  73.0,  68.0,  63.0 ],   // Bawiti
-  EGY2: [102.0,  82.0,  77.0,  72.4 ],   // Giza
-  EGY3: [ 96.0,  78.0,  71.0,  68.3 ],   // Ghamrin
-  USA1: [100.0,  86.0,  80.0,  75.5 ],   // Flagstaff
-  USA2: [ 98.0,  83.0,  77.0,  72.0 ],   // Bull Mountain
-  USA3: [103.0,  88.0,  82.0,  77.4 ],   // Beaver Valley
-  BAH1: [ 93.0,  82.0,  76.0,  72.0 ],   // Long Cay
-  BAH2: [ 88.0,  77.0,  71.0,  66.8 ],   // Bullet Hill
-  BAH3: [ 88.0,  77.0,  71.0,  66.5 ],   // Treasure Cay
-  SCO1: [ 85.0,  79.0,  75.0,  69.1 ],   // Loch Ness
-  SCO2: [ 89.0,  83.0,  79.0,  75.3 ],   // Fort William
-  SCO3: [ 84.0,  78.0,  74.0,  70.1 ],   // Skelwick
+  EGY1: [ 88.0,  69.0,  64.0,  60.2 ],   // Bawiti
+  EGY2: [100.0,  79.0,  74.0,  71.4 ],   // Giza
+  EGY3: [ 96.0,  78.0,  71.0,  66.0 ],   // Ghamrin
+  USA1: [ 99.0,  85.0,  79.0,  75.3 ],   // Flagstaff
+  USA2: [ 98.0,  83.0,  77.0,  72.6 ],   // Bull Mountain
+  USA3: [105.0,  90.0,  84.0,  77.8 ],   // Beaver Valley
+  BAH1: [ 92.0,  81.0,  75.0,  71.8 ],   // Long Cay
+  BAH2: [ 87.0,  76.0,  70.0,  66.8 ],   // Bullet Hill
+  BAH3: [ 87.0,  76.0,  70.0,  65.9 ],   // Treasure Cay
+  SCO1: [ 85.0,  77.0,  73.0,  69.0 ],   // Loch Ness
+  SCO2: [ 91.0,  83.0,  79.0,  74.8 ],   // Fort William
+  SCO3: [ 84.0,  76.0,  72.0,  69.6 ],   // Skelwick
 };
 
 /** Tähtien määrä (0–3) etapin ajasta; time = null (ei aikaa) → 0. */

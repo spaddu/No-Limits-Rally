@@ -150,9 +150,9 @@ export const CARS = [
 
         driveFront: 0.1,              // vetävien renkaiden jako: 1 = etuveto, 0 = takaveto
         tractionControl: 0.4,           // luistonesto 0…1 (0 = pois, 1 = puolet pidosta varataan ohjaukselle)
-        engineForce: 5000,            // keskimäärin per rengas (koko voima = 4 ×)
+        engineForce: 4600,            // keskimäärin per rengas (koko voima = 4 ×)
         reverseForce: 3200,
-        maxSpeed: 27,                 // m/s (~115 km/h)
+        maxSpeed: 26,                 // m/s (~115 km/h)
         maxReverseSpeed: 8,
 
         brake: 50,
@@ -198,12 +198,12 @@ export const CARS = [
         },
     },
     tune: {
-        engine:  { maxSpeed: 29 },                                   // huippunopeus
-        gearbox: { engineForce: 5700 },                              // kiihtyvyys
+        engine:  { maxSpeed: 28 },                                   // huippunopeus
+        gearbox: { engineForce: 5300 },                              // kiihtyvyys
         tyres:   { gripFront: 1.11, gripRear: 1.13, offroadGrip: 0.85 },   // pitokertoimet: 1.0 = kuin ilman viritystä
         brakes:  { brake: 65, handbrake: 65 },
         wing:    { slide: { slideGripRear: 0.75, yawDamping: 7 } },
-        weight:  { mass: 1100 },
+        weight:  { mass: 1150 },
     },
   },
   {
@@ -218,7 +218,7 @@ export const CARS = [
     // Moottorin ääni: korkeat kierrokset, turbon vihellys ja pamahdukset kaasua nostettaessa
     sound: { cylinders: 4, idle: 1100, redline: 8200, tone: 1, rough: 0.42, volume: 1, turbo: 1, pops: 1 },
     config: {
-        mass: 1400,
+        mass: 1300,
         centerOfMassY: -0.7,          // epärealistisen matala painopiste = auto ei kaadu helposti
         chassisHalf: { x: 1.9, y: 0.25, z: 0.8 },
 
@@ -237,17 +237,17 @@ export const CARS = [
 
         // Renkaiden pito tilanteen mukaan (car.js): rullatessa (ei kaasua eikä jarrua),
         // jarruttaessa ja kaasulla. Viritysosa Rally tyres nostaa kaikkia samassa suhteessa.
-        frictionFront: 0.8,             // etupito rullatessa
-        frictionRear: 0.7,              // takapito rullatessa
-        frictionFrontBrake: 0.8,        // etupito jarruttaessa
-        frictionRearBrake: 0.7,         // takapito jarruttaessa
-        frictionFrontThrottle: 0.8,     // etupito kaasulla
-        frictionRearThrottle: 0.7,      // takapito kaasulla
+        frictionFront: 0.85,             // etupito rullatessa
+        frictionRear: 0.75,              // takapito rullatessa
+        frictionFrontBrake: 0.85,        // etupito jarruttaessa
+        frictionRearBrake: 0.75,         // takapito jarruttaessa
+        frictionFrontThrottle: 0.85,     // etupito kaasulla
+        frictionRearThrottle: 0.75,      // takapito kaasulla
         frictionHandbrake: 0.4,
 
         driveFront: 0.4,              // vetävien renkaiden jako: 1 = etuveto, 0 = takaveto
         tractionControl: 0.4,           // luistonesto 0…1 (0 = pois, 1 = puolet pidosta varataan ohjaukselle)
-        engineForce: 5000,            // keskimäärin per rengas (koko voima = 4 ×)
+        engineForce: 5100,            // keskimäärin per rengas (koko voima = 4 ×)
         reverseForce: 3200,
         maxSpeed: 30,                 // m/s (~115 km/h)
         maxReverseSpeed: 15,
@@ -293,11 +293,11 @@ export const CARS = [
     },
     tune: {
         engine:  { maxSpeed: 32 },                                   // huippunopeus
-        gearbox: { engineForce: 5300 },                              // kiihtyvyys
+        gearbox: { engineForce: 5400 },                              // kiihtyvyys
         tyres:   { gripFront: 1.22, gripRear: 1.25, offroadGrip: 0.80 },   // pitokertoimet: 1.0 = kuin ilman viritystä
         brakes:  { brake: 100, handbrake: 65 },
         wing:    { slide: { slideGripRear: 0.75, yawDamping: 9 } },
-        weight:  { mass: 1250 },
+        weight:  { mass: 1150 },
     },
   },
 ];

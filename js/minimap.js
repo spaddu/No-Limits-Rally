@@ -4,7 +4,7 @@
 // perspektiiviin (CSS 3D, ks. style.css .mm-tilt), joten edessä oleva tie näkyy kauemmas.
 // Samaa kokoa ja tyyliä kuin nopeusmittari (gauges.js). Mobiilissa piilossa (CSS).
 
-const SCALE = 0.5;     // kartan yksikköä metriä kohden (kartan säde 96 ≈ 190 m ilman kallistusta)
+const SCALE = 0.7;     // kartan yksikköä metriä kohden (kartan säde 96 ≈ 190 m ilman kallistusta)
 const STEP_M = 4;      // m: reitin pisteväli kartalla
 // Auton paikka keskikohdan alapuolella: --mm-car-y (style.css) kartan yksiköissä
 
