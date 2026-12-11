@@ -78,6 +78,7 @@ export const TRACKS = [
     theme: 'forest',
     road: FIN1,
     scenery: {
+      treeTint: 1, treeMinDist: 2,   // puiden sävyvaihtelu (0 = pois), vähimmäisväli m (0 = pois)
       trees: 2600, seed: 99, legacyDistance: true, farmsteads: [{ at: 519, side: -1 }],
       cottages: [{ at: 1497, side: -1 }],  // mummonmökki maalin jälkeen vasemmalla
     },
@@ -91,6 +92,7 @@ export const TRACKS = [
     theme: 'forest',
     road: FIN2,
     scenery: {
+      treeTint: 1, treeMinDist: 2,   // puiden sävyvaihtelu (0 = pois), vähimmäisväli m (0 = pois)
       trees: 4200, seed: 41, forestCover: 0.25,
       clearcuts: [[-130, 150, 45], [20, 15, 42], [120, -110, 45], [70, -200, 40], [-135, -125, 42]],
       logcamps: [{ at: 576, side: -1 }],   // vanha tukkikämppä hakkuuaukealla
@@ -105,6 +107,7 @@ export const TRACKS = [
     theme: 'forest',
     road: FIN3,
     scenery: {
+      treeTint: 1, treeMinDist: 2,   // puiden sävyvaihtelu (0 = pois), vähimmäisväli m (0 = pois)
       trees: 9000, edgeTrees: 5000, rocks: 540, seed: 77, forestCover: 0.15,
       fields: [[-120, 236, 62], [70, 60, 58], [110, -14, 62], [-110, -152, 55], [325, 215, 60], [40, 330, 60], [-320, 170, 55]],
       clearcuts: [[-200, -95, 40], [330, -200, 40], [-250, 330, 40]],
@@ -122,6 +125,7 @@ export const TRACKS = [
     theme: 'tuscany',
     road: ITA1,
     scenery: {
+      treeTint: 1,   // puiden sävyvaihtelu (0 = pois)
       seed: 12, houses: 10, vineyards: 15, cypressRows: 7, groves: 8, pines: 45, bales: 70, rocks: 80, landmark: [-55, -110],
       woods: 350, shrubs: 1700, moreHouses: 15,   // metsiköt, pensaat aukeille ja lisää taloja tien lähelle
       edgeWoods: 60, edgeShrubs: 400,   // reunakaista (vuoret poistettu)
@@ -136,6 +140,7 @@ export const TRACKS = [
     theme: 'tuscany',
     road: ITA2,
     scenery: {
+      treeTint: 1,   // puiden sävyvaihtelu (0 = pois)
       seed: 23, houses: 5, vineyards: 20, meadow: 0.6, groves: 5, pines: 24, cypressRows: 4, bales: 18, rocks: 200,
       woods: 60, roadWoods: 80, shrubs: 900,   // metsiköt (erityisesti tien lähelle) ja pensaat
     },
@@ -149,6 +154,7 @@ export const TRACKS = [
     theme: 'tuscany',
     road: ITA3,
     scenery: {
+      treeTint: 1,   // puiden sävyvaihtelu (0 = pois)
       seed: 17, houses: 7, vineyards: 20, meadow: 0.45, cypressRows: 7, groves: 8, pines: 45, bales: 70, rocks: 80,
       village: { from: 222, to: 348 },
       villageHouses: 6,                                      // taloja kylän ympärille
@@ -166,7 +172,7 @@ export const TRACKS = [
     color: '#d6a95a',
     theme: 'desert',
     road: EGY1,
-    scenery: { seed: 31, oases: [[-82, 38, 40], [102, 76, 40], [196, -122, 38]] },
+    scenery: { treeTint: 1, seed: 31, oases: [[-82, 38, 40], [102, 76, 40], [196, -122, 38]] },
   },
   {
     id: 'EGY2',
@@ -176,7 +182,7 @@ export const TRACKS = [
     color: '#c99a5c',
     theme: 'desert',
     road: EGY2,
-    scenery: { seed: 61, pyramids: [[190, -190, 100, 64], [112, -242, 80, 52], [246, -128, 44, 28]] },
+    scenery: { treeTint: 1, seed: 61, pyramids: [[190, -190, 100, 64], [112, -242, 80, 52], [246, -128, 44, 28]] },
     env: { fog: [220, 820] },
   },
   {
@@ -187,7 +193,7 @@ export const TRACKS = [
     color: '#7f9f4a',
     theme: 'desert',
     road: EGY3,
-    scenery: { seed: 19, houses: 28, palms: 160, delta: [-0.95, 0.31, 10, 90], canalShrubs: 2.4 },
+    scenery: { treeTint: 1, seed: 19, houses: 28, palms: 160, delta: [-0.95, 0.31, 10, 90], canalShrubs: 2.4 },
   },
 
   // --- USA ----------------------------------------------------------------------------
@@ -200,6 +206,7 @@ export const TRACKS = [
     theme: 'arizona',
     road: USA1,
     scenery: {
+      treeTint: 1,   // puiden sävyvaihtelu (0 = pois)
       seed: 71, forest: { from: 0, to: 1050, radius: 110 },
       houses: [{ at: 405, side: 1 }, { at: 635, side: -1 }],
       pines: 1800, shrubs: 1300, rocks: 450, formations: 10,
@@ -213,7 +220,7 @@ export const TRACKS = [
     color: '#a5532f',
     theme: 'arizona',
     road: USA2,
-    scenery: { seed: 83, shrubs: 1300, rocks: 650, formations: 18, guardrails: { drop: 7 } },
+    scenery: { treeTint: 1, seed: 83, shrubs: 1300, rocks: 650, formations: 18, guardrails: { drop: 7 } },
   },
   {
     id: 'USA3',
@@ -224,6 +231,7 @@ export const TRACKS = [
     theme: 'arizona',
     road: USA3,
     scenery: {
+      treeTint: 1,   // puiden sävyvaihtelu (0 = pois)
       seed: 97, forest: { from: 880, to: 1800, radius: 120 }, overpass: { at: 330, height: 13 },
       pines: 3800, shrubs: 1200, rocks: 550, formations: 12,
       sawmill: { at: 1010, side: 1, off: 30 }, houses: [{ at: 1117, side: -1 }],
@@ -239,7 +247,7 @@ export const TRACKS = [
     color: '#2fb5c0',
     theme: 'tropical',
     road: BAH1,
-    scenery: { seed: 29, palms: 1700, jungle: 0.25, trees: 1200, bushes: 1400, rocks: 150, huts: 10 },
+    scenery: { treeTint: 1, seed: 29, palms: 1700, jungle: 0.25, trees: 1200, bushes: 1400, rocks: 150, huts: 10 },
   },
   {
     id: 'BAH2',
@@ -249,7 +257,7 @@ export const TRACKS = [
     color: '#4f9a6a',
     theme: 'tropical',
     road: BAH2,
-    scenery: { seed: 37, palms: 500, jungle: 0.4, trees: 350, bushes: 1700, rocks: 160, formations: 22 },
+    scenery: { treeTint: 1, seed: 37, palms: 500, jungle: 0.4, trees: 350, bushes: 1700, rocks: 160, formations: 22 },
   },
   {
     id: 'BAH3',
@@ -259,7 +267,7 @@ export const TRACKS = [
     color: '#d9b84a',
     theme: 'tropical',
     road: BAH3,
-    scenery: { seed: 43, palms: 1250, jungle: 1, trees: 1200, bushes: 1500, rocks: 100, village: { from: 815, to: 950 } },
+    scenery: { treeTint: 1, seed: 43, palms: 1250, jungle: 1, trees: 1200, bushes: 1500, rocks: 100, village: { from: 815, to: 950 } },
   },
 
   // --- Scotland -----------------------------------------------------------------------
@@ -272,6 +280,7 @@ export const TRACKS = [
     theme: 'highlands',
     road: SCO1,
     scenery: {
+      treeTint: 1,   // puiden sävyvaihtelu (0 = pois)
       seed: 53, heather: 6000, grass: 5000, gorse: 220, birches: 200, rocks: 320, pebbles: 4000, rocky: 0.2,
       cairns: 14, outcrops: 25, walls: 18, fieldWalls: 10, folds: 3,
       roadBirches: 110, pines: 60, woodland: { count: 1300, nearRoad: 380, maxAbove: 13 }, sheep: 9,
@@ -292,6 +301,7 @@ export const TRACKS = [
     theme: 'highlands',
     road: SCO2,
     scenery: {
+      treeTint: 1,   // puiden sävyvaihtelu (0 = pois)
       seed: 59, heather: 5000, grass: 4000, gorse: 120, birches: 110, rocks: 600, pebbles: 5000, rocky: 0.5,
       cairns: 18, outcrops: 70, walls: 12, fieldWalls: 6, bare: 8, folds: 2,
       roadBirches: 80, pines: 220, sheep: 5, cattle: 4, deer: 6,
@@ -309,6 +319,7 @@ export const TRACKS = [
     theme: 'highlands',
     road: SCO3,
     scenery: {
+      treeTint: 1,   // puiden sävyvaihtelu (0 = pois)
       seed: 67, heather: 1500, grass: 9000, rocks: 500, pebbles: 6000,
       cairns: 16, outcrops: 90, walls: 14, fieldWalls: 12, folds: 4, wind: 1, rocky: 1, sheep: 14,
       village: { from: 740, to: 880 },

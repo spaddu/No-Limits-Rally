@@ -2,6 +2,7 @@
 
 import * as THREE from 'three';
 import { createNoise2D } from './noise.js';
+import { GRAPHICS } from './settings.js';
 
 export const UP = new THREE.Vector3(0, 1, 0);
 
@@ -27,6 +28,8 @@ export const INSTANCE_CELL = 160;
  */
 export class InstanceBatch {
   constructor(geometry, material, { castShadow = true, receiveShadow = true, cell = INSTANCE_CELL, tag = null } = {}) {
+    // Grafiikkataso voi pienentää ruutua (settings.js instanceCell): piirtoetäisyys karsii tarkemmin
+    if (GRAPHICS.instanceCell > 0) cell = Math.min(cell, GRAPHICS.instanceCell);
     this.geometry = geometry;
     this.material = material;
     this.matrices = [];

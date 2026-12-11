@@ -19,6 +19,7 @@ import { resolveAtmosphere, fogDensity, Sky, applyFogGlow } from './atmosphere.j
 import { buildRoadside } from './roadside.js';
 import { mergeStatic } from './staticBatch.js';
 import { GRAPHICS } from './settings.js';
+import { useLambertMaterials } from './lowMaterials.js';
 
 export const STEP = 1 / 60;
 /**
@@ -142,6 +143,8 @@ export class RaceSession {
     this.drowned = false;
     this.baseDamping = [this.car.body.linearDamping(), this.car.body.angularDamping()];
     this.dust = new DustSystem(scene, theme.dust);
+    // Low-taso: kevyemmät materiaalit (ennen yhdistämistä, jotta samat materiaalit yhdistyvät)
+    if (GRAPHICS.lambert) useLambertMaterials(scene);
     // Rakennusten, aitojen ym. palaset yhdistetään: murto-osa piirtokutsuista (staticBatch.js)
     const merged = mergeStatic(scene, { exclude: [this.car.group, this.mapView.group, this.sky.mesh] });
     applyFogGlow(scene);   // utu hehkuu auringon suunnassa kuten taivas

@@ -22,6 +22,9 @@ export const GRAPHICS_PRESETS = {
     roadside: true,      // tienvarren ruohotupsut ja pikkukivet (roadside.js)
     antialias: false,     // reunanpehmennys (MSAA); vaihtuu vasta kun peli käynnistetään uudelleen
     particles: 0.5,       // pölyn ja sorahiukkasten määrän kerroin (dust.js)
+    lambert: true,        // kevyemmät materiaalit (lowMaterials.js); vaihtuu seuraavalla radalla
+    instanceCell: 160,     // m: maisemaobjektien ryhmäruudun koko (pienempi = piirtoetäisyyden takana
+                          // olevat puut jäävät oikeasti piirtämättä); null = sceneryKit.js:n oletus
   },
   medium: {
     label: 'Medium',
@@ -37,6 +40,8 @@ export const GRAPHICS_PRESETS = {
     roadside: true,
     antialias: true,
     particles: 1,
+    lambert: false,
+    instanceCell: null,
   },
   high: {
     label: 'High',
@@ -52,6 +57,8 @@ export const GRAPHICS_PRESETS = {
     roadside: true,
     antialias: true,
     particles: 1,
+    lambert: false,
+    instanceCell: null,
   },
 };
 export const DEFAULT_PRESET = 'medium';
@@ -65,8 +72,8 @@ function loadPreset() {
   return DEFAULT_PRESET;
 }
 
-const pick = ({ postFx, bloom, shadows, pixelRatio, drawDistance, fogVisibility, clouds, roadside, antialias, particles }) =>
-  ({ postFx, bloom, shadows, pixelRatio, drawDistance, fogVisibility, clouds, roadside, antialias, particles });
+const pick = ({ postFx, bloom, shadows, pixelRatio, drawDistance, fogVisibility, clouds, roadside, antialias, particles, lambert, instanceCell }) =>
+  ({ postFx, bloom, shadows, pixelRatio, drawDistance, fogVisibility, clouds, roadside, antialias, particles, lambert, instanceCell });
 
 /** Valittu taso ('low' | 'medium' | 'high'). */
 export let graphicsPreset = loadPreset();
