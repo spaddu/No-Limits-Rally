@@ -6,7 +6,7 @@
 
 import * as THREE from 'three';
 import { createNoise2D, mulberry32 } from './noise.js';
-import { InstanceBatch } from './sceneryKit.js';
+import { InstanceBatch, treeKept } from './sceneryKit.js';
 
 export function createScenery(scene, world, RAPIER, terrain, road, options = {}, layout = null) {
   const rand = mulberry32(options.seed ?? 99);
@@ -122,6 +122,7 @@ export function createScenery(scene, world, RAPIER, terrain, road, options = {},
       if (clearAt && clearAt(x, z)) continue;   // piha
       if (TREE_MIN_DIST > 0 && tooClose(x, z)) continue;   // toisen puun sisällä
       remember(x, z);
+      if (!treeKept(x, z)) continue;   // Low-tason harvennus (settings.js treeDensity)
 
       const h = terrain.heightAt(x, z);
       pos.set(x, h - 0.15 * TREE_SCALE, z);   // runko hieman maan sisään rinteessä

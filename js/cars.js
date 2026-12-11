@@ -155,7 +155,7 @@ export const CARS = [
         maxSpeed: 26,                 // m/s (~115 km/h)
         maxReverseSpeed: 8,
 
-        brake: 50,
+        brake: 70,
         coastBrake: 1.2,              // hidastuu itsestään kun kaasu ei ole pohjassa
         holdBrake: 40,                // pitää auton paikallaan rinteessä
         handbrake: 50,
@@ -201,7 +201,7 @@ export const CARS = [
         engine:  { maxSpeed: 28 },                                   // huippunopeus
         gearbox: { engineForce: 5300 },                              // kiihtyvyys
         tyres:   { gripFront: 1.11, gripRear: 1.13, offroadGrip: 0.85 },   // pitokertoimet: 1.0 = kuin ilman viritystä
-        brakes:  { brake: 65, handbrake: 65 },
+        brakes:  { brake: 85, handbrake: 65 },
         wing:    { slide: { slideGripRear: 0.75, yawDamping: 7 } },
         weight:  { mass: 1150 },
     },

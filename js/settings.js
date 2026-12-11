@@ -12,20 +12,21 @@ export const GRAPHICS_PRESETS = {
     label: 'Low',
     desc: 'Best performance for older phones and laptops',
     postFx: false,        // jälkikäsittely (postfx.js)
-    bloom: true,          // bloom, kun jälkikäsittely on päällä
+    bloom: false,          // bloom, kun jälkikäsittely on päällä
     shadows: false,       // auringon varjot
-    pixelRatio: 0.75,     // tarkkuus: enintään näin monta pikseliä per CSS-pikseli
-    drawDistance: 150,    // m: kameran piirtoetäisyys (null = tunnelman oma, 1,25 × udun näkyvyys); oltava luku
+    pixelRatio: 0.5,     // tarkkuus: enintään näin monta pikseliä per CSS-pikseli
+    drawDistance: 120,    // m: kameran piirtoetäisyys (null = tunnelman oma, 1,25 × udun näkyvyys); oltava luku
     viewLabel: 'Min',     // valikossa näkyvä teksti näköetäisyydelle (pelkkä näyttöteksti)
-    fogVisibility: 160,   // m: udun näkyvyys (null = tunnelman oma, atmosphere.js fog.visibility)
+    fogVisibility: 170,   // m: udun näkyvyys (null = tunnelman oma, atmosphere.js fog.visibility)
     clouds: false,        // pilvet taivaalla (atmosphere.js: taivaan shader laskee kohinaa joka pikselille)
     roadside: true,      // tienvarren ruohotupsut ja pikkukivet (roadside.js)
     antialias: false,     // reunanpehmennys (MSAA); vaihtuu vasta kun peli käynnistetään uudelleen
     particles: 0.5,       // pölyn ja sorahiukkasten määrän kerroin (dust.js)
     lambert: true,        // kevyemmät materiaalit (lowMaterials.js); vaihtuu seuraavalla radalla
     opaqueWater: true,    // järvi/meri läpinäkymättömänä (läpikuultava pinta on raskas pikseleille)
-    instanceCell: 160,     // m: maisemaobjektien ryhmäruudun koko (pienempi = piirtoetäisyyden takana
-                          // olevat puut jäävät oikeasti piirtämättä); null = sceneryKit.js:n oletus
+    treeDensity: 0.7,     // puiden määrän kerroin (osa puista jätetään pois, myös törmäysmuodot)
+    roadsideDensity: 0.7, // tienpientareen kasvien määrän kerroin (roadside.js; kivet ennallaan)
+    instanceCell: 160,     // m: maisemaobjektien ryhmäruudun koko (pienempi = piirtoetäisyyden takana olevat puut jäävät oikeasti piirtämättä); null = sceneryKit.js:n oletus
   },
   medium: {
     label: 'Medium',
@@ -43,6 +44,8 @@ export const GRAPHICS_PRESETS = {
     particles: 1,
     lambert: false,
     opaqueWater: false,
+    treeDensity: 1,
+    roadsideDensity: 1,
     instanceCell: null,
   },
   high: {
@@ -61,6 +64,8 @@ export const GRAPHICS_PRESETS = {
     particles: 1,
     lambert: false,
     opaqueWater: false,
+    treeDensity: 1,
+    roadsideDensity: 1,
     instanceCell: null,
   },
 };
@@ -75,8 +80,8 @@ function loadPreset() {
   return DEFAULT_PRESET;
 }
 
-const pick = ({ postFx, bloom, shadows, pixelRatio, drawDistance, fogVisibility, clouds, roadside, antialias, particles, lambert, opaqueWater, instanceCell }) =>
-  ({ postFx, bloom, shadows, pixelRatio, drawDistance, fogVisibility, clouds, roadside, antialias, particles, lambert, opaqueWater, instanceCell });
+const pick = ({ postFx, bloom, shadows, pixelRatio, drawDistance, fogVisibility, clouds, roadside, antialias, particles, lambert, opaqueWater, treeDensity, roadsideDensity, instanceCell }) =>
+  ({ postFx, bloom, shadows, pixelRatio, drawDistance, fogVisibility, clouds, roadside, antialias, particles, lambert, opaqueWater, treeDensity, roadsideDensity, instanceCell });
 
 /** Valittu taso ('low' | 'medium' | 'high'). */
 export let graphicsPreset = loadPreset();

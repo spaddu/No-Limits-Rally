@@ -13,12 +13,12 @@
 export const MAX_STARS = 3;
 
 export const STAR_TIMES = {
-  FIN1: [ 92.0,  69.0,  62.0,  55.0 ],   // Harju
-  FIN2: [110.0,  87.0,  80.0,  71.0 ],   // Päijälä
-  FIN3: [124.0,  97.0,  89.0,  81.0 ],   // Ouninpohja
-  ITA1: [110.0,  86.0,  80.0,  73.5 ],   // Torrevecchia
-  ITA2: [111.0,  87.0,  81.0,  75.3 ],   // Tricarico
-  ITA3: [103.0,  79.0,  73.0,  67.0 ],   // Durazzano
+  FIN1: [ 92.0,  71.0,  62.0,  55.0 ],   // Harju
+  FIN2: [110.0,  89.0,  80.0,  71.0 ],   // Päijälä
+  FIN3: [124.0,  99.0,  89.0,  81.0 ],   // Ouninpohja
+  ITA1: [110.0,  87.0,  80.0,  73.5 ],   // Torrevecchia
+  ITA2: [111.0,  88.0,  81.0,  75.3 ],   // Tricarico
+  ITA3: [103.0,  80.0,  73.0,  67.0 ],   // Durazzano
   EGY1: [ 88.0,  69.0,  64.0,  60.2 ],   // Bawiti
   EGY2: [100.0,  79.0,  74.0,  71.4 ],   // Giza
   EGY3: [ 96.0,  78.0,  71.0,  66.0 ],   // Ghamrin

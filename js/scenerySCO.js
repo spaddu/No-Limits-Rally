@@ -25,6 +25,7 @@ import { createNoise2D, smoothstep } from './noise.js';
 import {
   UP, slopeAt, flatMaterial, InstanceBatch, addCylinderCollider, addBoxCollider, scatterRocks, gableRoofGeometry,
   treeTinter,
+  treeKept, treeBegin, treeEnd,
 } from './sceneryKit.js';
 
 const STONE = ['#8f8a80', '#7d786f', '#9b968b', '#858076', '#a39e92', '#6f6b63'].map((c) => new THREE.Color(c));
@@ -406,7 +407,9 @@ export function buildScotland({ scene, world, RAPIER, terrain, road, layout, ran
     const clump = createNoise2D(7373);
     const tint = treeTinter(915, options.treeTint ?? 1);   // puiden sävyvaihtelu
     const treeCol = new THREE.Color();
+    // treeBegin/treeEnd: Low-tasolla osa puista jätetään pois (sceneryKit.js)
     const dwarfBirch = (x, z, g) => {
+      treeBegin(x, z);
       const ht = 1.8 + rand() * 2.4, lean = (rand() - 0.5) * 0.35, dir = rand() * 6.28;
       q.setFromEuler(e.set(Math.sin(dir) * lean, 0, Math.cos(dir) * lean));
       m.compose(p.set(x, g - 0.1, z), q, s.set(1, ht, 1));
@@ -420,8 +423,10 @@ export function buildScotland({ scene, world, RAPIER, terrain, road, layout, ran
         crown.add(m, col.copy(c).multiplyScalar(0.85 + rand() * 0.3));
       }
       addCylinderCollider(world, RAPIER, body, x, g - 0.1, z, ht * 0.8, 0.14);
+      treeEnd();
     };
     const bigBirch = (x, z, g) => {
+      treeBegin(x, z);
       const ht = 6 + rand() * 5, sc = 1.6 + rand() * 0.8;
       m.compose(p.set(x, g - 0.2, z), q.setFromAxisAngle(UP, rand() * 6.28), s.set(sc, ht, sc));
       trunk.add(m);
@@ -433,8 +438,10 @@ export function buildScotland({ scene, world, RAPIER, terrain, road, layout, ran
         crown.add(m, col.copy(c).multiplyScalar(0.85 + rand() * 0.3));
       }
       addCylinderCollider(world, RAPIER, body, x, g - 0.2, z, ht * 0.7, 0.2);
+      treeEnd();
     };
     const pine = (x, z, g) => {
+      treeBegin(x, z);
       const ht = 8 + rand() * 7;
       m.compose(p.set(x, g - 0.2, z), q.setFromAxisAngle(UP, rand() * 6.28), s.set(1, ht, 1));
       pineTrunk.add(m);
@@ -447,6 +454,7 @@ export function buildScotland({ scene, world, RAPIER, terrain, road, layout, ran
         crown.add(m, col.copy(c).multiplyScalar(0.85 + rand() * 0.3));
       }
       addCylinderCollider(world, RAPIER, body, x, g - 0.2, z, ht * 0.7, 0.3);
+      treeEnd();
     };
     /** Yleinen sijoittelu: test(x, z, g) palauttaa true, jos paikka kelpaa. */
     const uniform = () => [(rand() * 2 - 1) * limit, (rand() * 2 - 1) * limit];

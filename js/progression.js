@@ -13,7 +13,7 @@ import { routeKey, loadBest } from './stage.js';
 import { starsFor, hasTrophy } from './stars.js';
 
 export const UNLOCKS = {
-  countries: { Finland: 0, Italy: 4, Egypt: 10, USA: 15, Bahamas: 22, Scotland: 30 },
+  countries: { Finland: 0, Italy: 3, Egypt: 10, USA: 15, Bahamas: 22, Scotland: 30 },
   cars: { etuveto: 0, takaveto: 7, wrc: 20 },   // cars.js: id
   clearStars: 1,       // edellisen maan jokaisesta etapista vähintään näin monta tähteä
   nextStageStars: 1,

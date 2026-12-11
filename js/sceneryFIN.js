@@ -10,6 +10,7 @@ import * as THREE from 'three';
 import { createNoise2D, mulberry32, smoothstep } from './noise.js';
 import {
   UP, slopeAt, flatMaterial, InstanceBatch, addCylinderCollider, addBoxCollider, gableRoofGeometry,
+  treeKept,
 } from './sceneryKit.js';
 
 const hash2 = (i, j) => {
@@ -210,7 +211,7 @@ export function buildFinland({ scene, world, RAPIER, terrain, road, layout, rand
         const sc = 0.5 + rand() * 1.1;
         m.compose(p.set(x, y - 0.05, z), q.setFromAxisAngle(UP, rand() * 6.28), s.set(sc, sc, sc));
         col.set('#3d7f3e').multiplyScalar(0.85 + rand() * 0.3);
-        if (keep) saplings.add(m, col);
+        if (keep && treeKept(x, z)) saplings.add(m, col);
       }
     }
   }

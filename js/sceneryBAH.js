@@ -14,6 +14,7 @@ import { createNoise2D, smoothstep } from './noise.js';
 import {
   UP, slopeAt, flatMaterial, InstanceBatch, addCylinderCollider, addBoxCollider, scatterRocks,
   treeTinter,
+  treeKept, treeBegin, treeEnd,
 } from './sceneryKit.js';
 
 const PASTEL = ['#f4a6b8', '#f7d774', '#8fd8d2', '#b6e3a1', '#c9b6e8', '#f6b48a', '#9cc9f0'];
@@ -187,6 +188,7 @@ export function buildTropical({ scene, world, RAPIER, terrain, road, layout, ran
       const beach = smoothstep(4, 1.6, h);
       if (rand() > 0.12 + beach * 0.88) continue;
       if (terrain.roadDistanceAt(x, z) < flat + 2.5 || slopeAt(terrain, x, z) > 0.45 || !free(x, z, 1.2)) continue;
+      treeBegin(x, z);   // Low: osa puista jätetään pois (sceneryKit.js)
       // Kaartuva runko 5 osana, nojaa satunnaiseen suuntaan
       const lean = rand() * 6.28, bend = 0.03 + rand() * 0.1, segs = 5, segLen = 1.3 + rand() * 0.6;
       let px = x, py = h - 0.2, pz = z;
@@ -212,6 +214,7 @@ export function buildTropical({ scene, world, RAPIER, terrain, road, layout, ran
         nuts.add(m);
       }
       addCylinderCollider(world, RAPIER, body, x, h - 0.2, z, segLen * 3, 0.25);
+      treeEnd();
       placed++;
     }
     trunks.build(scene);
@@ -236,6 +239,7 @@ export function buildTropical({ scene, world, RAPIER, terrain, road, layout, ran
       const d = dense(x * 0.012, z * 0.012) * 0.5 + 0.5;
       if (rand() > jungle * (0.4 + d) + 0.08) continue;
       if (terrain.roadDistanceAt(x, z) < flat + 3 || slopeAt(terrain, x, z) > 0.6 || layout.villageAt(x, z) || !free(x, z, 1.5)) continue;
+      treeBegin(x, z);
       const th = 4 + rand() * 5, sc = 0.8 + rand() * 0.6;
       m.compose(p.set(x, h - 0.2, z), q.setFromAxisAngle(UP, rand() * 6.28), s.set(sc, th, sc));
       trunk.add(m);
@@ -247,6 +251,7 @@ export function buildTropical({ scene, world, RAPIER, terrain, road, layout, ran
         crown.add(m, col.copy(c).multiplyScalar(0.85 + rand() * 0.3));
       }
       addCylinderCollider(world, RAPIER, body, x, h - 0.2, z, th, 0.4 * sc);
+      treeEnd();
       placed++;
     }
     const nBush = Math.round((options.bushes ?? 600) * (0.4 + jungle));

@@ -15,6 +15,7 @@
 import * as THREE from 'three';
 import { mulberry32 } from './noise.js';
 import { InstanceBatch } from './sceneryKit.js';
+import { GRAPHICS } from './settings.js';
 
 /** Ruohotupsu: ohuita kolmion muotoisia korsia, jotka kaartuvat ulospäin. */
 function bladesGeometry(blades, width, lean) {
@@ -85,7 +86,8 @@ export function buildRoadside(scene, terrain, road, style, seed = 7, sea = null)
     const colors = item.colors.map((c) => new THREE.Color(c));
     const [s0, s1] = item.size ?? [0.4, 0.8];
     const [b0, b1] = item.band ?? [0.2, 4];
-    const total = Math.round(road.length * item.perMeter * density);
+    // Low-taso: kasveja vähemmän (settings.js roadsideDensity), kivet ennallaan
+    const total = Math.round(road.length * item.perMeter * density * (plant ? GRAPHICS.roadsideDensity ?? 1 : 1));
 
     for (let i = 0; i < total; i++) {
       const k = Math.floor(rand() * road.count);

@@ -15,6 +15,7 @@ import { createNoise2D, mulberry32, smoothstep } from './noise.js';
 import {
   UP, slopeAt, flatMaterial, InstanceBatch, addCylinderCollider, addBoxCollider, gableRoofGeometry, scatterRocks,
   treeTinter,
+  treeKept, treeBegin, treeEnd,
 } from './sceneryKit.js';
 import { buildGuardrails } from './guardrails.js';
 
@@ -246,6 +247,7 @@ export function buildArizona({ scene, world, RAPIER, terrain, road, layout, rand
       const rd = terrain.roadDistanceAt(x, z);
       if (rd < flat + 3.5 || slopeAt(terrain, x, z) > 0.55 || !free(x, z, 1.5)) continue;
       if (rd < 40 && rand() < 0.1) continue;
+      treeBegin(x, z);   // Low: osa puista jätetään pois (sceneryKit.js)
       const H = 7 + rand() * 6, sc = 0.8 + rand() * 0.5;
       const y = terrain.heightAt(x, z) - 0.15;
       const yaw = rand() * 6.28;
@@ -259,6 +261,7 @@ export function buildArizona({ scene, world, RAPIER, terrain, road, layout, rand
       m.compose(p.set(x, y + H * 0.45 + 2.4 * sc, z), q, s.set(sc, sc * 1.1, sc));
       crownB.add(m, col);
       addCylinderCollider(world, RAPIER, body, x, y, z, H, 0.3 * sc);
+      treeEnd();
       placed++;
     }
     trunk.build(scene);

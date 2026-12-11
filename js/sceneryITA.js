@@ -11,6 +11,7 @@ import {
   UP, slopeAt, flatMaterial, InstanceBatch, addCylinderCollider, addBoxCollider,
   gableRoofGeometry, scatterRocks,
   treeTinter,
+  treeKept, treeBegin, treeEnd,
 } from './sceneryKit.js';
 
 const hash2 = (i, j) => {
@@ -377,6 +378,7 @@ export function buildTuscany({ scene, world, RAPIER, terrain, road, layout, rand
     for (const [x, z] of pts) {
       if (!free(x, z, 1)) continue;
       const y = H(x, z);
+      treeBegin(x, z);   // Low: osa puista jätetään pois (sceneryKit.js)
       const hgt = 3.4 + rnd() * 1.6;
       // Latvuksen alakärki (ikosaedrin alin kärki on 0,85 × korkeus keskeltä) rungon sisään
       m.compose(p.set(x, y + 0.75 + hgt * 0.85, z), q.setFromAxisAngle(UP, rnd() * 6.28), s.set(0.85 + rnd() * 0.2, hgt, 0.85 + rnd() * 0.2));
@@ -384,6 +386,7 @@ export function buildTuscany({ scene, world, RAPIER, terrain, road, layout, rand
       m.compose(p.set(x, y - 0.1, z), q.identity(), s.set(1, 1, 1));
       cypressTrunk.add(m);
       addCylinderCollider(world, RAPIER, body, x, y, z, hgt * 1.6, 0.55);
+      treeEnd();
       taken.push([x, z, 1.2]);
     }
     cypress.build(scene);
@@ -407,11 +410,13 @@ export function buildTuscany({ scene, world, RAPIER, terrain, road, layout, rand
         if (terrain.roadDistanceAt(x, z) < flat + 3 || !free(x, z, 2)) continue;
         const y = H(x, z);
         const sc = 0.8 + rand() * 0.4;
+        treeBegin(x, z);
         m.compose(p.set(x, y - 0.1, z), q.setFromAxisAngle(UP, rand() * 6.28), s.set(sc, sc, sc));
         oliveTrunk.add(m);
         m.compose(p.set(x, y + 2.3 * sc, z), q.setFromAxisAngle(UP, rand() * 6.28), s.set(1.9 * sc, 1.3 * sc, 1.9 * sc));
         oliveCrown.add(m, tint(col.copy(oliveGreens[(rand() * 3) | 0]), x, z));
         addCylinderCollider(world, RAPIER, body, x, y, z, 2.4, 0.35);
+        treeEnd();
       }
     }
   }
@@ -425,12 +430,14 @@ export function buildTuscany({ scene, world, RAPIER, terrain, road, layout, rand
     const rd = terrain.roadDistanceAt(x, z);
     if (rd < flat + 6 || rd > 70 || !free(x, z, 4)) continue;
     const y = H(x, z);
+    treeBegin(x, z);
     const hgt = 7 + rand() * 3;
     m.compose(p.set(x, y - 0.1, z), q.identity(), s.set(1, hgt, 1));
     pineTrunk.add(m);
     m.compose(p.set(x, y + hgt + 0.6, z), q.setFromAxisAngle(UP, rand() * 6.28), s.set(3.6 + rand(), 1.1, 3.6 + rand()));
     pineCrown.add(m, tint(col.set('#3f5b2d').multiplyScalar(0.9 + rand() * 0.2), x, z));
     addCylinderCollider(world, RAPIER, body, x, y, z, hgt, 0.4);
+    treeEnd();
     taken.push([x, z, 4]);
     n++;
   }
@@ -500,6 +507,7 @@ export function buildTuscany({ scene, world, RAPIER, terrain, road, layout, rand
         if (Math.max(Math.abs(x), Math.abs(z)) > terrain.half - 2) continue;
         if (terrain.roadDistanceAt(x, z) < flat + 4 || slopeAt(terrain, x, z) > 0.6 || !free(x, z, 2.2)) continue;
         const y = H(x, z);
+        treeBegin(x, z);
         const hgt = 4 + rnd() * 3.5, cw = 2.2 + rnd() * 1.4;
         m.compose(p.set(x, y - 0.2, z), q.identity(), s.set(1, hgt, 1));
         oakTrunk.add(m);
@@ -510,6 +518,7 @@ export function buildTuscany({ scene, world, RAPIER, terrain, road, layout, rand
         m.compose(p.set(x + ox, y + hgt + cw * 0.9, z + oz), q.setFromAxisAngle(UP, rnd() * 6.28), s.set(cw * 0.7, cw * 0.6, cw * 0.7));
         oakCrown.add(m, col.copy(c).multiplyScalar(0.95 + rnd() * 0.2));
         addCylinderCollider(world, RAPIER, body, x, y, z, hgt + 1, 0.35);
+        treeEnd();
         taken.push([x, z, 2.2]);
         placed++;
       }

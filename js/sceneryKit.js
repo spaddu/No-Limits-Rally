@@ -17,6 +17,21 @@ export function flatMaterial(color, extra = {}) {
   return new THREE.MeshStandardMaterial({ color, flatShading: true, roughness: 1, metalness: 0, ...extra });
 }
 
+// --- Puiden harvennus (settings.js treeDensity, Low-taso) ----------------------------------
+// Puu jätetään pois paikan perusteella (sama puu aina pois), joten arvonnat ja muiden
+// kohteiden paikat eivät muutu. Kutsutaan treeBegin(x, z) ennen puun osien lisäämistä ja
+// treeEnd() perään: välissä 'tree'-tagatut InstanceBatchit ja addCylinderCollider ohitetaan.
+let treeSkip = false;
+/** Jätetäänkö paikan (x, z) puu näkyviin? */
+export function treeKept(x, z) {
+  const d = GRAPHICS.treeDensity ?? 1;
+  if (d >= 1) return true;
+  let h = Math.sin(x * 127.1 + z * 311.7) * 43758.5453;
+  return h - Math.floor(h) < d;
+}
+export function treeBegin(x, z) { treeSkip = !treeKept(x, z); return !treeSkip; }
+export function treeEnd() { treeSkip = false; }
+
 /** Instanssipalan koko (m): kappaleet ryhmitellään tämän kokoisiin ruutuihin. */
 export const INSTANCE_CELL = 160;
 
@@ -42,6 +57,7 @@ export class InstanceBatch {
   }
 
   add(matrix, color = null) {
+    if (treeSkip && this.tag === 'tree') return;   // harvennettu puu (treeBegin)
     this.matrices.push(matrix.clone());
     this.colors.push(color ? color.clone() : null);
     if (color) this.hasColor = true;
@@ -87,6 +103,7 @@ export const WHEEL_RAY_GROUPS = (0x0001 << 16) | (0xffff & ~0x0002);
 
 /** Pystysuora sylinteri-törmäysmuoto (pohja kohdassa y). */
 export function addCylinderCollider(world, RAPIER, body, x, y, z, height, radius) {
+  if (treeSkip) return;   // harvennettu puu: ei törmäysmuotoa
   world.createCollider(
     RAPIER.ColliderDesc.cylinder(height / 2, radius).setTranslation(x, y + height / 2, z),
     body,

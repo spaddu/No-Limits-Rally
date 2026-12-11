@@ -7,6 +7,7 @@ import { createNoise2D, mulberry32, smoothstep } from './noise.js';
 import {
   UP, slopeAt, flatMaterial, InstanceBatch, addCylinderCollider, addBoxCollider, scatterRocks,
   treeTinter,
+  treeKept, treeBegin, treeEnd,
 } from './sceneryKit.js';
 
 const hash2 = (i, j) => {
@@ -165,6 +166,7 @@ export function buildDesert({ scene, world, RAPIER, terrain, road, layout, rand,
       const x = o.x + Math.cos(a) * d, z = o.z + Math.sin(a) * d;
       if (terrain.roadDistanceAt(x, z) < flat + 2 || !free(x, z, 2)) continue;
       const y = H(x, z);
+      treeBegin(x, z);   // Low: osa puista jätetään pois (sceneryKit.js)
       const hgt = 6 + rand() * 4;
       // Runko kallistuu hieman satunnaiseen suuntaan
       const la = rand() * 6.28, tilt = 0.05 + rand() * 0.18;
@@ -180,6 +182,7 @@ export function buildDesert({ scene, world, RAPIER, terrain, road, layout, rand,
         fronds.add(m, col.copy(green).multiplyScalar(0.9 + rand() * 0.2));
       }
       addCylinderCollider(world, RAPIER, body, x, y, z, hgt * 0.9, 0.35);
+      treeEnd();
       taken.push([x, z, 1.5]);
       n++;
     }
@@ -358,6 +361,7 @@ function buildDelta({ scene, world, RAPIER, terrain, road, layout, rand, body, o
     const x = road.xs[k] - road.tz[k] * side * off, z = road.zs[k] + road.tx[k] * side * off;
     if (layout.deltaAt(x, z) < 0.6 || terrain.roadDistanceAt(x, z) < flat + 2 || !free(x, z, 2)) continue;
     const y = H(x, z);
+    treeBegin(x, z);
     const hgt = 7 + rand() * 4;
     const la = rand() * 6.28, tilt = 0.04 + rand() * 0.14;
     q.setFromEuler(e.set(Math.sin(la) * tilt, 0, Math.cos(la) * tilt));
@@ -372,6 +376,7 @@ function buildDelta({ scene, world, RAPIER, terrain, road, layout, rand, body, o
       fronds.add(m, col.copy(green).multiplyScalar(0.9 + rand() * 0.2));
     }
     addCylinderCollider(world, RAPIER, body, x, y, z, hgt * 0.9, 0.35);
+    treeEnd();
     taken.push([x, z, 2]);
     palms++;
   }
