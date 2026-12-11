@@ -4703,3 +4703,92 @@ body:not(.touch):not(.menu-open):not(.paused):not(.results-open) #pause-btn {
   0%, 100% { box-shadow: 0 0 0 0 rgba(76, 208, 106, 0); }
   50% { box-shadow: 0 0 14px 2px rgba(76, 208, 106, 0.5); }
 }
+
+/* =====================================================================================
+   Videotila (?video=1, videoMode.js): paneeli, uusinnassa käyttöliittymä piiloon
+   ===================================================================================== */
+#video-panel {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: 950;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  max-width: min(560px, 96vw);
+  padding: 8px 10px;
+  background: rgba(10, 12, 15, 0.82);
+  color: #fff;
+  font: 600 13px/1.3 system-ui, sans-serif;
+  border-left: 3px solid var(--rally);
+}
+#video-panel.hidden { opacity: 0; pointer-events: none; }
+#video-panel .vp-row { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+#video-panel button, #video-panel select, #video-panel input, #video-panel .vp-up {
+  padding: 3px 8px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+#video-panel select { max-width: 330px; }
+#video-panel .vp-seek { flex: 1; min-width: 160px; padding: 0; }
+#video-panel .vp-text { flex: 1; cursor: text; }
+#video-panel button:hover { background: rgba(255, 255, 255, 0.18); }
+#video-panel button.on { background: var(--rally); color: var(--ink); }
+#video-panel button.live { box-shadow: inset 0 -3px 0 var(--rally); }
+#video-panel .vp-main { background: #2f9e4f; }
+#video-panel .vp-rec b { color: #ff4d4d; }
+#video-panel .vp-dir { display: none; flex-direction: column; gap: 5px; }
+#video-panel.director .vp-dir { display: flex; }
+#video-panel.director .vp-rec { display: none; }
+#video-panel .vp-status:empty { display: none; }
+#video-panel .vp-status { color: var(--rally); }
+
+/* Uusinnassa pelin käyttöliittymä piiloon */
+body.video-replay #hud, body.video-replay #gauges, body.video-replay #minimap, body.video-replay #timer,
+body.video-replay #progress, body.video-replay #pause-btn, body.video-replay #touch,
+body.video-replay #message, body.video-replay #countdown, body.video-replay #route-warning,
+body.video-replay #wrong-way, body.video-replay .ad-banner, body.video-replay #results,
+body.video-replay #pause, body.video-replay #unlock-toast { display: none !important; }
+body.video-replay { cursor: default; }
+
+/* 2:3-rajausapu (pystyvideo) */
+#video-guide {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  z-index: 940;
+  aspect-ratio: 2 / 3;
+  transform: translateX(-50%);
+  box-shadow: 0 0 0 100vw rgba(0, 0, 0, 0.55);
+  outline: 2px dashed rgba(255, 194, 26, 0.8);
+  pointer-events: none;
+}
+#video-guide[hidden] { display: none; }
+
+/* Tekstin esikatselu (videoon piirretään sama tyyli) */
+#video-text {
+  position: fixed;
+  left: 50%;
+  z-index: 930;
+  padding: 0.05em 0.45em;
+  background: var(--rally);
+  color: var(--ink);
+  font: italic 900 calc(min(100vw, 100vh) * 0.085) / 1.2 var(--cond);
+  text-transform: uppercase;
+  transform: translateX(-50%) skewX(-14deg);
+  box-shadow: 0.12em 0.12em 0 rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+  white-space: nowrap;
+}
+#video-text[data-pos="top"] { top: 8%; }
+#video-text[data-pos="bottom"] { bottom: 8%; }
+#video-text[hidden] { display: none; }
+#video-panel .vp-free { display: none; }
+#video-panel.free .vp-free { display: flex; }
+#video-panel .vp-hint { color: rgba(255, 255, 255, 0.55); font-weight: 500; }
+#video-panel .vp-drone { display: none; }
+#video-panel.drone .vp-drone { display: flex; }

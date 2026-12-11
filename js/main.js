@@ -17,6 +17,7 @@ import { PerfHud } from './perfHud.js';
 import { applyUpgrades, upgradeSignature } from './upgrades.js';
 import { raceReward, addMoney, adRaceExtra } from './economy.js';
 import { ads, ADS_CONFIG } from './ads.js';
+import { initVideoMode } from './videoMode.js';
 import { SLIDE_ASSIST } from './car.js';
 import { routeKey, loadBest } from './stage.js';
 import { showResultsView } from './resultsView.js';
@@ -357,12 +358,15 @@ musicBtn.addEventListener('click', () => updateMusicButton(audio.toggleMusic()))
 updateMusicButton();
 
 // --- Pelisilmukka -------------------------------------------------------------
+let video = null;   // videotila (videoMode.js), asetetaan alempana
 let last = performance.now();
 
 renderer.setAnimationLoop((now) => {
   const dt = Math.min((now - last) / 1000, 0.1);
   last = now;
   if (!session || loading) return;
+  // Videotila: ohjaajan uusinta piirtää itse (videoMode.js), peli ei aja
+  if (video?.active) { video.frame(dt); return; }
   perf.begin();
   if (input.consumeSound()) updateSoundButton(audio.toggleMuted());
 
@@ -457,3 +461,7 @@ window.game = {
   get road() { return session.road; },
   get stage() { return session.stage; },
 };
+
+// Videotila esittelyvideon kuvaamiseen (?video=1): ajon tallennus, uusinta ja MP4-vienti
+video = new URLSearchParams(location.search).has('video') ? initVideoMode(window.game) : null;
+window.game.video = video;

@@ -49,7 +49,7 @@ class Ads extends EventTarget {
 
   async init() {
     const forced = params.get('fakeads');
-    if (forced !== '0') {
+    if (forced !== '0' && !params.has('video')) {   // videotilassa ei mainoksia
       // SDK ladataan aina (se tunnistaa itse, ollaanko CrazyGamesissa); epäonnistuminen ei haittaa
       try {
         await loadScript(SDK_URL, 5000);

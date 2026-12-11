@@ -564,12 +564,16 @@ export class Car {
   }
 
   /** Päivittää 3D-mallin fysiikan mukaan. alpha = interpolointi edellisen ja nykyisen askeleen välillä. */
+  /** Jarruvalojen kirkkaus brakeGlow-arvon mukaan (myös videotilan uusinta, videoMode.js). */
+  applyLights() {
+    if (!this.animLights) return;
+    const g = this.brakeGlow;
+    this.lightMats.taillight.emissiveIntensity = TAIL_GLOW + (BRAKE_GLOW - TAIL_GLOW) * g;
+    this.lightMats.brakelight.emissiveIntensity = BRAKE_GLOW * g;
+  }
+
   syncVisual(alpha) {
-    if (this.animLights) {
-      const g = this.brakeGlow;
-      this.lightMats.taillight.emissiveIntensity = TAIL_GLOW + (BRAKE_GLOW - TAIL_GLOW) * g;
-      this.lightMats.brakelight.emissiveIntensity = BRAKE_GLOW * g;
-    }
+    this.applyLights();
     const C = this.config;
     this.group.position.lerpVectors(this.prevPos, this.currPos, alpha);
     this.group.quaternion.slerpQuaternions(this.prevQuat, this.currQuat, alpha);
