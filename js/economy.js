@@ -23,6 +23,31 @@ export const ECONOMY = {
   car: { etuveto: 1, takaveto: 1.15, wrc: 1.3 },   // cars.js: id
 };
 
+// Palkintomainokset (ads.js)
+export const AD_REWARDS = {
+  raceMultiplier: 2,    // tulosikkuna: ajopalkkio (maaliin ajo + tähdet) × tämä; kertabonukset eivät kerrannu
+  cash: 1000,           // Tune-näkymä: ilmaista rahaa mainoksesta
+  cashCooldown: 300,    // s: Tune-näkymän rahamainoksen väli
+};
+const AD_CASH_KEY = 'nlr-adcash-at';
+
+/** Kisan palkintomainoksen lisäsumma (reward = raceReward-tulos). */
+export const adRaceExtra = (reward) => round10((reward.finish + reward.starMoney) * (AD_REWARDS.raceMultiplier - 1));
+
+/** Sekunnit, kunnes Tune-näkymän rahamainos on taas saatavilla (0 = nyt). */
+export function adCashWait() {
+  let at = 0;
+  try { at = parseInt(localStorage.getItem(AD_CASH_KEY), 10) || 0; } catch { /* ei tallennusta */ }
+  const left = AD_REWARDS.cashCooldown - (Date.now() - at) / 1000;
+  return left > 0 && left <= AD_REWARDS.cashCooldown ? Math.ceil(left) : 0;
+}
+
+/** Tune-näkymän rahamainos katsottu: rahat ja odotusaika alkaa. */
+export function claimAdCash() {
+  try { localStorage.setItem(AD_CASH_KEY, String(Date.now())); } catch { /* ei tallennusta */ }
+  addMoney(AD_REWARDS.cash);
+}
+
 const KEY = 'nlr-money';
 const round10 = (v) => Math.round(v / 10) * 10;
 

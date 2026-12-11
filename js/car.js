@@ -10,6 +10,13 @@ import { buildHatchBody, addHatchRim } from './modelHatch.js';
 import { buildRetroBody, addRetroRim } from './modelRetro.js';
 import { buildWrcBody, addWrcRim } from './modelWrc.js';
 import { addUpgradeVisuals } from './upgrades.js';
+import { graphicsPreset } from './settings.js';
+
+// Jarruvalot (Medium ja High): takavalot himmeinä, jarrutettaessa kirkkaina; Hatchbackin
+// kattojarruvalo palaa vain jarrutettaessa. Low-tasolla valot pysyvät kiinteinä (kuten ennen).
+const TAIL_GLOW = 0.7;     // takavalojen hehku ilman jarrua
+const BRAKE_GLOW = 3.2;    // hehku jarrutettaessa (kirkas: hehkuu bloomissa)
+const BRAKE_FADE = 25;     // 1/s: kuinka nopeasti valo syttyy ja sammuu
 
 /** N: tätä pienemmistä kosketusvoimista ei tule törmäystapahtumaa (ääntä). */
 export const IMPACT_THRESHOLD = 9000;
@@ -107,6 +114,7 @@ export class Car {
     this.offroad = 0;                  // osuus renkaista tien ulkopuolella (0…1)
     this.throttle = 0;
     this.braking = false;
+    this.brakeGlow = 0;       // jarruvalojen kirkkaus 0…1 (syncVisual)
     this.handbraking = false;
 
     // --- Fysiikkakappale --------------------------------------------------
@@ -169,6 +177,8 @@ export class Car {
     this.group = this.buildModel();
     // Korin palaset yhdeksi geometriaksi materiaaleittain (renkaat pyörivät, ne jätetään erikseen)
     mergeStatic(this.group, { exclude: this.wheels.map((w) => w.pivot) });
+    // Jarruvalot vain Medium- ja High-tasoilla (Low: kiinteät valot, materiaalit vaihtuvat lowMaterials.js:ssä)
+    this.animLights = graphicsPreset !== 'low';
     // Jokaisen pyörän osat (rengas, vanne, pinnat...) yhdeksi kappaleeksi materiaaleittain:
     // pyörä pyörii yhtenä kokonaisuutena, joten ~8 piirtokutsua per pyörä -> 2–3
     for (const w of this.wheels) mergeStatic(w.spin, { cell: 1e6 });
@@ -200,7 +210,9 @@ export class Car {
     const dark = mat('#26272b', { roughness: 0.9 });
     const glass = mat('#2c3e52', { roughness: 0.15, metalness: 0.3 });
     const headlight = mat('#fff6d5', { emissive: '#fff1b8', emissiveIntensity: 0.8 });
-    const taillight = mat('#c0161d', { emissive: '#ff1010', emissiveIntensity: 3.2 });   // kirkas: hehkuu bloomissa
+    const taillight = mat('#c0161d', { emissive: '#ff1010', emissiveIntensity: BRAKE_GLOW });   // kirkas: hehkuu bloomissa
+    const brakelight = mat('#c0161d', { emissive: '#ff1010', emissiveIntensity: BRAKE_GLOW });  // kattojarruvalo (Hatchback)
+    this.lightMats = { taillight, brakelight };
     const tire = mat('#222225', { roughness: 0.95 });
     const rim = mat('#c9ccd1', { roughness: 0.35, metalness: 0.5 });
 
@@ -219,7 +231,7 @@ export class Car {
 
     if (M.style === 'hatch') {
       // Oma tarkempi malli (js/modelHatch.js)
-      buildHatchBody({ add, tagPart, paint, dark, glass, headlight, taillight }, C, this.upgrades);
+      buildHatchBody({ add, tagPart, paint, dark, glass, headlight, taillight, brakelight }, C, this.upgrades);
     } else if (M.style === 'retro') {
       // 70-luvun ralli-sedan (js/modelRetro.js)
       buildRetroBody({ add, tagPart, paint, dark, glass, headlight, taillight }, C, M, this.upgrades);
@@ -350,6 +362,9 @@ export class Car {
     this.throttle = engine / C.engineForce;
     this.braking = brake >= C.brake;
     this.handbraking = !!input.handbrake;
+    // Jarruvalot: jarrupoljin (ajosuuntaa vastaan) tai pakotettu jarru maalissa, ei käsijarru
+    const brakeLight = !!input.brake || (input.back && !input.forward && speed > 1) || (input.forward && !input.back && speed < -1);
+    this.brakeGlow += ((brakeLight ? 1 : 0) - this.brakeGlow) * Math.min(1, dt * BRAKE_FADE);
 
     // --- Ohjaus: suurempi kääntökulma pienillä nopeuksilla ---------------
     // Näppäimet antavat täyden lukon (±1); kosketusohjaus antaa analogisen arvon input.steer (−1…1).
@@ -550,6 +565,11 @@ export class Car {
 
   /** Päivittää 3D-mallin fysiikan mukaan. alpha = interpolointi edellisen ja nykyisen askeleen välillä. */
   syncVisual(alpha) {
+    if (this.animLights) {
+      const g = this.brakeGlow;
+      this.lightMats.taillight.emissiveIntensity = TAIL_GLOW + (BRAKE_GLOW - TAIL_GLOW) * g;
+      this.lightMats.brakelight.emissiveIntensity = BRAKE_GLOW * g;
+    }
     const C = this.config;
     this.group.position.lerpVectors(this.prevPos, this.currPos, alpha);
     this.group.quaternion.slerpQuaternions(this.prevQuat, this.currQuat, alpha);
@@ -589,6 +609,7 @@ export class Car {
     this.body.setLinvel({ x: 0, y: 0, z: 0 }, true);
     this.body.setAngvel({ x: 0, y: 0, z: 0 }, true);
     this.steer = 0;
+    this.brakeGlow = 0;
     this.turnMode = 1;
     this.gripF = this.config.frictionFront;
     this.gripR = this.config.frictionRear;

@@ -14,11 +14,15 @@ import { getMoney, formatMoney } from './economy.js';
 import { hasNewParts, applyUpgrades } from './upgrades.js';
 import { INGAME_MUSIC_KEY } from './audio.js';
 import { UpgradeView } from './upgradeView.js';
+import { ads } from './ads.js';
 import { getProgress, newUnlocks, isNew, markSeen, countryCode } from './progression.js';
 
 const NEW_BADGE = '<span class="new-badge">New</span>';
 const UNLOCK_TEXT = { country: 'New country unlocked', car: 'New car unlocked', stage: 'New stage unlocked' };
 
+const VIDEO_ICON = '<svg class="ad-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="14" height="14" rx="2.5"/><path d="M16.5 10.2 21.5 7v10l-5-3.2z"/></svg>';
+// Tune-näkymän banneri: ei saa peittää valikkoa (ads.js etsii vapaan paikan)
+const TUNE_BANNER = { anchor: '#menu .menu-shell', blockers: ['#menu .menu-shell', '#unlock-toast'] };
 const LOCK_ICON = '<svg class="lock-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="1.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg>';
 import { renderCarThumbnails } from './carPreview.js';
 import { GRAPHICS_PRESETS, GRAPHICS, STARTUP_ANTIALIAS, graphicsPreset, setGraphicsPreset } from './settings.js';
@@ -89,6 +93,8 @@ export class Menu {
     this.isOpen = false;
     this.step = 'car';
     this.current = null;     // käynnissä olevan session valinnat { track, car }
+    // Lukitun auton koeajo palkintomainoksella: { car, used } (yksi kisa; uusinnat samassa ajossa sallittu)
+    this.testDrive = null;
 
     // Tallennettu valinta (oletuksena ensimmäinen rata ja WRC-auto)
     this.track = 0;
@@ -129,9 +135,10 @@ export class Menu {
     this.upgradeBtn.addEventListener('click', () => (this.step === 'upgrade' ? this.closeSettings() : this.openSettings('upgrade')));
     this.nextBtn.addEventListener('click', () => {
       if (this.step === 'settings' || this.step === 'upgrade') this.closeSettings();
-      else if (this.step === 'car') this.goStage();
+      else if (this.step === 'car') { if (this.canTestDrive()) this.watchTestDrive(); else this.goStage(); }
       else this.start();
     });
+    ads.addEventListener('ready', () => { if (this.isOpen) this.update(); });
     this.backBtn.addEventListener('click', () => this.goCar());
     addEventListener('keydown', (e) => this.onKey(e), true);
     // Valikon korkeus pysyy samana kaikissa näkymissä (mitataan uudelleen ikkunan koon muuttuessa)
@@ -182,9 +189,34 @@ export class Menu {
   }
 
   /** Jos valittu auto tai etappi on lukossa, valitaan lähin avoin (valikkoa avattaessa). */
+  /** Onko auto ajettavissa: avattu tai koeajo katsottu? */
+  carOpen(i) {
+    return this.progress?.carNeed[i] === null || this.testDrive?.car === i;
+  }
+
+  /** Voiko valitun (lukitun) auton koeajaa palkintomainoksella? */
+  canTestDrive() {
+    return this.step === 'car' && !this.carOpen(this.car) && ads.rewardedAvailable;
+  }
+
+  /** Koeajo: palkintomainos, sitten etapin valintaan lukitulla autolla (yksi kisa). */
+  async watchTestDrive() {
+    const car = this.car;
+    this.nextBtn.disabled = true;
+    const ok = await ads.rewarded();
+    if (ok) {
+      this.testDrive = { car, used: false };
+      if (this.car === car) this.goStage();
+      else this.update();
+    } else {
+      this.update();
+      this.nextBtn.innerHTML = 'No video available, try later';
+    }
+  }
+
   fixSelection() {
     const P = (this.progress = getProgress());
-    if (P.carNeed[this.car] !== null) this.car = Math.max(0, P.carNeed.findIndex((n) => n === null));
+    if (!this.carOpen(this.car)) this.car = Math.max(0, P.carNeed.findIndex((n) => n === null));
     if (P.trackLock[this.track]) {
       const list = this.countries[this.countryOf(this.track)].filter((i) => !P.trackLock[i]);
       this.selectTrack(list.length ? list[list.length - 1] : 0);
@@ -465,7 +497,9 @@ export class Menu {
       const need = P.carNeed[i];
       c.classList.toggle('locked', need !== null);
       c.classList.toggle('is-new', need === null && isNew(P, 'car', CARS[i].id));
-      c.querySelector('.lock-badge').innerHTML = need !== null ? `${LOCK_ICON}<span>Unlocks at ★ ${need}</span>` : '';
+      c.querySelector('.lock-badge').innerHTML = need === null ? ''
+        : this.testDrive?.car === i ? `${VIDEO_ICON}<span>Test drive ready</span>`
+        : `${LOCK_ICON}<span>Unlocks at ★ ${need}</span>`;
     });
 
     // Etappivaiheen yläreunassa valittu auto
@@ -473,7 +507,7 @@ export class Menu {
     const shot = this.carShots[this.car];
     this.chip.innerHTML = `<div class="chip-thumb car-chip" style="--c:${c.color}">${shot ? `<img src="${shot}" alt="">` : ''}</div>
       <div class="chip-main">
-        <span class="chip-country">Your car · ${DRIVE_SHORT[c.drive] ?? ''}</span>
+        <span class="chip-country">${this.testDrive?.car === this.car && P.carNeed[this.car] !== null ? 'Test drive' : 'Your car'} · ${DRIVE_SHORT[c.drive] ?? ''}</span>
         <span class="chip-name">${c.name}</span>
       </div>
       <div class="chip-facts">
@@ -482,17 +516,23 @@ export class Menu {
       </div>`;
 
     // Lukittu auto tai etappi: eteenpäin-nappi pois käytöstä
-    const carLocked = P.carNeed[this.car] !== null;
+    const carLocked = !this.carOpen(this.car);
     const locked = !onSettings && (carLocked || (onStage && !!P.trackLock[this.track]));
-    this.nextBtn.disabled = locked;
-    this.nextBtn.classList.toggle('locked', locked);
-    this.nextBtn.innerHTML = locked ? `${LOCK_ICON} Locked`
+    // Lukittu auto: koeajo palkintomainoksella (jos mainokset ovat käytössä)
+    const testDrive = !onSettings && !onStage && carLocked && ads.rewardedAvailable;
+    this.nextBtn.disabled = locked && !testDrive;
+    this.nextBtn.classList.toggle('locked', locked && !testDrive);
+    this.nextBtn.classList.toggle('ad-offer', testDrive);
+    this.nextBtn.innerHTML = testDrive ? `${VIDEO_ICON} Test drive` : locked ? `${LOCK_ICON} Locked`
       : onSettings ? 'Done' : onStage ? 'Race &#9656;' : 'Select stage &#9656;';
     this.backBtn.hidden = !onStage;
     this.backBtn.querySelector('.back-car').textContent = `◀ ${CARS[this.car].name}`;   // matalalla näytöllä
     // Uusi auto auennut, mutta sitä ei ole vielä valittu: NEW "Select car" -napin kulmaan
     this.backBtn.classList.toggle('is-new', CARS.some((c, i) => P.carNeed[i] === null && isNew(P, 'car', c.id)));
     this.updateTuneBadge();
+    // Tune-näkymän banneri (paikka lasketaan, kun valikon koko on asettunut)
+    if (this.isOpen && onUpgrade) requestAnimationFrame(() => { if (this.isOpen && this.step === 'upgrade') ads.showBanner('tune', TUNE_BANNER); });
+    else ads.hideBanner('tune');
 
     try {
       localStorage.setItem(SAVE_KEY, JSON.stringify({ track: TRACKS[this.track].id, car: CARS[this.car].id }));
@@ -507,6 +547,7 @@ export class Menu {
     this.prevStep = step;
     this.isOpen = true;
     this.current = current;
+    if (this.testDrive?.used) this.testDrive = null;   // koeajo käytetty: auto taas lukossa
     if (current) { this.selectTrack(current.track); this.car = current.car; }
     this.fixSelection();
     // Mitä on auennut valikon edellisen sulkemisen jälkeen: ilmoitus yläreunaan
@@ -589,6 +630,7 @@ export class Menu {
     this.isOpen = false;
     this.root.hidden = true;
     this.upgradeView.show(false);
+    ads.hideBanner('tune');
     document.body.classList.remove('menu-open');
     document.activeElement?.blur();
   }
@@ -600,7 +642,7 @@ export class Menu {
   }
 
   goStage() {
-    if (this.progress?.carNeed[this.car] != null) return;   // lukittu auto
+    if (!this.carOpen(this.car)) return;   // lukittu auto (ei koeajoa)
     this.step = 'stage';
     this.update();
     this.nextBtn.focus({ preventScroll: true });
@@ -608,7 +650,8 @@ export class Menu {
 
   start() {
     const P = this.progress;
-    if (P && (P.carNeed[this.car] !== null || P.trackLock[this.track])) return;   // lukossa
+    if (P && (!this.carOpen(this.car) || P.trackLock[this.track])) return;   // lukossa
+    if (this.testDrive?.car === this.car) this.testDrive.used = true;   // koeajo alkaa
     if (this.isOpen) this.onStart(this.track, this.car);
   }
 

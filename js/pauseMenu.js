@@ -4,7 +4,10 @@
 //   ResultsMenu  tulosikkuna maaliin tulon jälkeen: aika, ennätys sekä Retry ja Main Menu.
 // Näppäimet: ↑/↓ (W/S) valitsee, Enter/Space vahvistaa, Esc = escAction.
 
-import { formatMoney } from './economy.js';
+import { formatMoney, adRaceExtra, AD_REWARDS } from './economy.js';
+import { ads } from './ads.js';
+
+const VIDEO_ICON = '<svg class="ad-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="14" height="14" rx="2.5"/><path d="M16.5 10.2 21.5 7v10l-5-3.2z"/></svg>';
 import { formatTime } from './stage.js';
 import { starsFor, nextStarTime, starsHtml, MAX_STARS, hasTrophy, trophyHtml } from './stars.js';
 
@@ -81,7 +84,7 @@ export class PauseMenu extends OverlayMenu {
   }
 }
 
-/** Tulosikkuna maaliin tulon jälkeen. actions: { retry(), menu() } */
+/** Tulosikkuna maaliin tulon jälkeen. actions: { retry(), menu(), double() → Promise<boolean> } */
 export class ResultsMenu extends OverlayMenu {
   constructor(actions) {
     super('results', [['retry', 'Retry'], ['menu', 'Main Menu']], actions,
@@ -97,6 +100,58 @@ export class ResultsMenu extends OverlayMenu {
     this.unlocksEl = this.root.querySelector('.res-unlocks');
     this.moneyEl = this.root.querySelector('.res-money');
     this.trophyEl = this.root.querySelector('.res-trophy');
+    // Palkintomainos: ajopalkkio kaksinkertaiseksi (ads.js, economy.js AD_REWARDS)
+    this.adEl = document.createElement('div');
+    this.adEl.className = 'res-ad';
+    this.adEl.hidden = true;
+    this.root.querySelector('.res-side .pause-items').before(this.adEl);
+  }
+
+  /** Tuplausnappi rahojen alle (tai mainoseston ilmoitus). */
+  showAdOffer(reward) {
+    const el = this.adEl;
+    this.reward = reward;
+    const extra = reward ? adRaceExtra(reward) : 0;
+    el.className = 'res-ad';
+    if (reward && extra > 0 && ads.rewardedAvailable) {
+      el.innerHTML = `<button type="button" class="btn ad-btn">${VIDEO_ICON}<span>${AD_REWARDS.raceMultiplier}× race pay</span><b>+${formatMoney(extra)}</b></button>
+        <span class="ad-note"></span>`;
+      el.querySelector('button').addEventListener('click', () => this.watchAd(extra));
+      el.hidden = false;
+    } else if (reward && extra > 0 && ads.blockedNotice) {
+      el.innerHTML = '<span class="ad-note">Video rewards are unavailable with an ad blocker.</span>';
+      el.hidden = false;
+    } else {
+      el.innerHTML = '';
+      el.hidden = true;
+    }
+  }
+
+  async watchAd(extra) {
+    const btn = this.adEl.querySelector('button');
+    if (!btn || btn.disabled) return;
+    btn.disabled = true;
+    const ok = await this.actions.double();
+    if (!this.isOpen) return;
+    if (!ok) {
+      // Ei palkintoa: pelaaja voi yrittää myöhemmin
+      btn.disabled = false;
+      this.adEl.querySelector('.ad-note').textContent = 'No video available right now. Try again later.';
+      return;
+    }
+    // Palkinto näkyviin: uusi rivi ja kokonaissumma juoksee uuteen arvoon
+    const total = this.moneyEl.querySelector('.rm-total');
+    const row = document.createElement('div');
+    row.className = 'rm-row bonus ad-row';
+    row.innerHTML = `<span>${VIDEO_ICON} Video bonus</span><b>${formatMoney(extra)}</b>`;
+    total.before(row);
+    const from = this.reward.total;
+    this.reward = { ...this.reward, total: from + extra };
+    this.countUp(total.querySelector('b'), from + extra, 0, from);
+    total.classList.remove('flash');
+    void total.offsetWidth;
+    total.classList.add('flash');
+    this.adEl.innerHTML = '<span class="ad-note ok">Reward added!</span>';
   }
 
   /**
@@ -137,6 +192,11 @@ export class ResultsMenu extends OverlayMenu {
       this.countUp(this.moneyEl.querySelector('.rm-total b'), reward.total, totalAt);
       at = totalAt + 0.3;
     }
+    this.showAdOffer(reward);
+    if (!this.adEl.hidden) {
+      this.panel.style.setProperty('--ad-delay', `${at}s`);
+      at += 0.3;
+    }
     // Uudet avaukset (progression.js)
     this.unlocksEl.hidden = !unlocked.length;
     this.unlocksEl.innerHTML = unlocked.length
@@ -161,14 +221,14 @@ export class ResultsMenu extends OverlayMenu {
   }
 
   /** Palkkiosumma juoksee nollasta loppusummaan (alkaa delay sekunnin päästä). */
-  countUp(el, total, delay) {
+  countUp(el, total, delay, from = 0) {
     cancelAnimationFrame(this.countRaf);
     const DUR = 0.9;
     let t0 = null;
     const step = (t) => {
       t0 ??= t + delay * 1000;
       const k = Math.min(1, Math.max(0, (t - t0) / (DUR * 1000)));
-      el.textContent = `+${formatMoney(Math.round((1 - (1 - k) ** 3) * total / 10) * 10)}`;
+      el.textContent = `+${formatMoney(Math.round((from + (1 - (1 - k) ** 3) * (total - from)) / 10) * 10)}`;
       if (k < 1) this.countRaf = requestAnimationFrame(step);
     };
     this.countRaf = requestAnimationFrame(step);

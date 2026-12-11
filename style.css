@@ -4530,3 +4530,176 @@ body:not(.touch):not(.menu-open):not(.paused):not(.results-open) #pause-btn {
     flex: none;
   }
 }
+
+/* =====================================================================================
+   Mainokset (ads.js): palkintonapit, bannerit, mainoksen aikainen esto ja valemainos
+   ===================================================================================== */
+.ad-icon {
+  width: 1.15em;
+  height: 1.15em;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linejoin: round;
+  vertical-align: -0.18em;
+}
+.ad-icon path { fill: currentColor; }
+
+/* Palkintonappi (tulosikkuna ja Tune-näkymä): vihreä, videokuvake, summa oikealla */
+.ad-btn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 18px;
+  font-size: 18px;
+  background: #2f9e4f;
+  color: #fff;
+  text-align: left;
+}
+.ad-btn > span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ad-btn > b { font-weight: 900; }
+.ad-btn:hover:not(:disabled) { background: #37b55c; }
+.ad-btn:disabled { background: rgba(255, 255, 255, 0.1); color: rgba(255, 255, 255, 0.55); cursor: default; }
+.ad-note {
+  display: block;
+  margin-top: 4px;
+  font-size: 13px;
+  letter-spacing: 0.5px;
+  color: rgba(255, 255, 255, 0.6);
+}
+.ad-note:empty { display: none; }
+.ad-note.ok, .ok > .ad-note { color: #4cd06a; }
+
+/* Tulosikkuna: tarjous tulee rahojen jälkeen */
+.res-ad { display: flex; flex-direction: column; }
+.results-panel.animate .res-ad { animation: res-in 0.3s ease-out var(--ad-delay, 2s) both; }
+.rm-row.ad-row b { color: #4cd06a; }
+.rm-row.ad-row .ad-icon { color: #4cd06a; }
+.rm-total.flash b { animation: ad-flash 0.9s ease-out; }
+@keyframes ad-flash {
+  0% { text-shadow: 0 0 0 rgba(76, 208, 106, 0); }
+  30% { text-shadow: 0 0 18px rgba(76, 208, 106, 0.9); }
+  100% { text-shadow: 0 0 0 rgba(76, 208, 106, 0); }
+}
+
+/* Tune-näkymä: rahamainos vasemman sarakkeen alle */
+.upg-adcash { margin-top: 4px; }
+.upg-adcash .ad-btn { font-size: 16px; padding: 8px 14px; }
+
+/* Etappivalikko: lukitun auton koeajo */
+#menu-next.ad-offer { background: #2f9e4f; color: #fff; }
+#menu-next.ad-offer:hover { background: #37b55c; }
+
+/* Banneri: kiinteä paikka, jonka ads.js laskee vapaasta tilasta */
+.ad-banner {
+  position: fixed;
+  z-index: 45;
+  overflow: hidden;
+  pointer-events: auto;
+}
+/* Testibanneri (valemainokset) */
+.ad-banner > span {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  border: 2px dashed rgba(255, 255, 255, 0.35);
+  background: rgba(30, 34, 40, 0.92);
+  color: rgba(255, 255, 255, 0.55);
+  font: 700 14px/1.3 var(--cond, sans-serif);
+  letter-spacing: 1px;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+/* Mainospyynnön aikana käyttöliittymä on estetty */
+#ad-block {
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  display: grid;
+  place-items: center;
+  background: rgba(0, 0, 0, 0.45);
+}
+#ad-block[hidden] { display: none; }
+#ad-block > i {
+  width: 42px;
+  height: 42px;
+  border: 4px solid rgba(255, 255, 255, 0.25);
+  border-top-color: #ffc21a;
+  border-radius: 50%;
+  animation: ad-spin 0.8s linear infinite;
+}
+@keyframes ad-spin { to { transform: rotate(360deg); } }
+
+/* Valemainos (testaus): koko ruudun kerros, sulje-nappi aktivoituu viiveellä */
+.fake-ad {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  background: rgba(6, 8, 10, 0.94);
+  font-family: var(--cond, sans-serif);
+  color: #fff;
+}
+.fake-ad-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: min(560px, 90vw);
+  padding: 34px 24px 26px;
+  border: 2px dashed rgba(255, 255, 255, 0.3);
+  background: linear-gradient(135deg, #1d2a3a, #2a1d3a);
+  text-align: center;
+}
+.fake-ad-tag { font-size: 13px; letter-spacing: 2px; text-transform: uppercase; color: #ffc21a; }
+.fake-ad-title { font-size: 40px; font-weight: 900; font-style: italic; text-transform: uppercase; }
+.fake-ad-sub { font-size: 15px; color: rgba(255, 255, 255, 0.6); }
+.fake-ad-close {
+  margin-top: 14px;
+  padding: 10px 28px;
+  border: 0;
+  background: #ffc21a;
+  color: #111;
+  font: 800 18px var(--cond, sans-serif);
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.fake-ad-close:disabled { background: rgba(255, 255, 255, 0.15); color: rgba(255, 255, 255, 0.6); cursor: default; }
+
+/* Palkintonappien houkutin: kiiltoviiva pyyhkäisee ~4 s välein ja pehmeä vihreä hehku sykkii.
+   Vain kun palkinto on saatavilla (ei odotusajalla). Tulosikkunassa alkaa vasta, kun nappi
+   on tullut näkyviin. Näkyy myös, jos käyttöjärjestelmässä on animaatiot vähennetty
+   (kuten NEW-merkit). */
+.ad-btn { position: relative; overflow: hidden; }
+.ad-btn:not(:disabled) {
+  animation: ad-glow 2.4s ease-in-out var(--ad-fx-delay, 0s) infinite;
+}
+.ad-btn:not(:disabled)::after {
+  content: '';
+  position: absolute;
+  top: -10%;
+  bottom: -10%;
+  left: -60%;
+  width: 38%;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.42), rgba(255, 255, 255, 0));
+  transform: skewX(-20deg);
+  pointer-events: none;
+  animation: ad-shine 4s ease-in-out var(--ad-fx-delay, 0s) infinite;
+}
+.results-panel .res-ad { --ad-fx-delay: calc(var(--ad-delay, 2s) + 0.4s); }
+@keyframes ad-shine {
+  0% { left: -60%; }
+  22% { left: 130%; }
+  100% { left: 130%; }
+}
+@keyframes ad-glow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(76, 208, 106, 0); }
+  50% { box-shadow: 0 0 14px 2px rgba(76, 208, 106, 0.5); }
+}

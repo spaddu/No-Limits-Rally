@@ -5,6 +5,10 @@
 import * as THREE from 'three';
 import { CARS } from './cars.js';
 import { buildCarModel } from './car.js';
+import { ads } from './ads.js';
+import { AD_REWARDS, adCashWait, claimAdCash, formatMoney } from './economy.js';
+
+const VIDEO_ICON = '<svg class="ad-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="14" height="14" rx="2.5"/><path d="M16.5 10.2 21.5 7v10l-5-3.2z"/></svg>';
 import {
   PARTS, STAT_ROWS, isOwned, isActive, activeParts, canBuy, buy, applyUpgrades, carStats, partPrice,
 } from './upgrades.js';
@@ -106,6 +110,13 @@ export class UpgradeView {
       return tile;
     });
 
+    // Palkintomainos: ilmaista rahaa (economy.js AD_REWARDS), sen jälkeen odotusaika
+    this.adCash = document.createElement('div');
+    this.adCash.className = 'upg-adcash';
+    this.adCash.hidden = true;
+    root.querySelector('.upg-left').appendChild(this.adCash);
+    ads.addEventListener('ready', () => this.updateAdCash());
+
     this.statsEl.innerHTML = STAT_ROWS.map((r) => `
       <div class="upg-stat" data-k="${r.key}"><span>${r.label}</span>
         <div class="upg-bar"><i class="base"></i><i class="gain"></i><i class="preview"></i></div><b></b></div>`).join('');
@@ -134,8 +145,49 @@ export class UpgradeView {
     if (on !== this.visible) {
       this.visible = on;
       if (on) this.start(); else { this.stop(); this.closeConfirm(); }
+      clearInterval(this.adTimer);
+      if (on) this.adTimer = setInterval(() => this.updateAdCash(), 1000);   // odotusajan laskuri
     }
-    if (on) this.refresh();
+    if (on) { this.refresh(); this.updateAdCash(); }
+  }
+
+  /** Rahamainoksen nappi: saatavilla, odotusaika tai mainoseston ilmoitus. */
+  updateAdCash() {
+    const el = this.adCash;
+    if (this.adBusy) return;
+    if (!ads.rewardedAvailable && !ads.blockedNotice) { el.hidden = true; return; }
+    el.hidden = false;
+    if (ads.blockedNotice) {
+      if (el.dataset.state !== 'blocked') {
+        el.dataset.state = 'blocked';
+        el.innerHTML = '<span class="ad-note">Video rewards are unavailable with an ad blocker.</span>';
+      }
+      return;
+    }
+    const wait = adCashWait();
+    const state = wait > 0 ? 'wait' : 'ready';
+    if (el.dataset.state !== state) {
+      el.dataset.state = state;
+      el.innerHTML = `<button type="button" class="btn ad-btn">${VIDEO_ICON}<span class="ad-label">Free cash</span><b>+${formatMoney(AD_REWARDS.cash)}</b></button><span class="ad-note"></span>`;
+      el.querySelector('button').addEventListener('click', () => this.watchAdCash());
+    }
+    const btn = el.querySelector('button');
+    btn.disabled = wait > 0;
+    el.querySelector('.ad-label').textContent = wait > 0 ? `Next in ${Math.floor(wait / 60)}:${String(wait % 60).padStart(2, '0')}` : 'Free cash';
+  }
+
+  async watchAdCash() {
+    if (this.adBusy || adCashWait() > 0) return;
+    this.adBusy = true;
+    this.adCash.querySelector('button').disabled = true;
+    const ok = await ads.rewarded();
+    this.adBusy = false;
+    if (ok) claimAdCash();   // rahat näkyvät yläreunan summassa (välähdys)
+    this.adCash.dataset.state = '';
+    this.updateAdCash();
+    this.adCash.querySelector('.ad-note').textContent = ok ? `+${formatMoney(AD_REWARDS.cash)} added!` : 'No video available right now. Try again later.';
+    this.adCash.classList.toggle('ok', ok);
+    this.refresh();
   }
 
   select(i) {

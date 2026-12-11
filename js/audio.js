@@ -144,6 +144,12 @@ export class GameAudio {
     this.applyRunning();
   }
 
+  /** Mainos käynnissä (ads.js): kaikki äänet ja musiikki hiljaa, ei tallenneta. */
+  setAdMuted(on) {
+    this.adMuted = on;
+    this.applyRunning();
+  }
+
   toggleMuted() {
     this.setMuted(!this.muted);
     return this.muted;
@@ -157,13 +163,13 @@ export class GameAudio {
       return;
     }
     if (ctx.state !== 'running') ctx.resume().catch(() => {});
-    const on = !this.paused && !this.muted && !this.snapNext;
+    const on = !this.paused && !this.muted && !this.snapNext && !this.adMuted;
     this.master.gain.setTargetAtTime(on ? MASTER : 0, ctx.currentTime, on ? 0.15 : 0.05);
     // Musiikki (MP3, music.js) soi katkeamatta valikon, latauksen ja ajon läpi (ajossa hiljempaa,
     // DRIVE_MUSIC); pois kytkettynä se jatkaa myöhemmin samasta kohdasta.
     // Settings → "Play in-game music" pois: musiikki soi vain valikossa ja latauksen aikana
     const driving = !this.paused && !this.loading;
-    if (!this.muted && this.musicEnabled && (!driving || this.ingameMusic)) this.music.start(this.paused ? MENU_VOLUME : DRIVE_MUSIC);
+    if (!this.muted && !this.adMuted && this.musicEnabled && (!driving || this.ingameMusic)) this.music.start(this.paused ? MENU_VOLUME : DRIVE_MUSIC);
     else this.music.stop();
   }
 

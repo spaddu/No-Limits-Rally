@@ -75,7 +75,7 @@ const carbonMat = () => new THREE.MeshStandardMaterial({ color: '#141518', flatS
  *   brakes  levikkeet ja leveät helmat       weight   hiilikuitukonepelti
  *   (tyres = vanteet: addHatchRim, wing = takasiipi: upgrades.js)
  */
-export function buildHatchBody({ add, tagPart = () => {}, paint, dark, glass, headlight, taillight }, C, parts = []) {
+export function buildHatchBody({ add, tagPart = () => {}, paint, dark, glass, headlight, taillight, brakelight = taillight }, C, parts = []) {
   const V = (x, y, z) => new THREE.Vector3(x, y, z);
   const has = (id) => parts.includes(id);
   const carbon = has('weight') ? carbonMat() : null;
@@ -115,7 +115,7 @@ export function buildHatchBody({ add, tagPart = () => {}, paint, dark, glass, he
   add(new THREE.BoxGeometry(1.3, 0.06, roofW), paint, -0.67, ROOF + 0.01, 0);
   const spoiler = add(new THREE.BoxGeometry(0.34, 0.05, roofW - 0.02), paint, -1.42, ROOF + 0.0, 0);
   spoiler.rotation.z = 0.16;
-  add(new THREE.BoxGeometry(0.06, 0.04, 0.5), taillight, -1.56, ROOF - 0.02, 0);   // jarruvalo
+  add(new THREE.BoxGeometry(0.06, 0.04, 0.5), brakelight, -1.56, ROOF - 0.02, 0);   // kolmas jarruvalo (palaa vain jarrutettaessa)
 
   // Kyljet: leveä C-pilari (sivuikkunan nouseva takakulma), B-pilari ja A-pilarit
   const pillarMat = paint.clone();

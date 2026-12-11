@@ -24,7 +24,7 @@ export const PARTS = [
     effect: 'Higher top speed',
     price_fwd: 1000,
     price_rwd: 2600,
-    price_awd: 4200,
+    price_awd: 5200,
     icon: 'engine',
     apply(C) { mul(C, 'maxSpeed', 1.06); },
   },
@@ -35,7 +35,7 @@ export const PARTS = [
     effect: 'Quicker acceleration',
     price_fwd: 900,
     price_rwd: 2200,
-    price_awd: 3500,
+    price_awd: 4200,
     icon: 'gearbox',
     apply(C) { mul(C, 'engineForce', 1.12); },
   },
@@ -46,7 +46,7 @@ export const PARTS = [
     effect: '+6 % grip, better off-road',
     price_fwd: 600,
     price_rwd: 1400,
-    price_awd: 2000,
+    price_awd: 3000,
     icon: 'tyres',
     apply(C) {
       mul(C, 'frictionFront', 1.06);
@@ -61,7 +61,7 @@ export const PARTS = [
     effect: '+30 % braking',
     price_fwd: 500,
     price_rwd: 1200,
-    price_awd: 2000,
+    price_awd: 3000,
     icon: 'brakes',
     apply(C) { mul(C, 'brake', 1.3); mul(C, 'handbrake', 1.1); },
   },
@@ -72,7 +72,7 @@ export const PARTS = [
     effect: 'More stable rear end',
     price_fwd: 800,
     price_rwd: 2000,
-    price_awd: 3200,
+    price_awd: 4200,
     icon: 'wing',
     apply(C) {
       C.slide = { ...(C.slide ?? {}) };
@@ -87,7 +87,7 @@ export const PARTS = [
     effect: '−7 % weight',
     price_fwd: 1000,
     price_rwd: 2200,
-    price_awd: 3400,
+    price_awd: 4700,
     icon: 'weight',
     apply(C) { mul(C, 'mass', 0.93); },
   },
