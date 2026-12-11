@@ -23,6 +23,7 @@ export const GRAPHICS_PRESETS = {
     antialias: false,     // reunanpehmennys (MSAA); vaihtuu vasta kun peli käynnistetään uudelleen
     particles: 0.5,       // pölyn ja sorahiukkasten määrän kerroin (dust.js)
     lambert: true,        // kevyemmät materiaalit (lowMaterials.js); vaihtuu seuraavalla radalla
+    opaqueWater: true,    // järvi/meri läpinäkymättömänä (läpikuultava pinta on raskas pikseleille)
     instanceCell: 160,     // m: maisemaobjektien ryhmäruudun koko (pienempi = piirtoetäisyyden takana
                           // olevat puut jäävät oikeasti piirtämättä); null = sceneryKit.js:n oletus
   },
@@ -41,6 +42,7 @@ export const GRAPHICS_PRESETS = {
     antialias: true,
     particles: 1,
     lambert: false,
+    opaqueWater: false,
     instanceCell: null,
   },
   high: {
@@ -58,6 +60,7 @@ export const GRAPHICS_PRESETS = {
     antialias: true,
     particles: 1,
     lambert: false,
+    opaqueWater: false,
     instanceCell: null,
   },
 };
@@ -72,8 +75,8 @@ function loadPreset() {
   return DEFAULT_PRESET;
 }
 
-const pick = ({ postFx, bloom, shadows, pixelRatio, drawDistance, fogVisibility, clouds, roadside, antialias, particles, lambert, instanceCell }) =>
-  ({ postFx, bloom, shadows, pixelRatio, drawDistance, fogVisibility, clouds, roadside, antialias, particles, lambert, instanceCell });
+const pick = ({ postFx, bloom, shadows, pixelRatio, drawDistance, fogVisibility, clouds, roadside, antialias, particles, lambert, opaqueWater, instanceCell }) =>
+  ({ postFx, bloom, shadows, pixelRatio, drawDistance, fogVisibility, clouds, roadside, antialias, particles, lambert, opaqueWater, instanceCell });
 
 /** Valittu taso ('low' | 'medium' | 'high'). */
 export let graphicsPreset = loadPreset();

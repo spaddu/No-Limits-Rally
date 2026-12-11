@@ -281,9 +281,9 @@ export const TRACKS = [
     road: SCO1,
     scenery: {
       treeTint: 1,   // puiden sävyvaihtelu (0 = pois)
-      seed: 53, heather: 6000, grass: 5000, gorse: 220, birches: 200, rocks: 320, pebbles: 4000, rocky: 0.2,
+      seed: 53, heather: 4000, grass: 4000, gorse: 220, birches: 150, rocks: 300, pebbles: 3000, rocky: 0.2,
       cairns: 14, outcrops: 25, walls: 18, fieldWalls: 10, folds: 3,
-      roadBirches: 110, pines: 60, woodland: { count: 1300, nearRoad: 380, maxAbove: 13 }, sheep: 9,
+      roadBirches: 80, pines: 50, woodland: { count: 1000, nearRoad: 380, maxAbove: 13 }, sheep: 9,
       houses: [{ at: 150, side: -1 }, { at: 610, side: -1 }, { at: 1000, side: 1 }, { at: 1430, side: -1 }],
       crofts: [{ at: 470, side: 1, off: 22 }, { at: 800, side: -1, off: 20 }, { at: 1250, side: 1, off: 22 }, { at: 1620, side: 1, off: 20, wooden: true }],
       castle: { at: 340, side: -1, off: 34 },
@@ -302,9 +302,9 @@ export const TRACKS = [
     road: SCO2,
     scenery: {
       treeTint: 1,   // puiden sävyvaihtelu (0 = pois)
-      seed: 59, heather: 5000, grass: 4000, gorse: 120, birches: 110, rocks: 600, pebbles: 5000, rocky: 0.5,
+      seed: 59, heather: 3500, grass: 3000, gorse: 120, birches: 80, rocks: 400, pebbles: 4000, rocky: 0.5,
       cairns: 18, outcrops: 70, walls: 12, fieldWalls: 6, bare: 8, folds: 2,
-      roadBirches: 80, pines: 220, sheep: 5, cattle: 4, deer: 6,
+      roadBirches: 70, pines: 180, sheep: 5, cattle: 4, deer: 6,
       crofts: [{ at: 120, side: 1, off: 20 }, { at: 420, side: -1, off: 20 }, { at: 760, side: 1, off: 22 }, { at: 1500, side: -1, off: 18, size: 0.7 }],
       viaduct: { at: 985, height: 20, span: 16 },
     },
@@ -320,7 +320,7 @@ export const TRACKS = [
     road: SCO3,
     scenery: {
       treeTint: 1,   // puiden sävyvaihtelu (0 = pois)
-      seed: 67, heather: 1500, grass: 9000, rocks: 500, pebbles: 6000,
+      seed: 67, heather: 1500, grass: 7000, rocks: 500, pebbles: 5000,
       cairns: 16, outcrops: 90, walls: 14, fieldWalls: 12, folds: 4, wind: 1, rocky: 1, sheep: 14,
       village: { from: 740, to: 880 },
       crofts: [{ at: 300, side: 1, off: 20, wooden: true }, { at: 520, side: -1, off: 22 }, { at: 1100, side: 1, off: 20, wooden: true }, { at: 1350, side: -1, off: 20 }],

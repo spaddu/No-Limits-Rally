@@ -185,6 +185,13 @@ export function buildScotland({ scene, world, RAPIER, terrain, road, layout, ran
   const dry = (x, z, margin = 0.6) => H(x, z) > level + margin;
   /** Kasvillisuuden tiheys korkeuden mukaan: ylängöllä harvempaa. */
   const growth = (h) => 1 - smoothstep(bare, bare + 25, h) * 0.85;
+  // Harmaa kallio- tai louhikkopinta (sama sääntö kuin maaston värityksessä scotlandColorFn):
+  // jyrkät rinteet ja paljaat ylängöt. Pensaita ja kiviä ei sijoiteta näille.
+  const GREY_LIMIT = 0.5;   // 0 = ei mihinkään harmaaseen, 1 = myös täysin harmaalle
+  const grey = (x, z) => {
+    const sl = slopeAt(terrain, x, z), ny = 1 / Math.sqrt(1 + sl * sl);
+    return Math.max(smoothstep(0.86, 0.7, ny), smoothstep(bare, bare + 22, H(x, z)) * 0.75) > GREY_LIMIT;
+  };
   const pick = (arr) => arr[Math.floor(rand() * arr.length)];
 
   // --- Rakennukset ensin, jotta muut väistävät ------------------------------------------
@@ -229,10 +236,19 @@ export function buildScotland({ scene, world, RAPIER, terrain, road, layout, ran
   for (const j of options.jetties ?? []) buildJetty(ctx, j);
   if (options.boats) placeBoats(ctx, options.boats);
 
+  // Samanmuotoiset kappaleet piirretään yhdessä (jokaisella oma värinsä instanssina):
+  // ikosaedri = aitojen kivet, kanerva ja piikkiherne; dodekaedri = kivikasat, kalliot,
+  // pikkukivet ja isot kivet. Vähentää piirtokutsuja, ulkonäkö ei muutu.
+  const icoBatch = new InstanceBatch(new THREE.IcosahedronGeometry(1, 0), flatMaterial('#ffffff'));
+  const dodecaBatch = new InstanceBatch(new THREE.DodecahedronGeometry(1, 0), flatMaterial('#ffffff'));
+
   // --- Kiviaidat tien varrella: osittain sortuneita, välissä aukkoja ------------------------
   // Ikosaedri (20 kolmiota) riittää pienille, litteiksi skaalatuille kiville
-  const wallStones = new InstanceBatch(new THREE.IcosahedronGeometry(1, 0), flatMaterial('#ffffff'));
+  const wallStones = icoBatch;
   const WALL_STEP = 0.8;   // m: kivipinojen väli aidan suunnassa (kivien koko on mitoitettu tälle)
+  // dryRun: aita "rakennetaan" samoilla arvonnoilla, mutta kiviä ja törmäysmuotoja ei lisätä.
+  // Näin poistettu aita ei siirrä muiden kohteiden paikkoja (sama satunnaislukujärjestys).
+  let dryRun = false;
   /** Aita pisteestä a pisteeseen b (maailman koordinaateissa), korkeus 0.6–1.1 m. */
   const wall = (ax, az, bx, bz, broken = 0.25) => {
     const len = Math.hypot(bx - ax, bz - az);
@@ -246,7 +262,7 @@ export function buildScotland({ scene, world, RAPIER, terrain, road, layout, ran
       const midT = (segStart + endT) / 2, half = (endT - segStart) / 2;
       if (half > 0.6) {
         const cx = ax + dx * midT, cz = az + dz * midT;
-        addBoxCollider(world, RAPIER, body, cx, H(cx, cz) + segH / 2, cz, half, segH / 2 + 0.2, 0.45, yaw);
+        if (!dryRun) addBoxCollider(world, RAPIER, body, cx, H(cx, cz) + segH / 2, cz, half, segH / 2 + 0.2, 0.45, yaw);
       }
       segStart = null;
     };
@@ -265,7 +281,8 @@ export function buildScotland({ scene, world, RAPIER, terrain, road, layout, ran
           const sz = 0.33 + rand() * 0.3;
           m.compose(p.set(x + (rand() - 0.5) * 1.5, H(x, z) + sz * 0.2, z + (rand() - 0.5) * 1.5),
             q.setFromEuler(e.set(rand(), rand() * 6.28, rand())), s.set(sz * 1.3, sz * 0.7, sz));
-          wallStones.add(m, col.copy(pick(STONE)).multiplyScalar(0.85 + rand() * 0.2));
+          const c = col.copy(pick(STONE)).multiplyScalar(0.85 + rand() * 0.2);
+          if (!dryRun) wallStones.add(m, c);
         }
         gap -= WALL_STEP; low -= WALL_STEP; t += WALL_STEP;
         continue;
@@ -279,7 +296,8 @@ export function buildScotland({ scene, world, RAPIER, terrain, road, layout, ran
         m.compose(p.set(x + (rand() - 0.5) * 0.22, g + y + sz * 0.45, z + (rand() - 0.5) * 0.18),
           q.setFromEuler(e.set((rand() - 0.5) * 0.4, yaw + (rand() - 0.5) * 0.5, (rand() - 0.5) * 0.4)),
           s.set(sz * 1.5, sz * 0.75, sz * 0.8));
-        wallStones.add(m, col.copy(pick(STONE)).multiplyScalar(0.8 + rand() * 0.25));
+        const c = col.copy(pick(STONE)).multiplyScalar(0.8 + rand() * 0.25);
+        if (!dryRun) wallStones.add(m, c);
         y += sz * 0.85;
       }
       gap -= WALL_STEP; low -= WALL_STEP; t += WALL_STEP;
@@ -303,7 +321,9 @@ export function buildScotland({ scene, world, RAPIER, terrain, road, layout, ran
     taken.push([road.xs[mid] - road.tz[mid] * off * side, road.zs[mid] + road.tx[mid] * off * side, 4]);
     placed++;
   }
-  // Irralliset aidat nummella: vanhoja lammashakojen rajoja
+  // Irralliset aidat nummella (vanhoja lammashakojen rajoja, 25–140 m tiestä): POISTETTU
+  // suorituskyvyn vuoksi. Silmukka ajetaan silti dryRun-tilassa, jotta muut kohteet pysyvät paikallaan.
+  dryRun = true;
   const nField = options.fieldWalls ?? 0;
   for (let attempt = 0, placed = 0; attempt < nField * 30 && placed < nField; attempt++) {
     const x = (rand() * 2 - 1) * limit * 0.9, z = (rand() * 2 - 1) * limit * 0.9;
@@ -314,6 +334,7 @@ export function buildScotland({ scene, world, RAPIER, terrain, road, layout, ran
     wall(x, z, bx, bz, 0.5);
     placed++;
   }
+  dryRun = false;
   // Pyöreät kiviset lammastarhat (sheepfold) nummella
   const nFolds = options.folds ?? 0;
   for (let attempt = 0, placed = 0; attempt < nFolds * 40 && placed < nFolds; attempt++) {
@@ -329,10 +350,9 @@ export function buildScotland({ scene, world, RAPIER, terrain, road, layout, ran
     taken.push([x, z, R + 1]);
     placed++;
   }
-  wallStones.build(scene);
 
   // --- Kivikasat (cairns) ja kallioleikkaukset --------------------------------------------
-  const stones = new InstanceBatch(new THREE.DodecahedronGeometry(1, 0), flatMaterial('#ffffff'));
+  const stones = dodecaBatch;
   const nCairns = options.cairns ?? 0;
   for (let attempt = 0, placed = 0; attempt < nCairns * 30 && placed < nCairns; attempt++) {
     const x = (rand() * 2 - 1) * limit, z = (rand() * 2 - 1) * limit;
@@ -375,7 +395,6 @@ export function buildScotland({ scene, world, RAPIER, terrain, road, layout, ran
     taken.push([x, z, sz]);
     placed++;
   }
-  stones.build(scene);
 
   // --- Puut: vaivaiskoivut, isot koivut ja kotimännyt ------------------------------------
   {
@@ -475,17 +494,18 @@ export function buildScotland({ scene, world, RAPIER, terrain, road, layout, ran
 
   // --- Kanerva, piikkiherne ja ruohotupsut (ei törmäyksiä) ---------------------------------
   {
-    const bush = new InstanceBatch(new THREE.IcosahedronGeometry(1, 0), flatMaterial('#ffffff'), { castShadow: false });
+    const bush = icoBatch;
     const tuft = new InstanceBatch(new THREE.ConeGeometry(0.35, 1, 4).translate(0, 0.5, 0), flatMaterial('#ffffff'), { castShadow: false });
     const heatherCol = ['#5f5a3e', '#6b5a48', '#6e5664', '#556040', '#5c4f3e', '#4f5a38'].map((c) => new THREE.Color(c));
     const gorseCol = ['#5b6b2c', '#6a7432', '#b8a032', '#c9ad3a'].map((c) => new THREE.Color(c));
     const grassCol = ['#a7a46a', '#8e9156', '#b8ad74', '#9a9a5e'].map((c) => new THREE.Color(c));
-    const place = (count, minRd, fn) => {
+    const place = (count, minRd, fn, noGrey = false) => {
       for (let attempt = 0, placed = 0; attempt < count * 6 && placed < count; attempt++) {
         const x = (rand() * 2 - 1) * limit, z = (rand() * 2 - 1) * limit;
         const g = H(x, z);
         if (!dry(x, z, 0.8) || rand() > growth(g)) continue;
         if (terrain.roadDistanceAt(x, z) < minRd || layout.villageAt(x, z) || !free(x, z, 0.4)) continue;
+        if (noGrey && grey(x, z)) continue;   // ei harmaille kalliorinteille
         fn(x, g, z);
         placed++;
       }
@@ -494,12 +514,12 @@ export function buildScotland({ scene, world, RAPIER, terrain, road, layout, ran
       const sc = 0.25 + rand() * 0.4;
       m.compose(p.set(x, g + sc * 0.05, z), q.setFromAxisAngle(UP, rand() * 6.28), s.set(sc * 1.3, sc * 0.5, sc * 1.15));
       bush.add(m, col.copy(pick(heatherCol)).multiplyScalar(0.9 + rand() * 0.25));
-    });
+    }, true);
     place(options.gorse ?? 0, flat + 2, (x, g, z) => {
       const sc = 0.5 + rand() * 0.6;
       m.compose(p.set(x, g + sc * 0.3, z), q.setFromAxisAngle(UP, rand() * 6.28), s.set(sc * 1.2, sc * 0.9, sc * 1.1));
       bush.add(m, col.copy(pick(gorseCol)).multiplyScalar(0.9 + rand() * 0.2));
-    });
+    }, true);
     place(options.grass ?? 0, flat + 0.8, (x, g, z) => {
       // Tupsu: muutama kapea kartio, tuulessa vinossa
       const n = 3, ht = (0.35 + rand() * 0.4) * (1 - wind * 0.35);
@@ -511,29 +531,30 @@ export function buildScotland({ scene, world, RAPIER, terrain, road, layout, ran
         tuft.add(m, col.copy(c).multiplyScalar(0.85 + rand() * 0.3));
       }
     });
-    bush.build(scene);
     tuft.build(scene);
   }
 
   // --- Pikkukivet ilman törmäyksiä (paljon) ja isommat kivet törmäyksin -----------------------
   {
-    const pebbles = new InstanceBatch(new THREE.DodecahedronGeometry(1, 0), flatMaterial('#ffffff'), { castShadow: false });
+    const pebbles = dodecaBatch;
     const n = options.pebbles ?? 0;
     for (let attempt = 0, placed = 0; attempt < n * 4 && placed < n; attempt++) {
       const x = (rand() * 2 - 1) * limit, z = (rand() * 2 - 1) * limit;
-      if (!dry(x, z, 0.2) || terrain.roadDistanceAt(x, z) < flat + 0.5) continue;
+      if (!dry(x, z, 0.2) || terrain.roadDistanceAt(x, z) < flat + 0.5 || grey(x, z)) continue;
       const sz = 0.12 + Math.pow(rand(), 2) * 0.35;
       m.compose(p.set(x, H(x, z), z), q.setFromEuler(e.set(rand(), rand() * 6.28, rand())), s.set(sz * 1.3, sz * 0.7, sz));
       pebbles.add(m, col.copy(pick(STONE)).multiplyScalar(0.8 + rand() * 0.3));
       placed++;
     }
-    pebbles.build(scene);
   }
   scatterRocks(scene, world, RAPIER, body, terrain, rand, {
     count: options.rocks ?? 200, clear: flat + 2, limit, sizeMax: 1.3,
-    skip: (x, z) => !dry(x, z, 0.3) || !free(x, z, 1.2) || layout.villageAt(x, z),
+    skip: (x, z) => !dry(x, z, 0.3) || !free(x, z, 1.2) || layout.villageAt(x, z) || grey(x, z),
     colorFn: (r) => col.copy(STONE[Math.floor(r() * STONE.length)]).multiplyScalar(0.8 + r() * 0.25).clone(),
+    batch: dodecaBatch,
   });
+  icoBatch.build(scene);
+  dodecaBatch.build(scene);
 }
 
 // --- Rakennukset ----------------------------------------------------------------------------
@@ -732,12 +753,15 @@ function placeAnimals({ scene, terrain, rand, limit, flat, layout, free, dry, ta
   const batches = {};
   const box1 = new THREE.BoxGeometry(1, 1, 1);
   const ico1 = new THREE.IcosahedronGeometry(1, 0);
-  const B = (key, geo, color) => (batches[key + geo.uuid] ??= new InstanceBatch(geo, flatMaterial(color)));
+  // Yksi valkoinen joukko per muoto, väri instanssikohtaisesti: kaikkien eläinten samanmuotoiset
+  // osat piirretään yhdellä kutsulla (ennen jokainen väri oli oma joukkonsa)
+  const B = (key, geo) => (batches[geo.uuid] ??= new InstanceBatch(geo, flatMaterial('#ffffff')));
+  const partCol = new THREE.Color();
   const base = new THREE.Matrix4(), loc = new THREE.Matrix4(), out = new THREE.Matrix4();
   const v = new THREE.Vector3(), sc = new THREE.Vector3(), qq = new THREE.Quaternion(), e = new THREE.Euler();
   const part = (key, geo, color, x, y, z, sx, sy, sz, rx = 0, ry = 0, rz = 0) => {
     loc.compose(v.set(x, y, z), qq.setFromEuler(e.set(rx, ry, rz)), sc.set(sx, sy, sz));
-    B(key, geo, color).add(out.multiplyMatrices(base, loc));
+    B(key, geo).add(out.multiplyMatrices(base, loc), partCol.set(color));
   };
   const H = (x, z) => terrain.heightAt(x, z);
   const at = (x, z, yaw) => base.compose(v.set(x, H(x, z) - 0.05, z), qq.setFromAxisAngle(UP, yaw), sc.set(1, 1, 1));

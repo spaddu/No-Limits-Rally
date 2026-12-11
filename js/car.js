@@ -169,6 +169,9 @@ export class Car {
     this.group = this.buildModel();
     // Korin palaset yhdeksi geometriaksi materiaaleittain (renkaat pyörivät, ne jätetään erikseen)
     mergeStatic(this.group, { exclude: this.wheels.map((w) => w.pivot) });
+    // Jokaisen pyörän osat (rengas, vanne, pinnat...) yhdeksi kappaleeksi materiaaleittain:
+    // pyörä pyörii yhtenä kokonaisuutena, joten ~8 piirtokutsua per pyörä -> 2–3
+    for (const w of this.wheels) mergeStatic(w.spin, { cell: 1e6 });
     scene.add(this.group);
 
     // Interpolointia varten (fysiikka 60 Hz, ruudunpäivitys voi olla eri)

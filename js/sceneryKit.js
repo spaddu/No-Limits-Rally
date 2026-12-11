@@ -119,9 +119,11 @@ export function gableRoofGeometry(w, h, d, overhang = 0.4) {
  * Kiviä maastoon. colorFn(rand) palauttaa värin. Kuperan kuoren törmäysmuoto.
  * clear = etäisyys tiehen, jonka sisälle ei sijoiteta.
  */
-export function scatterRocks(scene, world, RAPIER, body, terrain, rand, { count, clear, limit, colorFn, sizeMax = 2.2, skip = null }) {
-  const geo = new THREE.DodecahedronGeometry(1, 0);
-  const batch = new InstanceBatch(geo, flatMaterial('#ffffff'));
+export function scatterRocks(scene, world, RAPIER, body, terrain, rand, { count, clear, limit, colorFn, sizeMax = 2.2, skip = null, batch: shared = null }) {
+  // shared: valmis dodekaedri-InstanceBatch, johon kivet lisätään (kutsuja rakentaa sen itse):
+  // samanmuotoiset kivet piirretään silloin yhdessä
+  const geo = shared ? shared.geometry : new THREE.DodecahedronGeometry(1, 0);
+  const batch = shared ?? new InstanceBatch(geo, flatMaterial('#ffffff'));
   const pos = geo.getAttribute('position');
   const m = new THREE.Matrix4();
   const q = new THREE.Quaternion();
@@ -150,7 +152,7 @@ export function scatterRocks(scene, world, RAPIER, body, terrain, rand, { count,
     if (desc) world.createCollider(desc.setFriction(0.7), body);
     placed++;
   }
-  batch.build(scene);
+  if (!shared) batch.build(scene);
 }
 
 /**

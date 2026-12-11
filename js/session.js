@@ -50,8 +50,14 @@ function createWater(scene, size, sea) {
     scene.add(mesh);
     return mesh;
   };
+  const opacity = sea.opacity ?? 0.72;
+  if (GRAPHICS.opaqueWater) {
+    // Low-taso: yksi läpinäkymätön pinta, jonka väri on valmiiksi sekoitettu syvyyden kanssa
+    // (läpikuultava pinta piirtäisi samat pikselit kahteen kertaan)
+    return make(sea.level, new THREE.Color(sea.deep).lerp(new THREE.Color(sea.color), opacity), 1);
+  }
   make(sea.level - 30, sea.deep, 1);
-  return make(sea.level, sea.color, sea.opacity ?? 0.72);
+  return make(sea.level, sea.color, opacity);
 }
 const SUN_DISTANCE = 160;   // m: varjokameran etäisyys autosta auringon suuntaan
 
