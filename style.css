@@ -433,11 +433,19 @@ canvas {
   box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.5);
 }
 
-/* Kosketuslaitteella alareuna on ohjausta varten: palkki aikanäytön alle */
+/* Kosketuslaitteella palkki alareunaan ohjausnappien väliin: vasemmalla ohjausnapit
+   (oikean napin reuna ~261 px), oikealla polkimet (jarrun reuna 238 px oikeasta reunasta),
+   väliin 16 px tilaa kummallekin puolelle. Palkki kutistuu kapeilla näytöillä. */
 body.touch #progress {
-  top: 84px;
-  bottom: auto;
-  width: min(40vw, 420px);
+  top: auto;
+  bottom: calc(26px + env(safe-area-inset-bottom));
+  left: calc(276px + env(safe-area-inset-left));
+  right: calc(254px + env(safe-area-inset-right));
+  width: auto;
+  max-width: 340px;
+  margin: 0 auto;
+  gap: 8px;
+  transform: none;
 }
 
 #message {
@@ -1664,6 +1672,11 @@ body.touch #minimap {
 }
 
 @media (max-height: 420px) {
+  /* Pienemmät napit: palkin reunat niiden mukaan (oikea nappi ~236 px, jarru ~222 px) */
+  body.touch #progress {
+    left: calc(250px + env(safe-area-inset-left));
+    right: calc(238px + env(safe-area-inset-right));
+  }
   .t-arrows {
     grid-template-columns: 100px 100px;
     grid-template-rows: 108px;
@@ -3188,7 +3201,6 @@ body:not(.touch):not(.menu-open):not(.paused):not(.results-open) #pause-btn {
   #time { font-size: 34px; }
   #best { font-size: 20px; }
   .tm-box { padding: 2px 16px 5px; }
-  body.touch #progress { top: 66px; }
 }
 
 /* Lähtölaskenta: numerot pamahtavat ruudun keskelle, GO vihreänä */
