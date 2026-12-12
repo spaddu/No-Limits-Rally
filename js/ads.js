@@ -1,5 +1,6 @@
 // =============================================================================
 //  MAINOKSET – CrazyGames SDK v3 (crazygames.com) ja testausta varten valemainokset
+//  (SDK:n lataus ja pelin tilatiedot alustalle: crazygames.js)
 // =============================================================================
 //  Tila (ads.mode):
 //    'crazygames'  peli pyörii CrazyGamesissa: oikeat mainokset ja pelitapahtumat SDK:n kautta
@@ -15,6 +16,8 @@
 //  eivät saa peittää pelin käyttöliittymää millään näytön koolla.
 // =============================================================================
 
+import { crazygames, withTimeout } from './crazygames.js';
+
 /** Ominaisuudet päälle/pois (esim. Basic Launch -vaiheessa mainokset voi kytkeä pois). */
 export const ADS_CONFIG = {
   midgame: true,          // välimainos kisojen välissä
@@ -26,7 +29,6 @@ export const ADS_CONFIG = {
   fakeMidgameCooldown: 180,   // s: valemainosten välimainosraja (CrazyGames: 1 / 3 min)
 };
 
-const SDK_URL = 'https://sdk.crazygames.com/crazygames-sdk-v3.js';
 const params = new URLSearchParams(location.search);
 
 // Bannerikoot (CrazyGames), suurimmasta pienimpään
@@ -39,7 +41,6 @@ class Ads extends EventTarget {
     this.sdk = null;
     this.adblock = false;
     this.active = false;          // mainos pyydetty tai käynnissä: peli seisoo
-    this.gameplay = null;         // viimeksi ilmoitettu pelitila (gameplayStart/Stop)
     this.lastMidgame = -Infinity; // valemainokset: välimainosraja
     this.banners = new Map();     // slot -> { el, size, requestedAt }
     this.ready = this.init();
@@ -50,19 +51,13 @@ class Ads extends EventTarget {
   async init() {
     const forced = params.get('fakeads');
     if (forced !== '0' && !params.has('video')) {   // videotilassa ei mainoksia
-      // SDK ladataan aina (se tunnistaa itse, ollaanko CrazyGamesissa); epäonnistuminen ei haittaa
-      try {
-        await loadScript(SDK_URL, 5000);
-        const sdk = window.CrazyGames?.SDK;
-        if (sdk) {
-          await withTimeout(sdk.init(), 5000);
-          if (sdk.environment === 'crazygames') {
-            this.sdk = sdk;
-            this.mode = 'crazygames';
-            try { this.adblock = await withTimeout(sdk.ad.hasAdblock(), 3000); } catch { this.adblock = false; }
-          }
-        }
-      } catch { /* ei SDK:ta: oma sivusto tai ei verkkoa */ }
+      // SDK:n lataa crazygames.js; CrazyGamesissa oikeat mainokset
+      await crazygames.ready;
+      if (crazygames.active) {
+        this.sdk = crazygames.sdk;
+        this.mode = 'crazygames';
+        try { this.adblock = await withTimeout(this.sdk.ad.hasAdblock(), 3000); } catch { this.adblock = false; }
+      }
       // Muualla kuin CrazyGamesissa: valemainokset (testausta varten)
       if (this.mode === 'none') {
         this.mode = 'fake';
@@ -70,9 +65,6 @@ class Ads extends EventTarget {
         if (params.get('adcooldown') === '0') ADS_CONFIG.fakeMidgameCooldown = 0;
       }
     }
-    // Ilmoitukset, jotka tulivat ennen kuin SDK oli valmis
-    if (this.pendingLoading !== undefined) this.loading(this.pendingLoading);
-    if (this.gameplay !== null) { const g = this.gameplay; this.gameplay = null; this.setGameplay(g); }
     this.dispatchEvent(new Event('ready'));
     return this.mode;
   }
@@ -85,29 +77,6 @@ class Ads extends EventTarget {
   /** Näytetäänkö mainoseston ilmoitus palkintonapin tilalla? */
   get blockedNotice() {
     return ADS_CONFIG.rewarded && this.mode !== 'none' && this.adblock;
-  }
-
-  // ------------------------------------------------------------------ Pelitapahtumat
-
-  /** Lataus alkaa / päättyy (pelin käynnistys, radan rakennus). */
-  loading(on) {
-    if (!this.sdk) { this.pendingLoading = on; return; }
-    this.pendingLoading = undefined;
-    try { on ? this.sdk.game.loadingStart() : this.sdk.game.loadingStop(); } catch { /* ohitetaan */ }
-  }
-
-  /** Pelaaja ajaa (true) tai peli on tauolla / valikossa / tulosikkunassa (false). */
-  setGameplay(on) {
-    on = !!on;
-    if (this.gameplay === on) return;
-    this.gameplay = on;
-    if (!this.sdk) return;
-    try { on ? this.sdk.game.gameplayStart() : this.sdk.game.gameplayStop(); } catch { /* ohitetaan */ }
-  }
-
-  /** Onnistumisen hetki (pokaali, täydet tähdet): CrazyGames näyttää juhlaefektin. */
-  happytime() {
-    try { this.sdk?.game.happytime(); } catch { /* ohitetaan */ }
   }
 
   // ------------------------------------------------------------------ Videomainokset
@@ -233,21 +202,6 @@ class Ads extends EventTarget {
 }
 
 // --- Apufunktiot -------------------------------------------------------------------------
-
-function loadScript(src, timeout) {
-  return withTimeout(new Promise((resolve, reject) => {
-    const s = document.createElement('script');
-    s.src = src;
-    s.async = true;
-    s.onload = resolve;
-    s.onerror = reject;
-    document.head.appendChild(s);
-  }), timeout);
-}
-
-function withTimeout(promise, ms) {
-  return Promise.race([promise, new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), ms))]);
-}
 
 /** Näkyvien elementtien suorakulmiot (valitsimet). */
 function rectsOf(selectors) {

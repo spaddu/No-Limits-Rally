@@ -4804,3 +4804,9 @@ body.video-replay { cursor: default; }
 #video-panel .vp-hint { color: rgba(255, 255, 255, 0.55); font-weight: 500; }
 #video-panel .vp-drone { display: none; }
 #video-panel.drone .vp-drone { display: flex; }
+
+/* Kehittäjän vapaa kamera (C, devCamera.js): pelin HUD piiloon */
+body.devcam #hud, body.devcam #gauges, body.devcam #minimap, body.devcam #timer,
+body.devcam #progress, body.devcam #pause-btn, body.devcam #touch, body.devcam #message,
+body.devcam #countdown, body.devcam #route-warning, body.devcam #wrong-way,
+body.devcam .ad-banner { display: none !important; }

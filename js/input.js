@@ -13,8 +13,11 @@ const KEYMAP = {
 // Kehityskäyttö (localhost): M-näppäin avaa kartan. Julkaistussa pelissä ei toimi.
 const DEV_HOST = ['localhost', '127.0.0.1', '[::1]', '::1'].includes(location.hostname);
 
+const WASD = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD']);
+
 export class Input {
   constructor() {
+    this.wasdBlocked = false;   // kehittäjän vapaa kamera (devCamera.js): WASD ohjaa kameraa
     this.state = { forward: false, back: false, left: false, right: false, handbrake: false, steer: null };
     this.resetRequested = false;
     this.roadRequested = false;
@@ -25,7 +28,7 @@ export class Input {
     this.soundToggled = false;
 
     addEventListener('keydown', (e) => {
-      const key = KEYMAP[e.code];
+      const key = this.wasdBlocked && WASD.has(e.code) ? null : KEYMAP[e.code];
       if (key) {
         this.state[key] = true;
         e.preventDefault();
@@ -44,6 +47,12 @@ export class Input {
 
     // Jos ikkuna menettää fokuksen, vapautetaan kaikki näppäimet
     addEventListener('blur', () => this.releaseAll());
+  }
+
+  /** WASD pois auton ohjauksesta (vapaa kamera) tai takaisin; nuolinäppäimet toimivat aina. */
+  setWasdBlocked(on) {
+    this.wasdBlocked = on;
+    this.state.forward = this.state.back = this.state.left = this.state.right = false;
   }
 
   /** Vapauttaa kaikki ohjaimet (näppäimet ja kosketus). */

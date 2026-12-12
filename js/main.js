@@ -17,6 +17,9 @@ import { PerfHud } from './perfHud.js';
 import { applyUpgrades, upgradeSignature } from './upgrades.js';
 import { raceReward, addMoney, adRaceExtra } from './economy.js';
 import { ads, ADS_CONFIG } from './ads.js';
+import { crazygames } from './crazygames.js';
+import { analytics } from './analytics.js';
+import { DevCamera } from './devCamera.js';
 import { initVideoMode } from './videoMode.js';
 import { SLIDE_ASSIST } from './car.js';
 import { routeKey, loadBest } from './stage.js';
@@ -31,7 +34,7 @@ if (/\/results\/?$/.test(location.pathname) || new URLSearchParams(location.sear
   await new Promise(() => {});   // pysäytetään moduulin suoritus tähän
 }
 
-ads.loading(true);   // CrazyGames: pelin lataus alkaa (ads.js)
+crazygames.loading(true);   // CrazyGames: pelin lataus alkaa (crazygames.js)
 
 const gauges = new Gauges();   // nopeus- ja kierroslukumittari (gauges.js)
 const minimap = new Minimap();   // reittikartta oikeassa alakulmassa (minimap.js)
@@ -168,6 +171,44 @@ ads.addEventListener('ad-done', () => {
   input.clearEvents();
   last = performance.now();
 });
+/** Paras aika ennen tätä ajoa millä tahansa autolla (tähdet ja pokaali ovat autosta riippumattomia). */
+function bestBefore(stage) {
+  const c = session.choice;
+  let best = null;
+  CARS.forEach((car, ci) => {
+    const t = ci === c.car ? stage.result.prevBest : loadBest(routeKey(session.road, car.id));
+    if (t && (best === null || t < best)) best = t;
+  });
+  return best;
+}
+
+// Analytiikka (analytics.js): ajon alku lähtölaskennan päättyessä, maaliintulo heti maalissa
+let watchedSession = null, watchedState = null;
+function watchStage() {
+  const st = session.stage.state;
+  if (session !== watchedSession) { watchedSession = session; watchedState = null; }
+  if (st === watchedState) return;
+  const prev = watchedState;
+  watchedState = st;
+  const c = session.choice, track = TRACKS[c.track].id, car = CARS[c.car].id;
+  if (st === 'running' && prev !== 'running') analytics.raceStart(track, car);
+  if (st === 'failed') analytics.raceFail();
+  if (st === 'finished' && session.stage.result) {
+    const time = session.stage.result.time, prevBest = bestBefore(session.stage);
+    analytics.raceFinish({
+      track, car,
+      stars: starsFor(track, time), trophy: hasTrophy(track, time),
+      prevStars: starsFor(track, prevBest), prevTrophy: hasTrophy(track, prevBest),
+    });
+  }
+}
+
+/** CrazyGames: kokonaisedistyminen = kerätyt tähdet / kaikki tähdet (%). */
+function reportProgress() {
+  crazygames.reportProgress((100 * getProgress().total) / (TRACKS.length * 3));
+}
+crazygames.ready.then(reportProgress);   // käynnistyksessä aiempi edistyminen
+
 let racesFinished = 0;      // tässä sessiossa maaliin ajetut kisat
 let racesSinceAd = 0;       // maaliin ajetut kisat edellisen välimainospyynnön jälkeen
 /** Välimainos kisojen välissä: vasta muutaman kisan jälkeen ja vain, jos kisa ajettiin välissä. */
@@ -185,6 +226,7 @@ const RESULTS_BANNER = {
 const menu = new Menu({
   onGraphics: applyGraphics,
   async onStart(trackIdx, carIdx) {
+    analytics.raceAbort();   // kesken jäänyt ajo (jos sellainen on)
     await betweenRaces();   // välimainos ennen seuraavaa kisaa (ei ensimmäisellä kerralla)
     const c = session?.choice;
     // Rakennetaan alusta, jos rata tai auto vaihtui tai kehittäjän paneelin poistamat puut palautetaan
@@ -194,7 +236,7 @@ const menu = new Menu({
       const t = TRACKS[trackIdx];
       loading = true;   // pelisilmukka ei aja eikä piirrä vanhaa tilannetta latauksen aikana
       audio.setLoading(true);
-      ads.loading(true);
+      crazygames.loading(true);
       showLoader(`Loading ${t.country} · ${t.name}…`, t);
       await Promise.all([loaderReady(), loadTrackHeightmap(t)]);
       buildSession(trackIdx, carIdx);
@@ -208,7 +250,7 @@ const menu = new Menu({
       }
       loading = false;
       hideLoader();
-      ads.loading(false);
+      crazygames.loading(false);
     } else {
       session.restart();
       audio.resetSounds();
@@ -227,8 +269,8 @@ pauseBtn.addEventListener('click', () => {
 // Taukovalikko (Esc ajon aikana): jatka, aloita alusta tai päävalikkoon
 const pause = new PauseMenu({
   resume() { closePause(); },
-  restart() { session.restart(); audio.resetSounds(); closePause(); },   // ei mainosta (navigointia)
-  menu() { pause.close(); openMenu(); },
+  restart() { analytics.raceAbort(); session.restart(); audio.resetSounds(); closePause(); },   // ei mainosta (navigointia)
+  menu() { analytics.raceAbort(); pause.close(); openMenu(); },
 });
 
 // Tulosikkuna maaliin tulon jälkeen (näytetään pienen viiveen jälkeen, kun auto jarruttaa)
@@ -244,7 +286,7 @@ const results = new ResultsMenu({
     session.restart();
     audio.resetSounds();
     input.clearEvents();
-    ads.setGameplay(true);
+    crazygames.setGameplay(true);
   },
   menu() { closeResults(); openMenu(); },
   // Palkintomainos: ajopalkkio kaksinkertaiseksi (economy.js AD_REWARDS)
@@ -265,7 +307,7 @@ function openPause() {
   input.releaseAll();
   audio.setPaused(true);
   pause.open();
-  ads.setGameplay(false);
+  crazygames.setGameplay(false);
 }
 
 /** Kartta (M) auki tai kiinni. Kartan ollessa auki peli seisoo kuten taukovalikossa. */
@@ -277,12 +319,12 @@ function toggleMap() {
     touch.releaseAll();
     input.releaseAll();
     audio.setPaused(true);
-    ads.setGameplay(false);
+    crazygames.setGameplay(false);
   } else {
     audio.setPaused(false);
     input.clearEvents();
     last = performance.now();
-    ads.setGameplay(true);
+    crazygames.setGameplay(true);
   }
 }
 
@@ -291,11 +333,12 @@ function closePause() {
   audio.setPaused(false);
   input.clearEvents();
   last = performance.now();
-  ads.setGameplay(true);
+  crazygames.setGameplay(true);
 }
 
 /** Päävalikkoon ajon jälkeen: suoraan etapin valintaan (auto pysyy valittuna). */
 function openMenu() {
+  if (devcam.active) devcam.toggle();   // vapaa kamera pois valikkoon mennessä
   if (session.mapView.active) session.mapView.toggle();
   touch.releaseAll();
   audio.setPaused(true);
@@ -305,7 +348,7 @@ function openMenu() {
   menuBlank = false;
   canvasCleared = false;
   menu.open({ current: session.choice, step: 'stage' });
-  ads.setGameplay(false);
+  crazygames.setGameplay(false);
 }
 
 function closeMenu() {
@@ -314,7 +357,7 @@ function closeMenu() {
   audio.setPaused(false);
   input.clearEvents();
   last = performance.now();
-  ads.setGameplay(true);   // CrazyGames: ajo alkaa
+  crazygames.setGameplay(true);   // CrazyGames: ajo alkaa
 }
 
 // Koeajo karttaeditorista: ?track=FIN1 aloittaa suoraan ajon sillä radalla (valittu auto)
@@ -336,9 +379,9 @@ loaderTip.textContent = TIPS[tipIndex++ % TIPS.length];
 await Promise.all([loaderReady(), loadTrackHeightmap(TRACKS[menu.track])]);
 buildSession(menu.track, menu.car);
 if (testIdx >= 0 || firstRun) closeMenu();
-else { menu.open(); ads.setGameplay(false); }
+else { menu.open(); crazygames.setGameplay(false); }
 hideLoader();
-ads.loading(false);
+crazygames.loading(false);
 
 // Äänet päälle/pois: valikon nappi ja V-näppäin
 const soundBtn = document.getElementById('menu-sound');
@@ -359,6 +402,12 @@ updateMusicButton();
 
 // --- Pelisilmukka -------------------------------------------------------------
 let video = null;   // videotila (videoMode.js), asetetaan alempana
+// Kehittäjän vapaa kamera (C): HUD pois, WASD + hiiri + rulla, autoa voi ajaa nuolinäppäimillä
+const devcam = new DevCamera({
+  renderer, input,
+  getSession: () => session,
+  canToggle: () => !!session && !loading && !menu.isOpen && !results.isOpen && !video?.active,
+});
 let last = performance.now();
 
 renderer.setAnimationLoop((now) => {
@@ -389,6 +438,7 @@ renderer.setAnimationLoop((now) => {
       input.clearEvents();        // kartta auki: peli seisoo, vain kuva piirretään
     } else {
       session.drive(dt, input);
+      watchStage();   // analytiikka: ajon alku ja maaliintulo
       audio.update(dt, session.car, session.controls(input), session.drowned);
       // Maaliin tultua tulosikkuna aukeaa hetken päästä
       const stage = session.stage;
@@ -396,12 +446,7 @@ renderer.setAnimationLoop((now) => {
         resultsWait += dt;
         if (resultsWait >= RESULTS_DELAY) {
           const c = session.choice;
-          // Paras aika ennen tätä ajoa millä tahansa autolla (tähdet ovat autosta riippumattomia)
-          let prevBestAny = null;
-          CARS.forEach((car, ci) => {
-            const t = ci === c.car ? stage.result.prevBest : loadBest(routeKey(session.road, car.id));
-            if (t && (prevBestAny === null || t < prevBestAny)) prevBestAny = t;
-          });
+          const prevBestAny = bestBefore(stage);
           // Mitä tämä ajo avasi (maat, autot, etapit; progression.js)
           const progressNow = getProgress();
           const unlocked = newUnlocks(progressBefore, progressNow);
@@ -417,9 +462,10 @@ renderer.setAnimationLoop((now) => {
           // tulon animaation jälkeen, juhlaefekti pokaalista tai ensimmäisistä täysistä tähdistä
           racesFinished++;
           racesSinceAd++;
-          ads.setGameplay(false);
+          crazygames.setGameplay(false);
           setTimeout(() => { if (results.isOpen) ads.showBanner('results', RESULTS_BANNER); }, 900);
-          if (newTrophy || (reward.stars === 3 && starsFor(track.id, prevBestAny) < 3)) ads.happytime();
+          if (newTrophy || (reward.stars === 3 && starsFor(track.id, prevBestAny) < 3)) crazygames.happytime();
+          reportProgress();
           stage.result = null;   // näytetään kerran
           touch.releaseAll();
         }
@@ -431,6 +477,7 @@ renderer.setAnimationLoop((now) => {
     gauges.update(session.car, audio);
     minimap.update(session.car);
   }
+  devcam.update(dt, session.camera);   // kehittäjän vapaa kamera (C), jos päällä
   perf.beforeRender(session);   // törmäysmuotojen viivat (jos näkyvissä)
   const renderStart = performance.now();
   if (!menu.isOpen || menuScenery) {
@@ -456,6 +503,7 @@ addEventListener('resize', () => {
 window.game = {
   THREE, RAPIER, renderer, postfx, perf, slideAssist: SLIDE_ASSIST, input, menu, pause, results, touch, audio,
   ads,   // mainokset (ads.js)
+  crazygames,   // CrazyGames-alustan tilatiedot (crazygames.js)
   get session() { return session; },
   get car() { return session.car; },
   get road() { return session.road; },
