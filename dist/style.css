@@ -4377,6 +4377,7 @@ body:not(.touch):not(.menu-open):not(.paused):not(.results-open) #pause-btn {
 .trophy-total {
   display: flex;
   align-items: center;
+  white-space: nowrap;
   gap: 6px;
   padding: 4px 12px 3px;
   background: rgba(0, 0, 0, 0.32);
@@ -4404,10 +4405,31 @@ body:not(.touch):not(.menu-open):not(.paused):not(.results-open) #pause-btn {
   font-variant-numeric: tabular-nums;
 }
 
+.trophy-total em {
+  align-self: flex-end;
+  margin-bottom: 4px;
+  font-size: 14px;
+  opacity: 0.6;
+}
+
+.trophy-total.complete {
+  background: #e0a92e;
+  color: var(--ink);
+}
+
+.trophy-total.complete .trophy {
+  filter: brightness(0.25);   /* kultainen pokaali kultaisella pohjalla: tummaksi kuten tähti */
+}
+
 @media (max-height: 520px) {
   .trophy-total { padding: 3px 8px 2px; }
   .trophy-total .trophy { width: 18px; height: 18px; }
   .trophy-total span { font-size: 16px; }
+  .trophy-total em { font-size: 12px; }
+}
+
+@media (max-width: 760px) {
+  .trophy-total em { display: none; }
 }
 
 /* Tulosikkuna: pokaalin juhla tai vihje */

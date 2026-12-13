@@ -457,7 +457,8 @@ export class Menu {
     this.starTotal.classList.toggle('complete', total === totalMax);
     // Pokaalilaskuri näkyy vasta ensimmäisen pokaalin jälkeen
     this.trophyTotal.hidden = !P.trophies;
-    if (P.trophies) this.trophyTotal.innerHTML = `${trophyHtml('mini')}<span>${P.trophies}</span>`;
+    if (P.trophies) this.trophyTotal.innerHTML = `${trophyHtml('mini')}<span>${P.trophies}</span><em>/ ${TRACKS.length}</em>`;
+    this.trophyTotal.classList.toggle('complete', P.trophies === TRACKS.length);
     this.showMoney();
     if (this.isOpen) this.tabEls[ci].scrollIntoView({ block: 'nearest', inline: 'nearest' });
 
