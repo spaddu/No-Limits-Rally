@@ -11,7 +11,7 @@
 // =============================================================================
 
 import * as THREE from 'three';
-import { canAfford, spend } from './economy.js';
+import { canAfford, spend, getMoney, AD_REWARDS } from './economy.js';
 
 /** Kertoo arvon (puuttuvaa arvoa ei luoda). */
 const mul = (o, key, f) => { if (typeof o[key] === 'number') o[key] *= f; };
@@ -123,6 +123,17 @@ function entry(carId) {
 
 export function isOwned(carId, partId) {
   return load()[carId]?.owned.includes(partId) ?? false;
+}
+
+/**
+ * Näytetäänkö rahamainokset (tulosikkunan 2× race pay ja Tune-näkymän Free cash)?
+ * Ei, jos rahaa on yli AD_REWARDS.hideAboveMoney tai AWD on viritetty täyteen.
+ * Tarkistetaan aina, kun nappeja näytetään.
+ */
+export function moneyAdsAllowed() {
+  if (getMoney() > AD_REWARDS.hideAboveMoney) return false;
+  const car = AD_REWARDS.hideWhenMaxed;
+  return !(car && PARTS.every((p) => isOwned(car, p.id)));
 }
 
 /** Ostettu osa on aina käytössä. */

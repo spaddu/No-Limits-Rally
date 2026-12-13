@@ -28,6 +28,9 @@ export const AD_REWARDS = {
   raceMultiplier: 2,    // tulosikkuna: ajopalkkio (maaliin ajo + tähdet) × tämä; kertabonukset eivät kerrannu
   cash: 1000,           // Tune-näkymä: ilmaista rahaa mainoksesta
   cashCooldown: 300,    // s: Tune-näkymän rahamainoksen väli
+  // Rahamainokset (2× race pay, Free cash) piiloon, kun rahaa ei enää tarvita:
+  hideAboveMoney: 10000,   // rahaa yli tämän
+  hideWhenMaxed: 'wrc',    // tai tämä auto (AWD) on viritetty täyteen (upgrades.js moneyAdsAllowed)
 };
 const AD_CASH_KEY = 'nlr-adcash-at';
 

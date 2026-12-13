@@ -11,6 +11,7 @@ import { AD_REWARDS, adCashWait, claimAdCash, formatMoney } from './economy.js';
 const VIDEO_ICON = '<svg class="ad-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="14" height="14" rx="2.5"/><path d="M16.5 10.2 21.5 7v10l-5-3.2z"/></svg>';
 import {
   PARTS, STAT_ROWS, isOwned, isActive, activeParts, canBuy, buy, applyUpgrades, carStats, partPrice,
+  moneyAdsAllowed,
 } from './upgrades.js';
 
 const SUSPENSION = 0.2;   // jousen pituus levossa (kuten carPreview.js)
@@ -155,7 +156,8 @@ export class UpgradeView {
   updateAdCash() {
     const el = this.adCash;
     if (this.adBusy) return;
-    if (!ads.rewardedAvailable && !ads.blockedNotice) { el.hidden = true; return; }
+    // Ei rahamainosta, jos rahaa on jo paljon tai AWD on viritetty täyteen (tarkistetaan joka kerta)
+    if (!moneyAdsAllowed() || (!ads.rewardedAvailable && !ads.blockedNotice)) { el.hidden = true; el.dataset.state = ''; return; }
     el.hidden = false;
     if (ads.blockedNotice) {
       if (el.dataset.state !== 'blocked') {

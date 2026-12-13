@@ -46,25 +46,21 @@ const loader = document.getElementById('loader');
 const loaderImg = document.getElementById('loader-image');
 const loaderText = document.getElementById('loader-text');
 const loaderTip = document.getElementById('loader-tip');
-const LOADING_IMAGES = ['images/loading-screen.webp', 'images/loading-screen2.webp'];
+const LOADING_IMAGE = 'images/loading-screen.webp';
 const TIPS = [
   'Tip: Space pulls the handbrake. Use it to swing the car around hairpins.',
-  'Tip: Lost in the woods? T puts you back on the road.',
-  'Tip: Press M to see the whole stage on the map.',
+  'Tip: Missed the route? Press B or tap the button on the warning to get back on track.',
+  'Tip: Stars unlock new countries and cars. Beat the clock to earn up to three per stage.',
   'Tip: Rear-wheel drive loves to slide. Feather the throttle out of corners.',
   'Tip: Off the road the car loses grip and speed. Stay on the gravel.',
   'Tip: In the Bahamas, keep out of the sea. It ends your run.',
-  'Tip: Every car keeps its own best time on every stage.',
+  'Tip: Spend your prize money on upgrades. A better engine and tyres make every stage faster.',
 ];
 let tipIndex = Math.floor(Math.random() * TIPS.length);
 
-/** Näyttää latausruudun. Italian etapeilla käytetään Toscana-kuvaa, muuten vuorotellen. */
-function showLoader(text, track = null) {
-  let img = LOADING_IMAGES[0];
-  if (track) img = track.country === 'Italy' ? LOADING_IMAGES[1]
-    : track.country === 'Finland' ? LOADING_IMAGES[0]
-    : LOADING_IMAGES[TRACKS.indexOf(track) % 2];
-  if (!loaderImg.src.endsWith(img)) loaderImg.src = img;
+/** Näyttää latausruudun (sama kuva kaikilla etapeilla). */
+function showLoader(text) {
+  if (!loaderImg.src.endsWith(LOADING_IMAGE)) loaderImg.src = LOADING_IMAGE;
   loaderText.textContent = text;
   loaderTip.textContent = TIPS[tipIndex++ % TIPS.length];
   loader.classList.remove('hide', 'error');
@@ -237,7 +233,7 @@ const menu = new Menu({
       loading = true;   // pelisilmukka ei aja eikä piirrä vanhaa tilannetta latauksen aikana
       audio.setLoading(true);
       crazygames.loading(true);
-      showLoader(`Loading ${t.country} · ${t.name}…`, t);
+      showLoader(`Loading ${t.country} · ${t.name}…`);
       await Promise.all([loaderReady(), loadTrackHeightmap(t)]);
       buildSession(trackIdx, carIdx);
       audio.resetSounds();
@@ -330,7 +326,7 @@ function toggleMap() {
 
 function closePause() {
   pause.close();
-  audio.setPaused(false);
+  audio.setPaused(devcam.active);   // vapaa kamera päällä: peli pysyy jäädytettynä
   input.clearEvents();
   last = performance.now();
   crazygames.setGameplay(true);
@@ -379,7 +375,7 @@ loaderTip.textContent = TIPS[tipIndex++ % TIPS.length];
 await Promise.all([loaderReady(), loadTrackHeightmap(TRACKS[menu.track])]);
 buildSession(menu.track, menu.car);
 if (testIdx >= 0 || firstRun) closeMenu();
-else { menu.open(); crazygames.setGameplay(false); }
+else { menu.open({ step: 'stage' }); crazygames.setGameplay(false); }   // käynnistys etapin valintaan
 hideLoader();
 crazygames.loading(false);
 
@@ -402,11 +398,19 @@ updateMusicButton();
 
 // --- Pelisilmukka -------------------------------------------------------------
 let video = null;   // videotila (videoMode.js), asetetaan alempana
-// Kehittäjän vapaa kamera (C): HUD pois, WASD + hiiri + rulla, autoa voi ajaa nuolinäppäimillä
+// Kehittäjän vapaa kamera (C): peli jäätyy, HUD pois, kameraa liikutetaan WASD + hiiri + rulla
 const devcam = new DevCamera({
   renderer, input,
   getSession: () => session,
   canToggle: () => !!session && !loading && !menu.isOpen && !results.isOpen && !video?.active,
+  // Vapaan kameran ajaksi peli jäädytetään: äänet tauolle, takaisin tultaessa näppäimet nollataan
+  onToggle(active) {
+    audio.setPaused(active || pause.isOpen);
+    touch.releaseAll();
+    input.releaseAll();
+    input.clearEvents();
+    last = performance.now();
+  },
 });
 let last = performance.now();
 
@@ -434,8 +438,8 @@ renderer.setAnimationLoop((now) => {
     if (results.isOpen) input.clearEvents();   // auto jarruttaa pysähdyksiin tulosikkunan takana
     if (input.consumeMenu()) openPause();
     else if (input.consumeMap() && !results.isOpen) toggleMap();
-    if (pause.isOpen || session.mapView.active) {
-      input.clearEvents();        // kartta auki: peli seisoo, vain kuva piirretään
+    if (pause.isOpen || session.mapView.active || devcam.active) {
+      input.clearEvents();        // tauko, kartta tai vapaa kamera: peli seisoo, vain kuva piirretään
     } else {
       session.drive(dt, input);
       watchStage();   // analytiikka: ajon alku ja maaliintulo

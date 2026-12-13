@@ -249,7 +249,7 @@ function showFakeAd(type, { adStarted, adFinished }) {
     <div class="fake-ad-box">
       <div class="fake-ad-tag">Test ad · ${type === 'rewarded' ? 'Rewarded' : 'Midgame'}</div>
       <div class="fake-ad-title">Your advert here</div>
-      <div class="fake-ad-sub">Real ads appear only on CrazyGames.</div>
+      <div class="fake-ad-sub">Real ads appear only on published game.</div>
       <button type="button" class="fake-ad-close" disabled>Close in <b>${ADS_CONFIG.fakeCloseDelay}</b></button>
     </div>`;
   document.body.appendChild(el);

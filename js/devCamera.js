@@ -1,13 +1,13 @@
 // =============================================================================
 //  KEHITTÄJÄN VAPAA KAMERA (C)
 // =============================================================================
-//  C päälle / pois. Pelin HUD piilotetaan, kun kamera on käytössä.
+//  C päälle / pois. Peli jäädytetään siihen kohtaan (fysiikka, ajanotto ja äänet seisovat)
+//  ja pelin HUD piilotetaan; vain kamera liikkuu.
 //    WASD          liikkuu katsesuunnassa (W/S eteen/taakse, A/D sivuttain)
 //    R / F         ylös / alas
 //    Shift         nopeammin
 //    hiiri         vetämällä katsesuunta
 //    rulla         zoom (näkökentän leveys)
-//  Autoa voi ajaa samaan aikaan nuolinäppäimillä (WASD ohjaa silloin vain kameraa).
 //
 //  Käytössä kehitysympäristössä (localhost, kuten M-kartta) tai osoitteella ?devcam=1.
 // =============================================================================
@@ -21,7 +21,7 @@ const FAST = 5;          // Shift-kerroin
 const LOOK = 0.0035;     // rad / pikseli
 
 export class DevCamera {
-  /** game: { renderer, input, getSession, canToggle() } */
+  /** game: { renderer, input, getSession, canToggle(), onToggle(active) } */
   constructor(game) {
     this.game = game;
     this.active = false;
@@ -67,6 +67,7 @@ export class DevCamera {
       session.chase.resetFov();
       session.chase.snap(session.car.position, session.car.forward);
     }
+    this.game.onToggle?.(this.active);
   }
 
   /** Hiirellä vetäen katsesuunta, rulla zoom. */

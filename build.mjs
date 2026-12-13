@@ -34,6 +34,7 @@ function copyStatic() {
   fs.copyFileSync('manifest.webmanifest', `${OUT}/manifest.webmanifest`);
   copyDir('images');
   copyDir('music');
+  copyDir('fonts', /\.(woff2|css|txt)$/); // ttf-lähdetiedostoja ei tarvita
   copyHeightmaps();
 }
 
@@ -57,14 +58,17 @@ function copyHeightmaps() {
   }
 }
 
-/** Kopioi kansion (images, music) distiin (vain uudet tai muuttuneet tiedostot). */
-function copyDir(dir) {
+/** Kopioi kansion (images, music, fonts) distiin (vain uudet tai muuttuneet tiedostot).
+ *  only: valinnainen regex, jolloin kopioidaan vain sitä vastaavat tiedostot. */
+function copyDir(dir, only) {
   if (!fs.existsSync(dir)) return;
   fs.cpSync(dir, `${OUT}/${dir}`, {
     recursive: true,
     filter: (src) => {
       const dst = `${OUT}/${src.replace(/\\/g, '/')}`;
-      if (!fs.existsSync(dst) || fs.statSync(src).isDirectory()) return true;
+      if (fs.statSync(src).isDirectory()) return true;
+      if (only && !only.test(src)) return false;
+      if (!fs.existsSync(dst)) return true;
       return fs.statSync(src).mtimeMs > fs.statSync(dst).mtimeMs;
     },
   });
@@ -158,12 +162,12 @@ if (watch) {
       timer = setTimeout(() => { copyHeightmaps(); console.log(`[${time()}] tracks/*.height.bin kopioitu`); }, 200);
     });
   }
-  for (const dir of ['images', 'music']) {
+  for (const dir of ['images', 'music', 'fonts']) {
     if (!fs.existsSync(dir)) continue;
     let timer;
     fs.watch(dir, () => {
       clearTimeout(timer);
-      timer = setTimeout(() => { copyDir(dir); console.log(`[${time()}] ${dir}/ kopioitu`); }, 200);
+      timer = setTimeout(() => { copyDir(dir, dir === 'fonts' ? /\.(woff2|css|txt)$/ : undefined); console.log(`[${time()}] ${dir}/ kopioitu`); }, 200);
     });
   }
   console.log('Seurataan muutoksia… (Ctrl+C lopettaa)');

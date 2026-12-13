@@ -7,7 +7,7 @@ import { GRAPHICS } from './settings.js';
 import { timeControl, TIME_SCALE } from './session.js';
 import { isUnlockAll, setUnlockAll } from './progression.js';
 
-// Kehittäjän suorituskykymittarit (E-näppäin tai osoite ?perf). Näyttää oikeassa
+// Kehittäjän suorituskykymittarit (E-näppäin tai osoite ?perf, vain localhostissa, ks. PERF_HUD_ENABLED). Näyttää oikeassa
 // yläkulmassa ruudunpäivityksen (FPS ja käyrä), aikajaon (fysiikka, päivitys, piirto,
 // näytönohjain), piirtokutsut ja kolmiot, muistin ja näkymän tiedot.
 //
@@ -18,6 +18,12 @@ import { isUnlockAll, setUnlockAll } from './progression.js';
 // Puut poistetaan radalta kokonaan (grafiikka ja törmäysmuodot); takaisin ne tulevat, kun
 // ajo käynnistetään valikosta uudelleen.
 
+// Milloin paneeli on käytössä (E-näppäin ja ?perf). Oletuksena vain localhostissa, koska
+// paneelissa on myös huijausvalintoja (rahaa, kaikki auki). Vaihda true, niin paneeli toimii
+// kaikkialla, tai false, niin se ei toimi missään.
+const DEV_HOST = ['localhost', '127.0.0.1', '[::1]', '::1'].includes(location.hostname);
+export const PERF_HUD_ENABLED = DEV_HOST;
+
 const GRAPH_SAMPLES = 150;
 const PIXEL_RATIOS = [0.5, 0.75, 1, 1.5, 2];
 
@@ -25,7 +31,7 @@ export class PerfHud {
   constructor(renderer, postfx) {
     this.renderer = renderer;
     this.postfx = postfx;
-    this.visible = new URLSearchParams(location.search).has('perf');
+    this.visible = PERF_HUD_ENABLED && new URLSearchParams(location.search).has('perf');
     renderer.info.autoReset = false;   // nollataan itse ruudun alussa, jotta varjot ja jälkikäsittely lasketaan
 
     this.el = document.createElement('div');
@@ -74,7 +80,7 @@ export class PerfHud {
     };
 
     addEventListener('keydown', (e) => {
-      if (e.repeat) return;
+      if (e.repeat || !PERF_HUD_ENABLED) return;
       if (e.code === 'KeyE') this.toggle();
       else if (this.visible) this.handleKey(e.code);
     });

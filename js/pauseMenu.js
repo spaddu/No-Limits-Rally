@@ -6,6 +6,7 @@
 
 import { formatMoney, adRaceExtra, AD_REWARDS } from './economy.js';
 import { ads } from './ads.js';
+import { moneyAdsAllowed } from './upgrades.js';
 
 const VIDEO_ICON = '<svg class="ad-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="14" height="14" rx="2.5"/><path d="M16.5 10.2 21.5 7v10l-5-3.2z"/></svg>';
 import { formatTime } from './stage.js';
@@ -111,7 +112,7 @@ export class ResultsMenu extends OverlayMenu {
   showAdOffer(reward) {
     const el = this.adEl;
     this.reward = reward;
-    const extra = reward ? adRaceExtra(reward) : 0;
+    const extra = reward && moneyAdsAllowed() ? adRaceExtra(reward) : 0;   // 0 = ei tarjousta
     el.className = 'res-ad';
     if (reward && extra > 0 && ads.rewardedAvailable) {
       el.innerHTML = `<button type="button" class="btn ad-btn">${VIDEO_ICON}<span>${AD_REWARDS.raceMultiplier}× race pay</span><b>+${formatMoney(extra)}</b></button>
