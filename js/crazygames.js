@@ -10,9 +10,13 @@
 //  Mainokset ovat ads.js:ssä (käyttää täällä alustettua SDK:ta), oma analytiikka myöhemmin
 //  analytics-game.js:ssä.
 //
-//  SDK ladataan aina (se tunnistaa itse, ollaanko CrazyGamesissa). Muualla (oma sivusto,
-//  localhost) ja videotilassa (?video=1) kaikki kutsut ovat tyhjiä.
+//  Kun CRAZYGAMES_ENABLED = true, SDK ladataan aina (se tunnistaa itse, ollaanko CrazyGamesissa).
+//  Muualla (oma sivusto, localhost) ja videotilassa (?video=1) kaikki kutsut ovat tyhjiä.
 // =============================================================================
+
+// Pois käytöstä: SDK:ta ei ladata eikä mitään lähetetä (kaikki kutsut ovat tyhjiä, mainokset
+// toimivat ads.js:n feikkitilassa). Vaihda true, kun peli julkaistaan CrazyGamesissa.
+export const CRAZYGAMES_ENABLED = false;
 
 const SDK_URL = 'https://sdk.crazygames.com/crazygames-sdk-v3.js';
 const params = new URLSearchParams(location.search);
@@ -30,6 +34,7 @@ class CrazyGames {
   get active() { return !!this.sdk; }
 
   async init() {
+    if (!CRAZYGAMES_ENABLED) return false;   // pois käytöstä (ks. yllä)
     if (params.has('video')) return false;   // videotila: ei alustaa
     try {
       await loadScript(SDK_URL, 5000);

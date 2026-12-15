@@ -14,7 +14,7 @@
   <link rel="apple-touch-icon" href="images/icon-180.png">
   <link rel="icon" type="image/png" href="images/icon-192.png">
   <link rel="stylesheet" href="fonts/fonts.css?v=1">
-  <link rel="stylesheet" href="style.css?v=49">
+  <link rel="stylesheet" href="style.css?v=51">
   <script type="importmap">
   {
     "imports": {
@@ -32,7 +32,7 @@
     <!-- Pystyasennossa (puhelin pystyssä) oma pystykuva; selain vaihtaa kuvan, jos laite käännetään -->
     <picture>
       <source media="(orientation: portrait)" srcset="images/loading-screen-portrait.webp">
-      <img id="loader-image" src="images/loading-screen.webp" alt="">
+      <img id="loader-image" src="images/loading-screen-small.webp" alt="">
     </picture>
     <div class="loader-bar">
       <span id="loader-text">Loading…</span>
@@ -191,7 +191,24 @@
       </div>
     </div>
   </div>
-
-  <script type="module" src="js/main.js?v=49"></script>
+  <!-- Ensimmäisen radan korkeuskartta latautumaan heti, samaan aikaan pelikoodin kanssa (ei vasta
+       kun main.js on ladattu). Rata = viimeksi valittu (valikon tallennus), uudella pelaajalla FIN1.
+       terrainData.js käyttää tätä latausta, jos rata on sama; muuten se lataa kartan itse. -->
+  <script>
+    (function () {
+      var id = 'FIN1';
+      try {
+        var saved = JSON.parse(localStorage.getItem('autopeli-valinta'));
+        if (saved && /^[A-Z]{3}[0-9]$/.test(saved.track)) id = saved.track;
+      } catch (e) {}
+      window.nlrHeightmap = {
+        id: id,
+        data: fetch('tracks/' + id + '.height.bin', { cache: 'no-cache' })
+          .then(function (r) { return r.ok ? r.arrayBuffer() : null; })
+          .catch(function () { return null; }),
+      };
+    })();
+  </script>
+  <script type="module" src="js/main.js?v=51"></script>
 </body>
 </html>

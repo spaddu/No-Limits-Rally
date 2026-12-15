@@ -89,6 +89,16 @@ export function heightmapSampler({ n, cell, data }) {
 export async function loadTrackHeightmap(track) {
   if (track.heightmap) return track.heightmap;
   const file = `tracks/${track.id}.height.bin`;
+  // index.html aloittaa ensimmäisen radan latauksen jo ennen pelikoodia: käytetään sitä (kerran)
+  const pre = globalThis.nlrHeightmap;
+  if (pre?.id === track.id) {
+    globalThis.nlrHeightmap = null;
+    const buf = await pre.data;
+    if (buf) {
+      track.heightmap = decodeHeightmap(buf);
+      return track.heightmap;
+    }
+  }
   const res = await fetch(file, { cache: 'no-cache' });
   if (!res.ok) throw new Error(`Radan maastoa ei löytynyt: ${file} (${res.status})`);
   track.heightmap = decodeHeightmap(await res.arrayBuffer());

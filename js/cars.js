@@ -359,7 +359,7 @@ export const CARS = [
         maxSteer: 0.58,               // rad paikallaan
         minSteer: 0.1,                // rad vähintään
         steerFalloff: 25,             // m/s; kääntökulma puolittuu tällä nopeudella
-        steerSpeed: 10,
+        steerSpeed: 8,
 
         airLevel: 4000,               // Nm, ilmassa auto oikaisee itseään
         airLevelDamping: 1200,
