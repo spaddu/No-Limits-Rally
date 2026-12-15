@@ -17,7 +17,8 @@ const ARCH_R = 0.6;
 const GH_W = 0.8;          // lasikopin puolileveys alareunassa
 const GH_BASE = 0.22;      // lasikopin alareuna (keskimäärin)
 const ROOF = 0.84;         // katon korkein kohta
-const CABIN_N = 3;         // lasikopin poikkileikkauksen pyöreys (superellipsi: 2 = ellipsi, isompi = kulmikkaampi)
+const CABIN_N = 3;         // lasikopin kylkien pyöreys (superellipsi: 2 = ellipsi, isompi = pystympi kylki)
+const CABIN_FLAT = 5.2;    // katon tasaisuus poikkisuunnassa (2 = pyöreä kupu, isompi = tasaisempi katto)
 
 const smoothstep = (a, b, x) => {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
@@ -181,8 +182,7 @@ function cabinPoint(x, t, s, off = 0) {
   const yb = cabinBase(x);
   const h = Math.max(roofY(x) - yb, 0.001);
   const W = cabinW(x);
-  const e = 2 / CABIN_N;
-  const sy = Math.sin(t) ** e, cz = Math.cos(t) ** e;
+  const sy = Math.sin(t) ** (2 / CABIN_N), cz = Math.cos(t) ** (2 / CABIN_FLAT);
   return [x, yb + (h + off) * sy, s * (W + off) * cz];
 }
 
