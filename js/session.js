@@ -61,6 +61,34 @@ function createWater(scene, size, sea) {
 }
 const SUN_DISTANCE = 160;   // m: varjokameran etäisyys autosta auringon suuntaan
 
+// --- Varjot (High-taso, settings.js shadows) ------------------------------------------------
+// Varjot piirretään auringon suuntaiseen SHADOW_SIZE × SHADOW_SIZE -alueeseen. Alue siirretään
+// kameran katsomaan suuntaan auton eteen (auton taakse ei juuri näe), ja sen reunoilla varjo
+// häipyy pois, ettei varjojen rajaa näe terävänä viivana.
+const SHADOW_SIZE = 90;      // m: varjoalueen leveys (pienempi = tarkemmat varjot, lyhyempi matka)
+const SHADOW_MAP = 2048;     // px: varjokartan koko
+const SHADOW_AHEAD = 30;     // m: alueen keskipiste näin paljon auton edessä kameran suunnassa
+const SHADOW_SOFT = 3;       // varjon reunan pehmennys (näytteiden säde varjokartan pikseleinä)
+const SHADOW_FADE = 0.15;    // osuus alueen leveydestä, jolla varjo häipyy reunaa kohti
+
+// Häivytys lisätään Three.js:n varjoshaderiin (PCF-varjot) ennen kuin materiaalit käännetään.
+// Jos Three.js:n versio muuttaa shaderia eikä kohtaa löydy, varjot toimivat ilman häivytystä.
+{
+  const anchor = ') * 0.2;\n\t\t\t}\n\t\t\treturn mix( 1.0, shadow, shadowIntensity );';
+  const chunk = THREE.ShaderChunk.shadowmap_pars_fragment;
+  if (chunk.includes(anchor)) {
+    THREE.ShaderChunk.shadowmap_pars_fragment = chunk.replace(anchor, `) * 0.2;
+				vec2 edge = min( shadowCoord.xy, 1.0 - shadowCoord.xy );
+				shadow = mix( 1.0, shadow, smoothstep( 0.0, ${SHADOW_FADE.toFixed(3)}, min( edge.x, edge.y ) ) );
+			}
+			return mix( 1.0, shadow, shadowIntensity );`);
+  }
+}
+const _shadowDir = new THREE.Vector3();
+const _shadowX = new THREE.Vector3();
+const _shadowY = new THREE.Vector3();
+const _shadowC = new THREE.Vector3();
+
 export class RaceSession {
   constructor(RAPIER, track, carDef) {
     const buildStart = performance.now();
@@ -85,9 +113,10 @@ export class RaceSession {
     scene.add(new THREE.HemisphereLight(atmo.hemi.sky, atmo.hemi.ground, atmo.hemi.intensity));
     const sun = new THREE.DirectionalLight(atmo.sun.color, atmo.sun.intensity);
     sun.castShadow = GRAPHICS.shadows;   // settings.js
-    sun.shadow.mapSize.set(2048, 2048);
+    sun.shadow.mapSize.set(SHADOW_MAP, SHADOW_MAP);
+    sun.shadow.radius = SHADOW_SOFT;
     const sc = sun.shadow.camera;
-    sc.left = -45; sc.right = 45; sc.top = 45; sc.bottom = -45;
+    sc.left = -SHADOW_SIZE / 2; sc.right = SHADOW_SIZE / 2; sc.top = SHADOW_SIZE / 2; sc.bottom = -SHADOW_SIZE / 2;
     sc.near = 10; sc.far = SUN_DISTANCE + 160;   // matala aurinko: pitkät varjot
     sun.shadow.bias = -0.0005;
     sun.shadow.normalBias = 0.04;
@@ -131,7 +160,7 @@ export class RaceSession {
     this.sea = track.env?.sea ?? theme.sea ?? null;   // rata voi tuoda oman vetensä (esim. järvi)
     buildRoadside(scene, this.terrain, road, theme.roadside, (options.seed ?? 99) + 1000, this.sea);
     this.setRoadside(GRAPHICS.roadside);   // Low-tasolla piilossa (settings.js)
-    this.stage = new Stage(scene, world, RAPIER, road, carDef.id);
+    this.stage = new Stage(scene, world, RAPIER, road, carDef.id, track.id);
     document.querySelector('#timer .tm-main .tm-label').textContent = track.name;   // radan nimi ajan yläpuolelle
 
     // --- Auto ------------------------------------------------------------------------
@@ -373,8 +402,21 @@ export class RaceSession {
   }
 
   followSun() {
-    this.sun.position.copy(this.car.position).addScaledVector(this.sunDir, SUN_DISTANCE);
-    this.sun.target.position.copy(this.car.position);
+    // Varjoalueen keskipiste auton eteen kameran katsomaan suuntaan (vaakatasossa)
+    const c = _shadowC.copy(this.car.position);
+    this.camera.getWorldDirection(_shadowDir).setY(0);
+    if (_shadowDir.lengthSq() > 1e-4) c.addScaledVector(_shadowDir.normalize(), SHADOW_AHEAD);
+    // Keskipiste lukitaan varjokartan pikseliruudukkoon (auringon suuntaa vastaan kohtisuorassa
+    // tasossa), jotta varjojen reunat eivät väreile auton liikkuessa
+    const z = this.sunDir;
+    _shadowX.crossVectors(this.sun.shadow.camera.up, z).normalize();
+    _shadowY.crossVectors(z, _shadowX);
+    const texel = SHADOW_SIZE / SHADOW_MAP;
+    const a = c.dot(_shadowX), b = c.dot(_shadowY);
+    c.addScaledVector(_shadowX, Math.round(a / texel) * texel - a);
+    c.addScaledVector(_shadowY, Math.round(b / texel) * texel - b);
+    this.sun.position.copy(c).addScaledVector(z, SUN_DISTANCE);
+    this.sun.target.position.copy(c);
   }
 
   /** Piirtää näkymän jälkikäsittelyn kautta (postfx.js). */

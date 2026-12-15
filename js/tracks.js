@@ -290,7 +290,7 @@ export const TRACKS = [
       nessie: { x: 106, z: -6, yaw: 0.6, scale: 1.6, chance: 0.5, jitter: 8 },
       jetties: [{ at: 610, side: -1 }, { at: 150, side: -1 }],
     },
-    env: { sea: { level: -16, color: '#3e5862', deep: '#16232a', opacity: 0.82, name: 'loch' } },
+    env: { sea: { level: -16, color: '#3a6478', deep: '#132634', opacity: 0.82, name: 'loch' } },
   },
   {
     id: 'SCO2',
@@ -308,7 +308,7 @@ export const TRACKS = [
       crofts: [{ at: 120, side: 1, off: 20 }, { at: 420, side: -1, off: 20 }, { at: 760, side: 1, off: 22 }, { at: 1500, side: -1, off: 18, size: 0.7 }],
       viaduct: { at: 985, height: 20, span: 16 },
     },
-    env: { fog: [130, 470] },
+    env: {},
   },
   {
     id: 'SCO3',
@@ -328,6 +328,6 @@ export const TRACKS = [
       stoneCircle: { x: -120, z: 120, radius: 220 },
       boats: 5,
     },
-    env: { sky: '#aeb6bd', sea: { level: 0, color: '#4d6e78', deep: '#1b2e36', opacity: 0.78, name: 'sea' } },
+    env: { sea: { level: 0, color: '#3e7590', deep: '#173244', opacity: 0.78, name: 'sea' } },
   },
 ];

@@ -100,21 +100,23 @@ export function planScotland(terrain, road, options, rand, track) {
   };
 }
 
+// Maaston värit: vihreä nummi, syksyiset saniais- ja kanervalaikut (ruosteen- ja
+// viininruskea). Kalliot, rannat ja vesien pohjat ennallaan.
 export function scotlandColorFn(layout) {
   const patch = createNoise2D(4141);
   const heath = createNoise2D(4242);
   const rockN = createNoise2D(4343);
   const level = layout.level;
   const { bare, wind, rocky } = layout;
-  const cGrassA = new THREE.Color('#6c7a3c');
-  const cGrassB = new THREE.Color('#566733');
-  const cWindy = new THREE.Color('#8a9152');
-  const cDryGrass = new THREE.Color('#8c874a');
-  const cDarkGrass = new THREE.Color('#455628');
-  const cHeather = new THREE.Color('#6e604c');
-  const cHeatherBloom = new THREE.Color('#735f66');
-  const cPeat = new THREE.Color('#5c4c3b');
-  const cBog = new THREE.Color('#566a38');
+  const cGrassA = new THREE.Color('#4f7a2c');   // nummen ruoho vihreänä
+  const cGrassB = new THREE.Color('#3e6626');
+  const cWindy = new THREE.Color('#6a8a3e');
+  const cDryGrass = new THREE.Color('#6e8a34');
+  const cDarkGrass = new THREE.Color('#2e4c1e');
+  const cHeather = new THREE.Color('#5e3830');
+  const cHeatherBloom = new THREE.Color('#8a4220');   // ruosteenruskea saniainen
+  const cPeat = new THREE.Color('#4a3424');
+  const cBog = new THREE.Color('#5a5022');
   const cRock = new THREE.Color('#8d8a83');
   const cScree = new THREE.Color('#9d998f');
   const cShingle = new THREE.Color('#857f73');
@@ -122,8 +124,8 @@ export function scotlandColorFn(layout) {
   const cLakeBed = new THREE.Color('#3d3a2c');
   const cSeaBed = new THREE.Color('#40504f');
   const cDeep = new THREE.Color('#1e2c31');
-  const cVerge = new THREE.Color('#8b8273');
-  const cYard = new THREE.Color('#7e8a4e');
+  const cVerge = new THREE.Color('#7a5c40');   // tien reunat ruskeat kuten tie
+  const cYard = new THREE.Color('#7a6e30');
   const cPath = new THREE.Color('#8a7f6a');
   const cVillage = new THREE.Color('#8f8a78');
   const tmp = new THREE.Color();
@@ -402,7 +404,7 @@ export function buildScotland({ scene, world, RAPIER, terrain, road, layout, ran
     const trunk = new InstanceBatch(new THREE.CylinderGeometry(0.07, 0.13, 1, 5).translate(0, 0.5, 0), flatMaterial('#d6d1c4'), { tag: 'tree' });
     const pineTrunk = new InstanceBatch(new THREE.CylinderGeometry(0.16, 0.3, 1, 6).translate(0, 0.5, 0), flatMaterial('#8a5a3c'), { tag: 'tree' });
     const crown = new InstanceBatch(new THREE.IcosahedronGeometry(1, 0), flatMaterial('#ffffff'), { tag: 'tree' });
-    const leaf = ['#7f9a45', '#93ad55', '#6f8a3a', '#a7a84e', '#86a04a'].map((c) => new THREE.Color(c));
+    const leaf = ['#d9a12e', '#e8b83a', '#c9772a', '#b8562a', '#cf8f2c'].map((c) => new THREE.Color(c));   // koivut syysväreissä
     const pineLeaf = ['#2f4a2a', '#3a5a32', '#2a4426', '#40603a'].map((c) => new THREE.Color(c));
     const clump = createNoise2D(7373);
     const tint = treeTinter(915, options.treeTint ?? 1);   // puiden sävyvaihtelu
@@ -504,9 +506,9 @@ export function buildScotland({ scene, world, RAPIER, terrain, road, layout, ran
   {
     const bush = icoBatch;
     const tuft = new InstanceBatch(new THREE.ConeGeometry(0.35, 1, 4).translate(0, 0.5, 0), flatMaterial('#ffffff'), { castShadow: false });
-    const heatherCol = ['#5f5a3e', '#6b5a48', '#6e5664', '#556040', '#5c4f3e', '#4f5a38'].map((c) => new THREE.Color(c));
-    const gorseCol = ['#5b6b2c', '#6a7432', '#b8a032', '#c9ad3a'].map((c) => new THREE.Color(c));
-    const grassCol = ['#a7a46a', '#8e9156', '#b8ad74', '#9a9a5e'].map((c) => new THREE.Color(c));
+    const heatherCol = ['#6e3a22', '#7e4a26', '#5e3640', '#5e4a28', '#4e3428', '#8a4a20'].map((c) => new THREE.Color(c));   // kanerva ja saniainen
+    const gorseCol = ['#4f5a2a', '#5c6230', '#6a6a30', '#a08a32'].map((c) => new THREE.Color(c));
+    const grassCol = ['#b8903e', '#9a7232', '#c89c48', '#a6803a'].map((c) => new THREE.Color(c));
     const place = (count, minRd, fn, noGrey = false) => {
       for (let attempt = 0, placed = 0; attempt < count * 6 && placed < count; attempt++) {
         const x = (rand() * 2 - 1) * limit, z = (rand() * 2 - 1) * limit;

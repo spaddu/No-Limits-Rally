@@ -168,21 +168,21 @@ export const THEMES = {
   // Pilvinen harmaa taivas, nummet, kanerva ja kivet. Vesi (järvi tai meri) tulee radalta:
   // tracks.js env.sea = { level, color, deep, opacity, name }.
   highlands: {
-    atmosphere: 'highlandOvercast',   // atmosphere.js: taivas, valot, utu, jälkikäsittely
+    atmosphere: 'highlandSunny',   // atmosphere.js: taivas, valot, utu, jälkikäsittely
     roadside: {
       items: [
-        { type: 'heather', perMeter: 0.8, colors: ['#7a4a78', '#8a5a86', '#6c4466', '#946a8a', '#5f6b3a'], size: [0.45, 0.8], band: [0.4, 5] },
-        { type: 'grass', perMeter: 0.8, colors: ['#7d8a4e', '#8c874a', '#6c7a3c'], size: [0.35, 0.65], band: [0.1, 4] },
+        { type: 'heather', perMeter: 0.8, colors: ['#6e3a30', '#7e4226', '#5c3440', '#8a5a2a', '#6a5a2a'], size: [0.45, 0.8], band: [0.4, 5] },   // syksyn kanerva ja saniainen
+        { type: 'grass', perMeter: 0.8, colors: ['#a07a34', '#8a6a2e', '#7a6a2a'], size: [0.35, 0.65], band: [0.1, 4] },
         { type: 'stone', perMeter: 0.6, colors: ['#8a8a80', '#9a9890', '#77776f'], size: [0.12, 0.4], band: [0, 3.5] },
       ],
     },
-    // Harmaanruskea soratie
-    road: ['#9a9284', '#7c7467', '#928a7b', '#8a8274', '#928a7b', '#7c7467', '#9a9284'],
+    // Ruskea soratie
+    road: ['#8a6a4a', '#6e5238', '#806246', '#7a5c40', '#806246', '#6e5238', '#8a6a4a'],
     dust: {
-      road: ['#b3ab9b', '#a59d8d', '#c0b8a8'],
-      offroad: ['#8a8466', '#7d7a5c', '#9a9372'],
-      roadBits: ['#7a7365', '#8f877a', '#6b655a'],
-      offroadBits: ['#6f7a45', '#5c4c3b', '#8b8f57'],
+      road: ['#a5866a', '#977a5e', '#b39478'],
+      offroad: ['#8e7450', '#7e6644', '#9c805a'],
+      roadBits: ['#6e5238', '#806246', '#5e4630'],
+      offroadBits: ['#8a6826', '#4a3424', '#a07a34'],
     },
     plan: planScotland,
     pads: scotlandPads,       // mökkien ja linnan tasanteet

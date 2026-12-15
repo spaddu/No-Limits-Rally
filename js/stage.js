@@ -5,6 +5,7 @@
 
 import * as THREE from 'three';
 import { CARS } from './cars.js';
+import { starsFor, hasTrophy, starsHtml, trophyHtml } from './stars.js';
 
 /** Uusintaohje: taukovalikon Restart (kosketuslaitteella PAUSE-nappi, muuten Esc). */
 const retryHint = () => (document.body.classList.contains('touch') ? 'Tap PAUSE › Restart to try again' : 'Esc › Restart to try again');
@@ -72,8 +73,9 @@ function bannerTexture(text, bg) {
 }
 
 export class Stage {
-  constructor(scene, world, RAPIER, road, carId = 'wrc') {
+  constructor(scene, world, RAPIER, road, carId = 'wrc', trackId = null) {
     this.road = road;
+    this.trackId = trackId;   // tähdet ja pokaali ennätyksen alle (stars.js)
     this.startS = Math.round(road.startAt / road.spacing);
     this.finishS = Math.min(road.count - 1, Math.round(road.finishAt / road.spacing));
     this.spawnS = Math.max(0, this.startS - Math.round(2 / road.spacing)); // auto lähtöviivalla (keskikohta 2 m ennen)
@@ -82,6 +84,7 @@ export class Stage {
     this.timeEl = document.getElementById('time');
     this.bestEl = document.getElementById('best');
     this.recordEl = document.getElementById('record');
+    this.ratingEl = document.getElementById('record-rating');
     this.pbFill = document.querySelector('#progress .pb-fill');
     this.pbCar = document.querySelector('#progress .pb-car');
     this.pbFrac = -1;
@@ -330,7 +333,8 @@ export class Stage {
     }
   }
 
-  /** Radan ennätys (paras aika millä tahansa autolla) aikanäytön viereen; piilossa, jos ei ole. */
+  /** Radan ennätys (paras aika millä tahansa autolla) aikanäytön viereen; piilossa, jos ei ole.
+   *  Ajan alla etapin tähdet ja pokaali, jos se on ansaittu. */
   showRecord() {
     let record = null;
     for (const key of this.recordKeys) {
@@ -338,7 +342,11 @@ export class Stage {
       if (t && (record === null || t < record)) record = t;
     }
     this.recordEl.hidden = record === null;
-    if (record !== null) this.bestEl.textContent = formatTime(record);
+    if (record !== null) {
+      this.bestEl.textContent = formatTime(record);
+      this.ratingEl.innerHTML = starsHtml(starsFor(this.trackId, record))
+        + (hasTrophy(this.trackId, record) ? trophyHtml() : '');
+    }
     return record;
   }
 

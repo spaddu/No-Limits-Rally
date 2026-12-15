@@ -14,7 +14,7 @@
   <link rel="apple-touch-icon" href="images/icon-180.png">
   <link rel="icon" type="image/png" href="images/icon-192.png">
   <link rel="stylesheet" href="fonts/fonts.css?v=1">
-  <link rel="stylesheet" href="style.css?v=46">
+  <link rel="stylesheet" href="style.css?v=49">
   <script type="importmap">
   {
     "imports": {
@@ -29,7 +29,11 @@
 <body>
   <!-- Latausruutu: kuva koko ruudulle ja latauspalkki alareunassa -->
   <div id="loader">
-    <img id="loader-image" src="images/loading-screen.webp" alt="">
+    <!-- Pystyasennossa (puhelin pystyssä) oma pystykuva; selain vaihtaa kuvan, jos laite käännetään -->
+    <picture>
+      <source media="(orientation: portrait)" srcset="images/loading-screen-portrait.webp">
+      <img id="loader-image" src="images/loading-screen.webp" alt="">
+    </picture>
     <div class="loader-bar">
       <span id="loader-text">Loading…</span>
       <i class="loader-progress"></i>
@@ -67,7 +71,7 @@
   <!-- Aika ja radan ennätys (stage.js) -->
   <div id="timer">
     <div class="tm-box tm-main"><span class="tm-label"></span><span id="time">0:00.00</span></div>
-    <div class="tm-box tm-record" id="record" hidden><span class="tm-label">Record</span><span id="best"></span></div>
+    <div class="tm-box tm-record" id="record" hidden><span class="tm-label">Record</span><span id="best"></span><span class="tm-rating" id="record-rating"></span></div>
   </div>
 
   <!-- Etenemispalkki ruudun alareunassa: lähtö, maali ja auton sijainti (stage.js) -->
@@ -188,6 +192,6 @@
     </div>
   </div>
 
-  <script type="module" src="js/main.js?v=46"></script>
+  <script type="module" src="js/main.js?v=49"></script>
 </body>
 </html>

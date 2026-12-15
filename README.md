@@ -183,7 +183,7 @@ paljon kiviä ja kalliomuodostelmia)
 3. **Treasure Cay** (1,6 km): viidakkoa, rantahietikkoa ja mäkiä, tie kulkee
    bahamalaisen kylän läpi
 
-**Scotland** (teema `highlands`: pilvinen harmaa taivas, loivat nummet, kanerva,
+**Scotland** (teema `highlands`: aurinkoinen sininen pilvetön taivas, loivat nummet, kanerva,
 ruohotupsut, vaivaiskoivut, paljon kiviä ja kivikasoja, osittain sortuneet kiviaidat,
 lammastarhat, tien varren koivut ja yksittäiset mökit (crofts), lampaita laitumilla)
 1. **Loch Ness** (1,7 km): tie kiemurtelee nummilla pitkän kapean järven rannalla,
@@ -244,7 +244,7 @@ Kaikki on proseduraalista (ei kuvia eikä ladattavia malleja).
   - `desertHaze` (Egypti): kuuma iltapäivä, vaalea pölyinen utu
   - `arizonaAfternoon` (Arizona): myöhäinen iltapäivä, syvänsininen taivas ja kumpupilvet
   - `bahamasNoon` (Bahama): kirkas keskipäivä, korkea aurinko, lähes pilvetöntä
-  - `highlandOvercast` (Skotlanti): pilvinen ja usvainen, hajavalo ja pehmeät varjot
+  - `highlandSunny` (Skotlanti): kirkas kesäpäivä, sininen pilvetön taivas ja raikas valo
 
   Jokaisessa: aurinko (väri, voimakkuus, korkeus ja suunta → varjojen pituus),
   täyttövalo (`HemisphereLight`: taivas- ja maaväri), taivaan liukuväri (lakipiste →

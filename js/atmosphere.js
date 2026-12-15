@@ -95,17 +95,17 @@ export const ATMOSPHERES = {
     grade: { saturation: 1.15, tint: '#f8fcff' },
   },
 
-  // --- Skotlanti: pilvinen ja usvainen, hajavalo, pehmeät varjot --------------------------
-  highlandOvercast: {
-    sun: { color: '#e9e6de', intensity: 1.5, elevation: 34, azimuth: 200 },
-    hemi: { sky: '#dfe4ea', ground: '#5f604a', intensity: 1.75 },
-    sky: { zenith: '#8a96a3', horizon: '#c2c8cc', gradient: 0.8, glow: '#e8e4da', glowWide: 0.18, glowTight: 0.25, sunSize: 1.6, sunBright: 0 },   // aurinko pilvien takana
-    clouds: { cover: 0.88, softness: 0.95, opacity: 0.65, scale: 0.5, lit: '#d9dde0', shade: '#7e8892', wind: [0.012, 0.004] },
-    fog: { visibility: 360, cloudsThrough: true },
-    exposure: 1.08,
-    bloom: { strength: 0.18, radius: 0.4, threshold: 1.1 },
-    vignette: { offset: 0.95, darkness: 0.45 },
-    grade: { saturation: 1.02, tint: '#f4f7f8' },
+  // --- Skotlanti: harvinainen kirkas kesäpäivä, sininen pilvetön taivas ja raikas valo ----
+  highlandSunny: {
+    sun: { color: '#fff4e0', intensity: 3.3, elevation: 38, azimuth: 200 },
+    hemi: { sky: '#d2e3f6', ground: '#5f6a48', intensity: 1.2 },
+    sky: { zenith: '#3a84d6', horizon: '#bcd8ee', gradient: 0.8, glow: '#fff3d8', glowWide: 0.3, glowTight: 0.55, sunSize: 1.3, sunBright: 10 },
+    clouds: { cover: 0, softness: 0.2, opacity: 0.9, scale: 0.8, lit: '#ffffff', shade: '#c4d2e2', wind: [0.01, 0.004] },
+    fog: { visibility: 560 },
+    exposure: 1.0,
+    bloom: { strength: 0.22, radius: 0.4, threshold: 1.0 },
+    vignette: { offset: 1.0, darkness: 0.36 },
+    grade: { saturation: 1.12, tint: '#fafcff' },
   },
 };
 

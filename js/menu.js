@@ -273,8 +273,8 @@ export class Menu {
         this.update();
       });
       card.addEventListener('dblclick', () => { this.selectTrack(i); this.start(); });
-      // Radan kuva taustaksi, jos images/track-images/<id>.jpg löytyy (muuten väri ja ruudukko)
-      const src = `${TRACK_IMAGE_DIR}${t.id}.jpg`;
+      // Radan kuva taustaksi, jos images/track-images/<id>.webp löytyy (muuten väri ja ruudukko)
+      const src = `${TRACK_IMAGE_DIR}${t.id}.webp`;
       const img = new Image();
       img.onload = () => {
         const thumb = card.querySelector('.thumb');
@@ -350,6 +350,7 @@ export class Menu {
         ['Resolution', `${Math.round(p.pixelRatio * 100)} %`],
         ['View distance', p.viewLabel ?? `${p.drawDistance} m`],
         ['Post-processing', onOff(p.postFx), 'Bloom, colour grading and vignette'],
+        ['Shadows', onOff(p.shadows), 'Trees, buildings and the car cast shadows'],
         ['Clouds', onOff(p.clouds)],
         ['Anti-aliasing', onOff(p.antialias), 'Smooth edges (applies after restarting the game)'],
       ];

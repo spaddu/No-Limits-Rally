@@ -13,6 +13,10 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 
+// Reunojen tummennuksen (vinjetti) voimakkuus kaikilla radoilla: 1 = tunnelman oma arvo
+// (atmosphere.js vignette.darkness), pienempi = miedompi, 0 = pois.
+const VIGNETTE_STRENGTH = 0.45;
+
 // Jälkikäsittely EI muuta värejä: näkymä piirretään välipuskuriin täsmälleen kuten ilman
 // jälkikäsittelyä (materiaalit tekevät itse ACES-sävytyksen ja sRGB-muunnoksen, taivas piirtyy
 // sellaisenaan). Päälle tulevat vain bloom, radan värisävy (grade) ja vinjetti.
@@ -100,7 +104,7 @@ export class PostFX {
     this.bloom.enabled = GRAPHICS.bloom && this.bloom.strength > 0;
     const v = atmo.vignette ?? {}, g = atmo.grade ?? {}, u = this.output.uniforms;
     u.vignetteOffset.value = v.offset ?? 1;
-    u.vignetteDarkness.value = v.darkness ?? 0.4;
+    u.vignetteDarkness.value = (v.darkness ?? 0.4) * VIGNETTE_STRENGTH;
     u.saturation.value = g.saturation ?? 1;
     u.tint.value.set(g.tint ?? '#ffffff').convertLinearToSRGB();   // näytön arvoina
   }

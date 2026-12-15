@@ -46,7 +46,6 @@ const loader = document.getElementById('loader');
 const loaderImg = document.getElementById('loader-image');
 const loaderText = document.getElementById('loader-text');
 const loaderTip = document.getElementById('loader-tip');
-const LOADING_IMAGE = 'images/loading-screen.webp';
 const TIPS = [
   'Tip: Space pulls the handbrake. Use it to swing the car around hairpins.',
   'Tip: Missed the route? Press B or tap the button on the warning to get back on track.',
@@ -60,7 +59,6 @@ let tipIndex = Math.floor(Math.random() * TIPS.length);
 
 /** Näyttää latausruudun (sama kuva kaikilla etapeilla). */
 function showLoader(text) {
-  if (!loaderImg.src.endsWith(LOADING_IMAGE)) loaderImg.src = LOADING_IMAGE;
   loaderText.textContent = text;
   loaderTip.textContent = TIPS[tipIndex++ % TIPS.length];
   loader.classList.remove('hide', 'error');

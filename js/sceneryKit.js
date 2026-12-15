@@ -83,10 +83,10 @@ export class InstanceBatch {
         mesh.setMatrixAt(k, this.matrices[i]);
         if (this.hasColor) mesh.setColorAt(k, this.colors[i] ?? white);
       });
-      //mesh.castShadow = this.castShadow;
-      //mesh.receiveShadow = this.receiveShadow;
-      mesh.castShadow = false;
-      mesh.receiveShadow = false;
+      // Varjot näkyvät vain, kun aurinko heittää varjoja (settings.js shadows: High-taso);
+      // muuten liput eivät maksa mitään, koska varjokarttaa ei piirretä
+      mesh.castShadow = this.castShadow;
+      mesh.receiveShadow = this.receiveShadow;
       mesh.computeBoundingSphere();   // rajaus: ruudun kappaleiden yhteinen pallo
       group.add(mesh);
     }
