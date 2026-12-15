@@ -9,6 +9,7 @@ import { WHEEL_RAY_GROUPS } from './sceneryKit.js';
 import { buildHatchBody, addHatchRim } from './modelHatch.js';
 import { buildRetroBody, addRetroRim } from './modelRetro.js';
 import { buildWrcBody, addWrcRim } from './modelWrc.js';
+import { buildSuperWrcBody, addSuperWrcRim } from './modelSuperWrc.js';
 import { addUpgradeVisuals } from './upgrades.js';
 import { graphicsPreset } from './settings.js';
 
@@ -238,6 +239,9 @@ export class Car {
     } else if (M.style === 'wrc') {
       // Rally1-tyylinen kilpa-auto (js/modelWrc.js)
       buildWrcBody({ add, tagPart, paint, dark, glass, headlight, taillight }, C, M, this.upgrades);
+    } else if (M.style === 'superwrc') {
+      // Super WRC: Rally1-tyylinen viistoperäsedan (js/modelSuperWrc.js)
+      buildSuperWrcBody({ add, tagPart, glass, headlight, taillight }, C, M, this.upgrades);
     } else {
       const h = C.chassisHalf;
       // Kori
@@ -315,6 +319,7 @@ export class Car {
       if (M.style === 'hatch') addHatchRim(spin, C, rim, dark, this.upgrades);
       else if (M.style === 'retro') addRetroRim(spin, C, rim, dark, this.upgrades);
       else if (M.style === 'wrc') addWrcRim(spin, C, dark, this.upgrades);
+      else if (M.style === 'superwrc') addSuperWrcRim(spin, C, this.upgrades);
       else spin.add(rm);
       pivot.add(spin);
       group.add(pivot);

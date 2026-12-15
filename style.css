@@ -826,6 +826,11 @@ body.paused #wrong-way {
 }
 
 
+/* Neljä autoa rinnakkain */
+.car-cards {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
 /* Kapeissa autokorteissa "Stages with a time" pysyy yhdellä rivillä */
 .car-cards .card-meta .surface {
   white-space: nowrap;
@@ -4662,6 +4667,9 @@ body:not(.touch):not(.menu-open):not(.paused):not(.results-open) #pause-btn {
 /* Etappivalikko: lukitun auton koeajo */
 #menu-next.ad-offer { background: #2f9e4f; color: #fff; }
 #menu-next.ad-offer:hover { background: #37b55c; }
+/* Rahalla ostettava auto (Super WRC): Buy-nappi rahan värisenä */
+#menu-next.buy-offer { background: #2b8fe0; color: #fff; }
+#menu-next.buy-offer:hover { background: #3aa0f2; }
 
 /* Banneri: kiinteä paikka, jonka ads.js laskee vapaasta tilasta */
 .ad-banner {

@@ -2,6 +2,7 @@
 // (upgrades.js) molemmin puolin ja ominaisuuspalkit auton alla. Osan valinta näyttää sen
 // vaikutuksen palkeissa (ja takasiiven mallissa) ennen ostoa.
 
+import { carLockText } from './progression.js';
 import * as THREE from 'three';
 import { CARS } from './cars.js';
 import { buildCarModel } from './car.js';
@@ -376,7 +377,7 @@ export class UpgradeView {
     this.nameEl.textContent = def.name;
     this.arrows.forEach((b) => { const i = this.car + +b.dataset.d; b.disabled = i < 0 || i >= CARS.length; });
     this.lockEl.hidden = !locked;
-    if (locked) this.lockEl.querySelector('span').textContent = `Unlocks at ★ ${locked}`;
+    if (locked) this.lockEl.querySelector('span').textContent = carLockText(locked);
 
     this.tiles.forEach((tile, i) => {
       const p = PARTS[i];

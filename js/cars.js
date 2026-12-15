@@ -300,4 +300,102 @@ export const CARS = [
         weight:  { mass: 1150 },
     },
   },
+  {
+    // Pelin paras auto: ostetaan rahalla (price), kun requires-auto on avattu (progression.js).
+    // Fysiikka on aluksi suora kopio WRC AWD:stä; säädä vapaasti.
+    id: 'superwrc',
+    name: 'Super WRC',
+    drive: 'All-wheel drive',
+    description: 'The ultimate rally machine: wild power, huge grip and aero',
+    color: '#1f56c4',
+    price: 75000,
+    requires: 'wrc',
+    // body = kori ja katto, color = vaaleansiniset tarrat ja korostukset (js/modelSuperWrc.js)
+    model: { style: 'superwrc', color: '#6cc4ff', body: '#1f56c4' },
+    stats: { power: 5, grip: 5, agility: 5 },
+    // Moottorin ääni: korkeat kierrokset, turbon vihellys ja pamahdukset kaasua nostettaessa
+    sound: { cylinders: 4, idle: 1100, redline: 8200, tone: 1, rough: 0.42, volume: 1, turbo: 1, pops: 1 },
+    config: {
+        mass: 1300,
+        centerOfMassY: -0.7,          // epärealistisen matala painopiste = auto ei kaadu helposti
+        chassisHalf: { x: 1.9, y: 0.25, z: 0.8 },
+
+        wheelRadius: 0.42,
+        wheelWidth: 0.34,
+        wheelX: 1.25,                 // akselien etäisyys keskeltä
+        wheelZ: 0.86,                 // renkaiden etäisyys keskeltä sivulle
+        wheelY: -0.25,                // jousituksen kiinnityskohta
+
+        suspensionRest: 0.45,         // jousen lepopituus
+        suspensionTravel: 0.3,        // suurin joustomatka
+        suspensionStiffness: 30,
+        suspensionCompression: 3.2,   // vaimennus puristuessa (pienempi = pomppivampi)
+        suspensionRelaxation: 3.6,    // vaimennus palautuessa
+        maxSuspensionForce: 100000,
+
+        // Renkaiden pito tilanteen mukaan (car.js): rullatessa (ei kaasua eikä jarrua),
+        // jarruttaessa ja kaasulla. Viritysosa Rally tyres nostaa kaikkia samassa suhteessa.
+        frictionFront: 0.85,             // etupito rullatessa
+        frictionRear: 0.75,              // takapito rullatessa
+        frictionFrontBrake: 0.85,        // etupito jarruttaessa
+        frictionRearBrake: 0.75,         // takapito jarruttaessa
+        frictionFrontThrottle: 0.85,     // etupito kaasulla
+        frictionRearThrottle: 0.75,      // takapito kaasulla
+        frictionHandbrake: 0.4,
+
+        driveFront: 0.4,              // vetävien renkaiden jako: 1 = etuveto, 0 = takaveto
+        tractionControl: 0.4,           // luistonesto 0…1 (0 = pois, 1 = puolet pidosta varataan ohjaukselle)
+        engineForce: 5100,            // keskimäärin per rengas (koko voima = 4 ×)
+        reverseForce: 3200,
+        maxSpeed: 30,                 // m/s (~115 km/h)
+        maxReverseSpeed: 15,
+
+        brake: 70,
+        coastBrake: 1.2,              // hidastuu itsestään kun kaasu ei ole pohjassa
+        holdBrake: 40,                // pitää auton paikallaan rinteessä
+        handbrake: 50,
+
+        maxSteer: 0.58,               // rad paikallaan
+        minSteer: 0.1,                // rad vähintään
+        steerFalloff: 25,             // m/s; kääntökulma puolittuu tällä nopeudella
+        steerSpeed: 10,
+
+        airLevel: 4000,               // Nm, ilmassa auto oikaisee itseään
+        airLevelDamping: 1200,
+        airYaw: 0,                 // Nm, ilmassa A/D kääntää autoa
+        airPitch: 1500,               // Nm, ilmassa kaasu nostaa keulaa ja jarru laskee (0 = pois)
+
+        // Alusta: soratiellä käytetään yllä olevia pitoarvoja, maastossa näitä kertoimia
+        offroadGrip: 0.70,            // pidon kerroin tien ulkopuolella
+        offroadDrag: 0.12,            // vierintävastus tien ulkopuolella (1/s): hidastaa ja laskee huippunopeutta
+        // Sivuluisun apu (car.js, SLIDE_DEFAULTS): puuttuvat arvot tulevat oletuksista
+        slide: {
+            slipStart: 0.1,           // rad (~6°): tähän asti rengas pitää täysin (0.1)
+            slipFull: 0.45,           // rad (~24°): tästä eteenpäin pito on slideGrip (0.42)
+            slideGrip: 0.65,          // eturenkaiden sivupito täydessä luisussa (1 = normaali)
+            slideGripRear: 0.65,       // takarenkaiden sama (suurempi = vakaampi)
+            yawTolerance: 0.75,       // rad/s: sallittu ylimääräinen kiertyminen (luisutteluvara)
+            yawDamping: 7,            // 1/s: ylimenevän kiertymisen vaimennus
+            gripRecovery: 0.2,        // 1/s: pidon palautuminen luisun jälkeen
+            slideAlign: 0.45,          // rad/s: nopeusvektorin kääntyminen kohti keulaa luisussa
+            slideAlignThrottle: 0.6,  // kaasun lisävaikutus suuntaukseen
+            slideSpeedKeep: 0.985,    // nopeudesta säilyvä osuus suuntauksessa (per radiaani)
+            // Kääntöapu (car.js): rungolle kääntömomenttia kohti ohjauksen tavoitetta
+            turnAssist: 1.5,            // 1/s: kuinka nopeasti apu vetää kohti tavoitetta (0 = pois)
+            turnGrip: 1.5,            // kuinka tiukasti auto voi kääntyä ilman käsijarrua (isompi = tiukemmin)
+            turnCoast: 1.25,          // kerroin ilman kaasua ja jarrua (terävämpi kuin kaasulla)
+            turnBrake: 1.5,           // kerroin jarruttaessa (jarrutus mutkaan, terävin)
+            turnBlend: 0.25,          // s: kertoimen pehmeä siirtymä tilanteesta toiseen
+            steerSlipWeight: 0.35,    // osuus ohjauskulmasta etupidon heikkenemisessä (pienempi = vähemmän aliohjausta)
+        },
+    },
+    tune: {
+        engine:  { maxSpeed: 32 },                                   // huippunopeus
+        gearbox: { engineForce: 5400 },                              // kiihtyvyys
+        tyres:   { gripFront: 1.22, gripRear: 1.25, offroadGrip: 0.80 },   // pitokertoimet: 1.0 = kuin ilman viritystä
+        brakes:  { brake: 100, handbrake: 65 },
+        wing:    { slide: { slideGripRear: 0.75, yawDamping: 9 } },
+        weight:  { mass: 1150 },
+    },
+  },
 ];

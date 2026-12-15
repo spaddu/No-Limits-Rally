@@ -10,12 +10,12 @@ import { CARS } from './cars.js';
 import { buildRoad } from './road.js';
 import { routeKey, loadBest, formatTime } from './stage.js';
 import { starsFor, nextStarTime, starsHtml, MAX_STARS, hasTrophy, trophyHtml } from './stars.js';
-import { getMoney, formatMoney } from './economy.js';
+import { getMoney, formatMoney, canAfford } from './economy.js';
 import { hasNewParts, applyUpgrades } from './upgrades.js';
 import { INGAME_MUSIC_KEY } from './audio.js';
 import { UpgradeView } from './upgradeView.js';
 import { ads } from './ads.js';
-import { getProgress, newUnlocks, isNew, markSeen, countryCode } from './progression.js';
+import { getProgress, newUnlocks, isNew, markSeen, countryCode, carLockText, buyCar } from './progression.js';
 
 const NEW_BADGE = '<span class="new-badge">New</span>';
 const UNLOCK_TEXT = { country: 'New country unlocked', car: 'New car unlocked', stage: 'New stage unlocked' };
@@ -135,7 +135,11 @@ export class Menu {
     this.upgradeBtn.addEventListener('click', () => (this.step === 'upgrade' ? this.closeSettings() : this.openSettings('upgrade')));
     this.nextBtn.addEventListener('click', () => {
       if (this.step === 'settings' || this.step === 'upgrade') this.closeSettings();
-      else if (this.step === 'car') { if (this.canTestDrive()) this.watchTestDrive(); else this.goStage(); }
+      else if (this.step === 'car') {
+        if (this.canBuy()) this.buy();
+        else if (this.canTestDrive()) this.watchTestDrive();
+        else this.goStage();
+      }
       else this.start();
     });
     ads.addEventListener('ready', () => { if (this.isOpen) this.update(); });
@@ -197,6 +201,30 @@ export class Menu {
   /** Voiko valitun (lukitun) auton koeajaa palkintomainoksella? */
   canTestDrive() {
     return this.step === 'car' && !this.carOpen(this.car) && ads.rewardedAvailable;
+  }
+
+  /** Voiko valitun auton ostaa nyt rahalla (cars.js price; edellytysauto auki, rahat riittävät)? */
+  canBuy() {
+    const need = this.progress?.carNeed[this.car];
+    return this.step === 'car' && !!need?.price && canAfford(need.price);
+  }
+
+  /** Auton osto: ensimmäinen painallus pyytää vahvistuksen, toinen ostaa. */
+  buy() {
+    const car = this.car;
+    if (this.buyConfirm !== car) {
+      this.buyConfirm = car;
+      this.update();
+      return;
+    }
+    this.buyConfirm = null;
+    if (buyCar(car)) {
+      this.progress = getProgress();
+      if (this.testDrive?.car === car) this.testDrive = null;
+      this.showUnlockToast([{ kind: 'car', name: CARS[car].name, label: CARS[car].name }]);
+      this.showMoney(true);
+    }
+    this.update();
   }
 
   /** Koeajo: palkintomainos, sitten etapin valintaan lukitulla autolla (yksi kisa). */
@@ -501,7 +529,7 @@ export class Menu {
       c.classList.toggle('is-new', need === null && isNew(P, 'car', CARS[i].id));
       c.querySelector('.lock-badge').innerHTML = need === null ? ''
         : this.testDrive?.car === i ? `${VIDEO_ICON}<span>Test drive ready</span>`
-        : `${LOCK_ICON}<span>Unlocks at ★ ${need}</span>`;
+        : `${LOCK_ICON}<span>${carLockText(need)}</span>`;
     });
 
     // Etappivaiheen yläreunassa valittu auto
@@ -520,12 +548,21 @@ export class Menu {
     // Lukittu auto tai etappi: eteenpäin-nappi pois käytöstä
     const carLocked = !this.carOpen(this.car);
     const locked = !onSettings && (carLocked || (onStage && !!P.trackLock[this.track]));
+    // Rahalla ostettava auto (cars.js price): Buy-nappi, kun rahat riittävät (2. painallus vahvistaa)
+    const carNeed = P.carNeed[this.car];
+    if (this.buyConfirm !== this.car) this.buyConfirm = null;
+    const buy = this.canBuy();
     // Lukittu auto: koeajo palkintomainoksella (jos mainokset ovat käytössä)
-    const testDrive = !onSettings && !onStage && carLocked && ads.rewardedAvailable;
-    this.nextBtn.disabled = locked && !testDrive;
-    this.nextBtn.classList.toggle('locked', locked && !testDrive);
+    const testDrive = !buy && !onSettings && !onStage && carLocked && ads.rewardedAvailable;
+    const short = !onSettings && !onStage && carLocked && carNeed?.price ? carNeed.price - getMoney() : 0;
+    this.nextBtn.disabled = locked && !testDrive && !buy;
+    this.nextBtn.classList.toggle('locked', locked && !testDrive && !buy);
     this.nextBtn.classList.toggle('ad-offer', testDrive);
-    this.nextBtn.innerHTML = testDrive ? `${VIDEO_ICON} Test drive` : locked ? `${LOCK_ICON} Locked`
+    this.nextBtn.classList.toggle('buy-offer', buy);
+    this.nextBtn.innerHTML = buy ? (this.buyConfirm === this.car ? `Confirm ${formatMoney(carNeed.price)}?` : `Buy ${formatMoney(carNeed.price)}`)
+      : testDrive ? `${VIDEO_ICON} Test drive`
+      : short > 0 ? `${LOCK_ICON} Need ${formatMoney(short)} more`
+      : locked ? `${LOCK_ICON} Locked`
       : onSettings ? 'Done' : onStage ? 'Race &#9656;' : 'Select stage &#9656;';
     this.backBtn.hidden = !onStage;
     this.backBtn.querySelector('.back-car').textContent = `◀ ${CARS[this.car].name}`;   // matalalla näytöllä

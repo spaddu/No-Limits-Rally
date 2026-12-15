@@ -7,7 +7,7 @@
 //    2. muuten (puuttuva osa tai arvo) oletuskerroin tästä tiedostosta: PARTS[].apply
 //
 //  Raha: osat ostetaan pelirahalla (economy.js). Hinta autokohtaisesti: price_fwd / price_rwd /
-//  price_awd (PRICE_KEY: cars.js id → hinta-avain).
+//  price_awd / price_super (PRICE_KEY: cars.js id → hinta-avain). Super WRC = 2 × AWD.
 // =============================================================================
 
 import * as THREE from 'three';
@@ -25,6 +25,7 @@ export const PARTS = [
     price_fwd: 1000,
     price_rwd: 2600,
     price_awd: 5200,
+    price_super: 10400,
     icon: 'engine',
     apply(C) { mul(C, 'maxSpeed', 1.06); },
   },
@@ -36,6 +37,7 @@ export const PARTS = [
     price_fwd: 900,
     price_rwd: 2200,
     price_awd: 4200,
+    price_super: 8400,
     icon: 'gearbox',
     apply(C) { mul(C, 'engineForce', 1.12); },
   },
@@ -47,6 +49,7 @@ export const PARTS = [
     price_fwd: 600,
     price_rwd: 1400,
     price_awd: 3000,
+    price_super: 6000,
     icon: 'tyres',
     apply(C) {
       mul(C, 'frictionFront', 1.06);
@@ -62,6 +65,7 @@ export const PARTS = [
     price_fwd: 500,
     price_rwd: 1200,
     price_awd: 3000,
+    price_super: 6000,
     icon: 'brakes',
     apply(C) { mul(C, 'brake', 1.3); mul(C, 'handbrake', 1.1); },
   },
@@ -73,6 +77,7 @@ export const PARTS = [
     price_fwd: 800,
     price_rwd: 2000,
     price_awd: 4200,
+    price_super: 8400,
     icon: 'wing',
     apply(C) {
       C.slide = { ...(C.slide ?? {}) };
@@ -88,13 +93,14 @@ export const PARTS = [
     price_fwd: 1000,
     price_rwd: 2200,
     price_awd: 4700,
+    price_super: 9400,
     icon: 'weight',
     apply(C) { mul(C, 'mass', 0.93); },
   },
 ];
 
 // Auton hinta-avain (cars.js id)
-const PRICE_KEY = { etuveto: 'price_fwd', takaveto: 'price_rwd', wrc: 'price_awd' };
+const PRICE_KEY = { etuveto: 'price_fwd', takaveto: 'price_rwd', wrc: 'price_awd', superwrc: 'price_super' };
 
 /** Osan hinta tälle autolle. */
 export function partPrice(part, carId) {

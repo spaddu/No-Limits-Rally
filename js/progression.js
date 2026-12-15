@@ -5,12 +5,16 @@
 // Maa aukeaa vasta, kun lisäksi edellisen maan (COUNTRIES-järjestys) jokaisesta etapista on
 // vähintään clearStars tähteä. Maan sisällä on ensin auki vain 1. etappi; seuraava aukeaa, kun
 // edellisestä on vähintään nextStageStars tähteä.
+//
+// Rahalla ostettavat autot (cars.js price + requires, esim. Super WRC): näkyvät valikossa
+// lukittuina. Ostettavissa, kun requires-auto on auki; ostot tallennetaan (BOUGHT_KEY).
 
 import { TRACKS, COUNTRIES } from './tracks.js';
 import { CARS } from './cars.js';
 import { buildRoad } from './road.js';
 import { routeKey, loadBest } from './stage.js';
 import { starsFor, hasTrophy } from './stars.js';
+import { spend, formatMoney } from './economy.js';
 
 export const UNLOCKS = {
   countries: { Finland: 0, Italy: 3, Egypt: 10, USA: 15, Bahamas: 22, Scotland: 30 },
@@ -27,6 +31,33 @@ export function isUnlockAll() {
 export function setUnlockAll(on) {
   try { if (on) localStorage.setItem(UNLOCK_ALL_KEY, '1'); else localStorage.removeItem(UNLOCK_ALL_KEY); } catch { /* ei tallennusta */ }
   dispatchEvent(new Event('progress-changed'));
+}
+
+// --- Rahalla ostetut autot --------------------------------------------------------------------
+const BOUGHT_KEY = 'nlr-cars-bought';
+function boughtCars() {
+  try { const v = JSON.parse(localStorage.getItem(BOUGHT_KEY)); return Array.isArray(v) ? v : []; } catch { return []; }
+}
+export function isCarBought(id) {
+  return boughtCars().includes(id);
+}
+
+/** Ostaa auton (cars.js indeksi), jos se on ostettavissa ja rahat riittävät. Palauttaa true/false. */
+export function buyCar(i) {
+  const c = CARS[i];
+  const need = getProgress().carNeed[i];
+  if (!c?.price || !need?.price || !spend(c.price)) return false;
+  try { localStorage.setItem(BOUGHT_KEY, JSON.stringify([...boughtCars(), c.id])); } catch { /* ei tallennusta */ }
+  dispatchEvent(new Event('progress-changed'));
+  return true;
+}
+
+/** Auton lukon teksti: tähtiraja, edellytysauto tai hinta (carNeed-arvosta). */
+export function carLockText(need) {
+  if (need === null || need === undefined) return '';
+  if (typeof need === 'number') return `Unlocks at ★ ${need}`;
+  if (need.requires) return `Unlock ${need.requires} first`;
+  return `Buy for ${formatMoney(need.price)}`;
 }
 
 let roads = null;
@@ -51,7 +82,8 @@ export const countryCode = (c) => TRACKS.find((t) => t.country === c)?.id.replac
 /**
  * Nykyinen eteneminen: tähdet etapeittain ja yhteensä sekä mitkä maat, etapit ja autot ovat auki.
  * countryNeed[c] = null (auki) tai { stars: puuttuva tähtiraja tai null, clear: edellinen maa,
- * jonka kaikista etapeista puuttuu tähti, tai null }. carNeed[i] = tähtiraja tai null.
+ * jonka kaikista etapeista puuttuu tähti, tai null }. carNeed[i] = null (auki), tähtiraja,
+ * { requires: auton nimi } (ostettava auto, edellytys lukossa) tai { price } (ostettavissa).
  * trackLock[i] = null tai { country: countryNeed } / { prevStage: SS-numero }.
  */
 export function getProgress() {
@@ -67,7 +99,12 @@ export function getProgress() {
     const clear = !all && prev && !cleared(prev) ? prev : null;
     return [c, s === null && clear === null ? null : { stars: s, clear }];
   }));
-  const carNeed = CARS.map((c) => need(UNLOCKS.cars[c.id] ?? 0));
+  const carNeed = CARS.map((c) => (c.price ? null : need(UNLOCKS.cars[c.id] ?? 0)));
+  CARS.forEach((c, i) => {
+    if (!c.price || all || isCarBought(c.id)) return;
+    const req = CARS.findIndex((x) => x.id === c.requires);
+    carNeed[i] = req >= 0 && carNeed[req] !== null ? { requires: CARS[req].name } : { price: c.price };
+  });
   const trackLock = TRACKS.map((t, i) => {
     if (all) return null;
     if (countryNeed[t.country] !== null) return { country: countryNeed[t.country] };

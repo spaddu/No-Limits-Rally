@@ -9,8 +9,9 @@
 //    + pokaalibonus = trophy × maan kerroin, kun etapin salainen pokaali saadaan ensi kertaa
 //  Myöhemmät maat maksavat paremmin, samoin nopeampi auto. Viritys ei vaikuta palkkioon.
 //
-//  Mitoitus: kaikki osat kaikkiin autoihin maksavat ~42 100 (upgrades.js). Uusien tähtien
-//  bonuksista kertyy koko pelissä ~45 700, ja ajopalkkio on 200–1 600 ajoa kohden.
+//  Mitoitus: kaikki osat FWD-, RWD- ja AWD-autoihin maksavat ~42 100 (upgrades.js). Super WRC
+//  maksaa 75 000 ja sen osat 48 600. Uusien tähtien bonuksista kertyy koko pelissä ~45 700,
+//  ja ajopalkkio on 200–1 600 ajoa kohden.
 // =============================================================================
 
 export const ECONOMY = {
@@ -20,7 +21,7 @@ export const ECONOMY = {
   newStar: 500,         // jokaisesta etapin uudesta tähdestä (kerran)
   trophy: 2000,         // salainen platinapokaali (stars.js), kerran etappia kohden
   country: { Finland: 1, Italy: 1.25, Egypt: 1.5, USA: 1.8, Bahamas: 2.1, Scotland: 2.5 },
-  car: { etuveto: 1, takaveto: 1.15, wrc: 1.3 },   // cars.js: id
+  car: { etuveto: 1, takaveto: 1.15, wrc: 1.3, superwrc: 1.45 },   // cars.js: id
 };
 
 // Palkintomainokset (ads.js)
@@ -29,8 +30,8 @@ export const AD_REWARDS = {
   cash: 1000,           // Tune-näkymä: ilmaista rahaa mainoksesta
   cashCooldown: 300,    // s: Tune-näkymän rahamainoksen väli
   // Rahamainokset (2× race pay, Free cash) piiloon, kun rahaa ei enää tarvita:
-  hideAboveMoney: 10000,   // rahaa yli tämän
-  hideWhenMaxed: 'wrc',    // tai tämä auto (AWD) on viritetty täyteen (upgrades.js moneyAdsAllowed)
+  hideAboveMoney: 100000,   // rahaa yli tämän (Super WRC maksaa 75 000, joten säästäjälle näytetään)
+  hideWhenMaxed: 'superwrc',   // tai tämä auto (Super WRC) on viritetty täyteen (upgrades.js moneyAdsAllowed)
 };
 const AD_CASH_KEY = 'nlr-adcash-at';
 
