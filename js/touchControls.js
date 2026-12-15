@@ -200,15 +200,14 @@ export class TouchControls {
     document.body.classList.add('touch');
   }
 
-  /** Androidilla koko näyttö ja vaakasuunta (iPhonen Safari ei tue; kotivalikosta avattuna ei tarvita). */
+  /** Androidilla koko näyttö (iPhonen Safari ei tue; kotivalikosta avattuna ei tarvita).
+   *  Suuntaa ei lukita: peliä voi pelata sekä vaaka- että pystyasennossa. */
   requestFullscreen() {
     if (!this.triedFullscreen && matchMedia('(hover: none)').matches
       && !matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches) {
       this.triedFullscreen = true;
       const el = document.documentElement;
-      el.requestFullscreen?.({ navigationUI: 'hide' })
-        ?.then(() => screen.orientation?.lock?.('landscape'))
-        .catch(() => {});
+      el.requestFullscreen?.({ navigationUI: 'hide' })?.catch(() => {});
     }
   }
 }

@@ -390,7 +390,7 @@ export class RaceSession {
 
   resize() {
     this.camera.aspect = innerWidth / innerHeight;
-    this.camera.updateProjectionMatrix();
+    this.chase.fitAspect();   // pystynäytöllä leveämpi näkökenttä (camera.js), päivittää projektion
     this.mapView.resize();
   }
 

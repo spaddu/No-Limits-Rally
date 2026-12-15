@@ -14,7 +14,25 @@ export const CAMERA_FX = {
   downhillLift: 0.5,   // alamäessä kamera nousee: osuus siitä korkeuserosta, jonka rinne
                        //     nousee auton takana kameran etäisyydellä (0 = ei nostoa, 1 = täysi)
   downhillMax: 3,      // m: noston yläraja
+  // Pystynäyttö (puhelin pystyssä): pystysuuntaista näkökenttää kasvatetaan, ettei sivusuunnassa
+  // näy vain kapea siivu tietä. Vaakanäytöllä (leveys ≥ korkeus) näkökenttä on ennallaan.
+  portraitWiden: 0.6,  // 0 = ei levennystä, 1 = sivuttainen näkökenttä kuten neliönäytöllä
+  portraitMaxFov: 95,  // astetta: pystysuuntaisen näkökentän yläraja
+  portraitDistance: 1.3,  // kamera näin monta kertaa kauempana autosta (puhelin pystyssä)
+  portraitHeight: 1.15,   // ja näin monta kertaa korkeammalla
 };
+
+/** Pystynäytön osuus 0..1: 0 = neliö tai leveämpi, 1 = puhelin pystyssä (kuvasuhde 1:2). */
+function portraitAmount(aspect) {
+  return THREE.MathUtils.clamp((1 - aspect) / 0.5, 0, 1);
+}
+
+/** Perusnäkökenttä (pystysuunta, astetta) näytön muodon mukaan: pystynäytöllä levennetään. */
+export function fovForAspect(fov, aspect) {
+  if (!(aspect < 1)) return fov;
+  const t = Math.tan(THREE.MathUtils.degToRad(fov) / 2) * Math.pow(1 / aspect, CAMERA_FX.portraitWiden);
+  return Math.min(CAMERA_FX.portraitMaxFov, THREE.MathUtils.radToDeg(2 * Math.atan(t)));
+}
 
 import * as THREE from 'three';
 
@@ -36,10 +54,30 @@ export class ChaseCamera {
     this.offset = new THREE.Vector3();      // kamera suhteessa autoon (pehmennetty)
     this.worldPos = new THREE.Vector3();    // maailmassa pehmennetty paikka (jää vauhdissa jälkeen)
     this.tmp = new THREE.Vector3();
-    this.baseFov = camera.fov;
+    this.landscapeFov = camera.fov;          // näkökenttä vaakanäytöllä
+    this.baseFov = fovForAspect(camera.fov, camera.aspect);
+    camera.fov = this.baseFov;
+    this.distScale = 1;                      // pystynäytöllä kamera kauempana ja korkeammalla
+    this.heightScale = 1;
+    this.fitScales();
     this.shakeTime = 0;
     this.shakeAmt = 0;
     this.slope = 0;                         // pehmennetty alamäen jyrkkyys (nousu / matka)
+  }
+
+  /** Näytön muoto muuttui (laite käännettiin): perusnäkökenttä uudelleen, vauhtilisä säilyy. */
+  fitAspect() {
+    const base = fovForAspect(this.landscapeFov, this.camera.aspect);
+    this.camera.fov += base - this.baseFov;
+    this.baseFov = base;
+    this.camera.updateProjectionMatrix();
+    this.fitScales();
+  }
+
+  fitScales() {
+    const k = portraitAmount(this.camera.aspect);
+    this.distScale = 1 + (CAMERA_FX.portraitDistance - 1) * k;
+    this.heightScale = 1 + (CAMERA_FX.portraitHeight - 1) * k;
   }
 
   /** Palauttaa normaalin näkökentän (valikon kiertävä kamera). */
@@ -62,10 +100,11 @@ export class ChaseCamera {
   }
 
   computeDesired(carPos) {
-    this.desired.copy(carPos).addScaledVector(this.dir, -this.distance);
+    const dist = this.distance * this.distScale;
+    this.desired.copy(carPos).addScaledVector(this.dir, -dist);
     // Alamäessä rinne nousee auton takana: nostetaan kameraa, ettei se jää liian matalalle
-    const lift = Math.min(CAMERA_FX.downhillMax, CAMERA_FX.downhillLift * this.slope * this.distance);
-    this.desired.y += this.height + lift;
+    const lift = Math.min(CAMERA_FX.downhillMax, CAMERA_FX.downhillLift * this.slope * dist);
+    this.desired.y += this.height * this.heightScale + lift;
     this.target.copy(carPos);
     this.target.y += this.lookHeight;
   }
