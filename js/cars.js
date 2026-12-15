@@ -18,10 +18,10 @@ export const CARS = [
     id: 'etuveto',
     name: 'FWD Hatchback',
     drive: 'Front-wheel drive',
-    description: 'Light and grippy, easy to drive, but the least power',
+    description: 'Light and grippy, easy to drive, but the least power.',
     color: '#2350b8',
     model: { style: 'hatch', color: '#2350b8' },
-    stats: { power: 2, grip: 3, agility: 4 },
+    stats: { power: 2, grip: 3, agility: 3 },
     // Moottorin ääni (audio.js): kireä ja kirkas nelonen
     sound: { cylinders: 4, idle: 950, redline: 7400, tone: 1.15, rough: 0.12, volume: 0.9, turbo: 0, pops: 0.15 },
     config: {
@@ -113,11 +113,11 @@ export const CARS = [
     id: 'takaveto',
     name: 'Retro RWD',
     drive: 'Rear-wheel drive',
-    description: 'A wild and powerful 80s beast with a lively rear end',
+    description: 'A wild and powerful 80s beast with a lively rear end.',
     color: '#c51f2a',
     // color = korin pohjaväri, accent = katto, konepelti ja kylkiraita, accent2 = takakyljen raita
     model: { style: 'retro', color: '#f1efe8', accent: '#c51f2a', accent2: '#1d4ea3' },
-    stats: { power: 4, grip: 3, agility: 3 },
+    stats: { power: 3, grip: 3, agility: 5 },
     // Moottorin ääni: matala, rouhea ja epätasaisesti käyvä 70-luvun kone
     sound: { cylinders: 4, idle: 780, redline: 6300, tone: 0.75, rough: 0.85, volume: 1.05, turbo: 0, pops: 1.0 },
     config: {
@@ -210,11 +210,11 @@ export const CARS = [
     id: 'wrc',
     name: 'WRC AWD',
     drive: 'All-wheel drive',
-    description: 'Modern rally weapon: strong acceleration and controllable slides',
+    description: 'Modern rally weapon: fast, agile and controllable.',
     color: '#d8342c',
     // color = keula ja punaiset raidat, body = muu kori, roof = katto
     model: { style: 'wrc', color: '#d8262c', body: '#25272c', roof: '#f1f1ef' },
-    stats: { power: 5, grip: 4, agility: 5 },
+    stats: { power: 4, grip: 4, agility: 4 },
     // Moottorin ääni: korkeat kierrokset, turbon vihellys ja pamahdukset kaasua nostettaessa
     sound: { cylinders: 4, idle: 1100, redline: 8200, tone: 1, rough: 0.42, volume: 1, turbo: 1, pops: 1 },
     config: {
@@ -306,21 +306,22 @@ export const CARS = [
     id: 'superwrc',
     name: 'Super WRC',
     drive: 'All-wheel drive',
-    description: 'The ultimate rally machine: wild power, huge grip and aero',
-    color: '#1f56c4',
+    description: 'The ultimate rally machine: wild power and huge grip.',
+    color: '#ff6a10',   // valikon korostusväri (kori on musta)
     price: 75000,
     requires: 'wrc',
-    // body = kori ja katto, color = vaaleansiniset tarrat ja korostukset (js/modelSuperWrc.js)
-    model: { style: 'superwrc', color: '#6cc4ff', body: '#1f56c4' },
-    stats: { power: 5, grip: 5, agility: 5 },
+    // body = kori ja katto, stripe = oranssit raidat, color = valkoiset raidat (js/modelSuperWrc.js)
+    model: { style: 'superwrc', body: '#585858', stripe: '#ff6a10', color: '#f6f6f2' },
+    stats: { power: 5, grip: 5, agility: 4 },
     // Moottorin ääni: korkeat kierrokset, turbon vihellys ja pamahdukset kaasua nostettaessa
-    sound: { cylinders: 4, idle: 1100, redline: 8200, tone: 1, rough: 0.42, volume: 1, turbo: 1, pops: 1 },
+    sound: { cylinders: 5, idle: 1200, redline: 9200, tone: 1, rough: 0.42, volume: 1, turbo: 1, pops: 1 },
     config: {
-        mass: 1300,
+        mass: 1100,
         centerOfMassY: -0.7,          // epärealistisen matala painopiste = auto ei kaadu helposti
         chassisHalf: { x: 1.9, y: 0.25, z: 0.8 },
 
         wheelRadius: 0.42,
+        previewSuspension: 0.34,      // valikon kuvissa renkaat samalla korkeudella kuin ajossa (pienet pyöräaukot)
         wheelWidth: 0.34,
         wheelX: 1.25,                 // akselien etäisyys keskeltä
         wheelZ: 0.86,                 // renkaiden etäisyys keskeltä sivulle
@@ -337,7 +338,7 @@ export const CARS = [
         // jarruttaessa ja kaasulla. Viritysosa Rally tyres nostaa kaikkia samassa suhteessa.
         frictionFront: 0.85,             // etupito rullatessa
         frictionRear: 0.75,              // takapito rullatessa
-        frictionFrontBrake: 0.85,        // etupito jarruttaessa
+        frictionFrontBrake: 0.9,        // etupito jarruttaessa
         frictionRearBrake: 0.75,         // takapito jarruttaessa
         frictionFrontThrottle: 0.85,     // etupito kaasulla
         frictionRearThrottle: 0.75,      // takapito kaasulla
@@ -345,9 +346,9 @@ export const CARS = [
 
         driveFront: 0.4,              // vetävien renkaiden jako: 1 = etuveto, 0 = takaveto
         tractionControl: 0.4,           // luistonesto 0…1 (0 = pois, 1 = puolet pidosta varataan ohjaukselle)
-        engineForce: 5100,            // keskimäärin per rengas (koko voima = 4 ×)
+        engineForce: 5200,            // keskimäärin per rengas (koko voima = 4 ×)
         reverseForce: 3200,
-        maxSpeed: 30,                 // m/s (~115 km/h)
+        maxSpeed: 31,                 // m/s (~115 km/h)
         maxReverseSpeed: 15,
 
         brake: 70,
@@ -390,12 +391,12 @@ export const CARS = [
         },
     },
     tune: {
-        engine:  { maxSpeed: 32 },                                   // huippunopeus
-        gearbox: { engineForce: 5400 },                              // kiihtyvyys
-        tyres:   { gripFront: 1.22, gripRear: 1.25, offroadGrip: 0.80 },   // pitokertoimet: 1.0 = kuin ilman viritystä
+        engine:  { maxSpeed: 33 },                                   // huippunopeus
+        gearbox: { engineForce: 5500 },                              // kiihtyvyys
+        tyres:   { gripFront: 1.27, gripRear: 1.3, offroadGrip: 0.85 },   // pitokertoimet: 1.0 = kuin ilman viritystä
         brakes:  { brake: 100, handbrake: 65 },
         wing:    { slide: { slideGripRear: 0.75, yawDamping: 9 } },
-        weight:  { mass: 1150 },
+        weight:  { mass: 950 },
     },
   },
 ];

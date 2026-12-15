@@ -6,13 +6,16 @@
 // Vain grafiikkaa, fysiikka (törmäyslaatikko, renkaiden paikat) tulee car.js:stä ja cars.js:stä.
 //
 // Auton paikallinen koordinaatisto: +X eteenpäin, +Y ylös, +Z oikealle.
-// Värit (cars.js model): body = kori ja katto, color = vaaleansiniset tarrat ja korostukset.
+// Väritys (cars.js model): body = kori ja katto (musta), stripe = raidat ja korostukset (oranssi),
+// color = ohuet raidat ja yksityiskohdat (valkoinen).
 
 import * as THREE from 'three';
 
 const HALF_W = 0.97;       // korin puolileveys (renkaat 0.69–1.03)
 const SILL = -0.5;
-const ARCH_R = 0.6;
+const ARCH_R = 0.52;       // pyöräaukon säde (rengas 0.42)
+const ARCH_CY = -0.59;     // pyöräaukon keskipiste = renkaan keskikohta ajossa (jousitus levossa)
+const ARCH_A = Math.asin((SILL - ARCH_CY) / ARCH_R);   // kulma, jossa aukon kaari kohtaa kynnyksen
 
 const GH_W = 0.8;          // lasikopin puolileveys alareunassa
 const GH_BASE = 0.22;      // lasikopin alareuna (keskimäärin)
@@ -76,7 +79,7 @@ function bottomY(x, wheelX) {
   if (x < LOWER_B[LOWER_B.length - 1][0]) return interp(LOWER_B, x);
   for (const cx of [-wheelX, wheelX]) {
     const d = x - cx;
-    if (Math.abs(d) < ARCH_R) return SILL + Math.sqrt(ARCH_R * ARCH_R - d * d);
+    if (Math.abs(d) < ARCH_R) return Math.max(SILL, ARCH_CY + Math.sqrt(ARCH_R * ARCH_R - d * d));
   }
   return SILL;
 }
@@ -220,7 +223,7 @@ function cabinStrip(x0, x1, t0, off, nx = 24, nt = 8) {
 }
 
 /** Ohut kerros korin yläpinnan tasaisella osalla x-välillä [x0, x1] (konepelti, raita). */
-function hoodShell(x0, x1, thick, lift, wheelX, widthScale = 1) {
+function hoodShell(x0, x1, thick, lift, wheelX, widthScale = 1, center = 0) {
   const xs = [];
   for (let x = x0; x < x1; x += 0.05) xs.push(x);
   xs.push(x1);
@@ -230,16 +233,47 @@ function hoodShell(x0, x1, thick, lift, wheelX, widthScale = 1) {
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i);
     const flat = HALF_W * bodyTaper(x, topY(x) - cornerR(x, wheelX), wheelX) - cornerR(x, wheelX);
-    p.setZ(i, p.getZ(i) * 2 * Math.max(0.01, flat) * widthScale);
+    p.setZ(i, (p.getZ(i) * 2 * widthScale + center) * Math.max(0.01, flat));
   }
   g.computeVertexNormals();
   return g;
 }
 
-/** Litteä tarra kyljen pystysuoralle osalle (y < 0). */
-function sideDecal(points, s, z) {
-  const g = new THREE.ShapeGeometry(shapeFrom(points));
-  g.translate(0, 0, s * z);
+/** Tarra kyljen pystysuoralle osalle (y < 0): reunat tihennetään ja jokainen piste asetetaan
+ *  kyljen pinnalle (zAt(x, y)), jotta tarra myötäilee lokasuojien pullistumia. */
+function sideDecal(points, s, zAt) {
+  const dense = [];
+  points.forEach((a, i) => {
+    const b = points[(i + 1) % points.length];
+    const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.08));
+    for (let k = 0; k < n; k++) dense.push([a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n]);
+  });
+  const g = new THREE.ShapeGeometry(shapeFrom(dense));
+  const p = g.getAttribute('position');
+  for (let i = 0; i < p.count; i++) p.setZ(i, s * zAt(p.getX(i), p.getY(i)));
+  return g;
+}
+
+/** Kaistale lasikopin pinnalla toisella puolella (s): x-väli [x0 → x1], leveyssuunnassa z-väli [z0, z1]. */
+function cabinBand(x0, x1, z0, z1, s, off, nx = 24) {
+  const tAt = (x, z) => {
+    const W = cabinW(x) + off;
+    return Math.acos(Math.min(1, Math.max(0, z / W)) ** (CABIN_FLAT / 2));
+  };
+  const pos = [];
+  let prev = null;
+  for (let i = 0; i <= nx; i++) {
+    const x = x0 + ((x1 - x0) * i) / nx;
+    const cur = [cabinPoint(x, tAt(x, z1), s, off), cabinPoint(x, tAt(x, z0), s, off)];
+    if (prev) {
+      const [a, b] = prev, [d, c] = cur;
+      if (s > 0) pos.push(...a, ...b, ...c, ...a, ...c, ...d); else pos.push(...a, ...c, ...b, ...a, ...d, ...c);
+    }
+    prev = cur;
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.computeVertexNormals();
   return g;
 }
 
@@ -265,20 +299,24 @@ function numberTexture() {
  * parts = käytössä olevat viritysosat (upgrades.js): näkyvät muutokset
  *   engine  korotettu ilmanottoaukko konepellissä   gearbox  tuplapakoputki
  *   brakes  levikkeet ja leveät helmat              weight   hiilikuitukonepelti ja -katto
- *   wing    kaksitasoinen jättisiipi (vakiona yksitasoinen)   (tyres = kullanväriset vanteet)
+ *   wing    kaksitasoinen jättisiipi (vakiona yksitasoinen)   (tyres = valkoiset vanteet)
  */
 export function buildSuperWrcBody({ add, tagPart = () => {}, glass, headlight, taillight }, C, M, parts = []) {
   const V = (x, y, z) => new THREE.Vector3(x, y, z);
   const has = (id) => parts.includes(id);
   const WX = C.wheelX;
-  const bodyMat = mat(M.body ?? '#1f56c4', { roughness: 0.32, metalness: 0.22 });
-  const accent = mat(M.color ?? '#6cc4ff', { roughness: 0.4 });
+  const bodyMat = mat(M.body ?? '#111214', { roughness: 0.26, metalness: 0.3 });
+  const accent = mat(M.color ?? '#f6f6f2', { roughness: 0.45 });                  // valkoiset raidat
+  const stripeMat = mat(M.stripe ?? '#ff6a10', { roughness: 0.4 });                 // oranssit raidat
+  const carbonLight = mat('#2b2d33', { roughness: 0.32, metalness: 0.35 });          // Weight cut: hiilikuitu (erottuu mustasta korista)
   const carbon = mat('#15161a', { roughness: 0.55, metalness: 0.2 });
   const black = mat('#0b0c0e', { roughness: 0.8 });
   const white = mat('#f4f6f8', { roughness: 0.5 });
   const decal = (m) => { const d = m.clone(); d.side = THREE.DoubleSide; return d; };
   const decalAccent = decal(accent);
   const decalWhite = decal(white);
+  const decalStripe = decal(stripeMat);
+  const sideAt = (lift) => (x, y) => halfWidth(x, y, WX) + lift;   // kyljen pinta tarroille
   const sideZ = (x, y) => halfWidth(x, y, WX);   // kyljen pinta
   const noseX = (y, z = 0) => surfaceX(y, z, WX, true) + 0.004;
   const tailX = (y, z = 0) => surfaceX(y, z, WX, false) - 0.004;
@@ -298,11 +336,14 @@ export function buildSuperWrcBody({ add, tagPart = () => {}, glass, headlight, t
   // --- Lasikoppi ja katto --------------------------------------------------------
   add(cabinStrip(CABIN_X0, CABIN_X1, 0, 0, 40, 10), glass, 0, 0, 0);
 
-  // Korin värinen (Weight cut: hiilikuituinen) katto kuvun päällä ja vaaleansininen kattoraita
+  // Musta (Weight cut: hiilikuituinen) katto, jonka keskellä konepellin oranssi raita valkoisin reunaraidoin
   if (has('weight')) tagPart('weight');
-  add(cabinStrip(0.18, -1.25, 0.95, 0.008), decal(has('weight') ? carbon : bodyMat), 0, 0, 0);
+  add(cabinStrip(0.18, -1.25, 0.95, 0.008), decal(has('weight') ? carbonLight : bodyMat), 0, 0, 0);
   tagPart(null);
-  add(cabinStrip(0.1, -1.18, 1.46, 0.016, 20, 2), decalAccent, 0, 0, 0);
+  for (const s of [-1, 1]) {
+    add(cabinBand(0.16, -1.22, 0, 0.15, s, 0.014), decalStripe, 0, 0, 0);
+    add(cabinBand(0.16, -1.22, 0.18, 0.21, s, 0.014), decalAccent, 0, 0, 0);
+  }
   add(new THREE.BoxGeometry(0.3, 0.08, 0.34), carbon, -0.2, roofY(-0.2) + 0.06, 0);   // kattoilmanotto
   add(new THREE.BoxGeometry(0.02, 0.06, 0.28), black, -0.04, roofY(-0.04) + 0.06, 0);
 
@@ -325,9 +366,12 @@ export function buildSuperWrcBody({ add, tagPart = () => {}, glass, headlight, t
 
   // --- Keula: LED-nauha, iso musta säleikkö, splitteri ----------------------
   const ledY = -0.04;
-  for (let z = -0.6; z <= 0.601; z += 0.1) {   // valonauha osissa keulan kaarta pitkin
-    add(new THREE.BoxGeometry(0.05, 0.075, 0.11), black, noseX(ledY, z) - 0.012, ledY, z);
-    add(new THREE.BoxGeometry(0.04, 0.035, 0.11), headlight, noseX(ledY, z), ledY, z);
+  for (const s of [-1, 1]) {   // kaksi kapeaa ajovaloa keulan kaarta pitkin
+    for (let k = 0; k < 4; k++) {
+      const z = s * (0.3 + k * 0.09);
+      add(new THREE.BoxGeometry(0.05, 0.075, 0.1), black, noseX(ledY, z) - 0.012, ledY, z);
+      add(new THREE.BoxGeometry(0.04, 0.035, k === 0 ? 0.08 : 0.1), headlight, noseX(ledY, z), ledY, z + (k === 0 ? s * 0.01 : 0));
+    }
   }
   for (const s of [-1, 1]) {
     const brow = add(new THREE.BoxGeometry(0.3, 0.05, 0.06), headlight, noseX(ledY + 0.04, s * 0.66) - 0.1, ledY + 0.04, s * 0.66);
@@ -345,7 +389,7 @@ export function buildSuperWrcBody({ add, tagPart = () => {}, glass, headlight, t
   }
   for (const z of [-0.36, -0.18, 0, 0.18, 0.36]) add(new THREE.BoxGeometry(0.05, 0.24, 0.03), carbon, noseX(-0.24, z), -0.24, z);
   add(new THREE.BoxGeometry(0.44, 0.04, 1.86), carbon, 2.02, SILL - 0.02, 0);   // etusplitteri
-  add(new THREE.BoxGeometry(0.04, 0.04, 1.76), decalAccent, 2.24, SILL - 0.02, 0);
+  add(new THREE.BoxGeometry(0.04, 0.04, 1.76), decalStripe, 2.24, SILL - 0.02, 0);
 
   // --- Kyljet: tarrat, kylkiritilät, helmat ----------------------------------
   for (const s of [-1, 1]) {
@@ -353,11 +397,11 @@ export function buildSuperWrcBody({ add, tagPart = () => {}, glass, headlight, t
       for (const cx of [-WX, WX]) {   // levikkeiden mustat reunukset
         const n = 9;
         const zz = s * (sideZ(cx, -0.3) + 0.01);
+        const r = ARCH_R + 0.02;
+        const ang = (i) => Math.PI - ARCH_A - (i * (Math.PI - 2 * ARCH_A)) / n;
         for (let i = 0; i < n; i++) {
-          const a0 = Math.PI - (i * Math.PI) / n;
-          const a1 = Math.PI - ((i + 1) * Math.PI) / n;
-          const r = ARCH_R + 0.02;
-          beam(V(cx + r * Math.cos(a0), SILL + r * Math.sin(a0), zz), V(cx + r * Math.cos(a1), SILL + r * Math.sin(a1), zz), 0.06, carbon, 0.08);
+          beam(V(cx + r * Math.cos(ang(i)), ARCH_CY + r * Math.sin(ang(i)), zz),
+            V(cx + r * Math.cos(ang(i + 1)), ARCH_CY + r * Math.sin(ang(i + 1)), zz), 0.06, carbon, 0.08);
         }
       }
       add(new THREE.BoxGeometry(1.26, 0.1, 0.1), carbon, 0, SILL + 0.02, s * (sideZ(0, -0.45) - 0.02));   // helmasiivet
@@ -367,18 +411,20 @@ export function buildSuperWrcBody({ add, tagPart = () => {}, glass, headlight, t
       const x = 0.52 - k * 0.07;
       add(new THREE.BoxGeometry(0.035, 0.22, 0.02), black, x, -0.16, s * (sideZ(x, -0.16) + 0.004));
     }
-    // Vaaleansininen nuoli kyljessä ja valkoinen viiva sen alla (pysty kylki y ≈ -0.4…0)
-    // Tarrat pyöräaukkojen välissä (takapyörän aukon etureuna x = ARCH_R - wheelX)
-    const x0 = ARCH_R - WX + 0.03;
-    const z = sideZ(-0.2, -0.2) + 0.008;
-    add(sideDecal([[x0, -0.3], [-0.2, -0.3], [0.3, -0.02], [-0.05, -0.02], [-0.4, -0.2], [x0, -0.2]], s, z), decalAccent, 0, 0, 0);
-    add(sideDecal([[x0, -0.36], [-0.25, -0.36], [0.42, -0.02], [0.34, -0.02], [-0.3, -0.33], [x0, -0.33]], s, z + 0.002), decalWhite, 0, 0, 0);
+    // Kylki: oranssi helmaraita ja sen yllä valkoinen viiva pyöräaukkojen välissä, ovessa
+    // valkoinen ja oranssi vinoraita (pysty kylki y ≈ -0.47…0)
+    const reach = Math.sqrt(ARCH_R * ARCH_R - (SILL - ARCH_CY) ** 2);   // aukon puolileveys kynnyksellä
+    const xr = -WX + reach + 0.03, xf = WX - reach - 0.03;
+    add(sideDecal([[xr, -0.47], [xf, -0.47], [xf, -0.34], [xr, -0.34]], s, sideAt(0.008)), decalStripe, 0, 0, 0);
+    add(sideDecal([[xr, -0.32], [xf - 0.04, -0.32], [xf - 0.04, -0.295], [xr, -0.295]], s, sideAt(0.008)), decalWhite, 0, 0, 0);
+    add(sideDecal([[0.0, -0.32], [0.2, -0.32], [-0.1, -0.02], [-0.3, -0.02]], s, sideAt(0.01)), decalWhite, 0, 0, 0);
+    add(sideDecal([[0.25, -0.32], [0.33, -0.32], [0.03, -0.02], [-0.05, -0.02]], s, sideAt(0.01)), decalStripe, 0, 0, 0);
   }
 
   // --- Perä: valonauha, diffuusori, siipi ------------------------------------
   for (let z = -0.65; z <= 0.651; z += 0.1) {   // valonauha koko leveydeltä perän kaarta pitkin
     add(new THREE.BoxGeometry(0.04, 0.045, 0.11), taillight, tailX(0.14, z), 0.14, z);
-    if (Math.abs(z) < 0.56) add(new THREE.BoxGeometry(0.03, 0.045, 0.11), decalAccent, tailX(-0.06, z), -0.06, z);
+    if (Math.abs(z) < 0.56) add(new THREE.BoxGeometry(0.03, 0.045, 0.11), decalStripe, tailX(-0.06, z), -0.06, z);
   }
   add(new THREE.BoxGeometry(0.2, 0.2, 1.7), carbon, tailX(-0.38) + 0.06, -0.38, 0);   // diffuusori
   for (const z of [-0.5, -0.17, 0.17, 0.5]) add(new THREE.BoxGeometry(0.24, 0.2, 0.02), black, tailX(-0.38) + 0.03, -0.4, z);
@@ -389,7 +435,7 @@ export function buildSuperWrcBody({ add, tagPart = () => {}, glass, headlight, t
   const wingX = -2.0;
   const main = add(new THREE.BoxGeometry(0.5, 0.045, 1.9), carbon, wingX, wingY, 0);
   main.rotation.z = 0.08;
-  add(new THREE.BoxGeometry(0.46, 0.012, 0.14), decalAccent, wingX, wingY + 0.028, 0);
+  add(new THREE.BoxGeometry(0.46, 0.012, 0.24), stripeMat, wingX, wingY + 0.028, 0);   // oranssi raita siivessä
   for (const s of [-1, 1]) {
     beam(V(-1.84, surfY(-1.84) - 0.02, s * 0.4), V(wingX + 0.06, wingY + 0.1, s * 0.4), 0.05, carbon, 0.035);
     beam(V(wingX + 0.06, wingY + 0.1, s * 0.4), V(wingX, wingY + 0.02, s * 0.4), 0.045, carbon, 0.035);
@@ -406,32 +452,33 @@ export function buildSuperWrcBody({ add, tagPart = () => {}, glass, headlight, t
   }
   tagPart(null);
 
-  // Pakoputki (Seq. gearbox: tuplaputki)
+  // Pakoputki (Seq. gearbox: tuplaputket molemmille puolille, yhteensä neljä)
   const chrome = mat('#8d8f94', { metalness: 0.6, roughness: 0.3 });
   const ex = tailX(-0.22, 0.6);
   if (has('gearbox')) {
     tagPart('gearbox');
-    for (const z of [0.48, 0.7]) {
-      add(new THREE.CylinderGeometry(0.08, 0.08, 0.22, 12).rotateZ(Math.PI / 2), chrome, ex, -0.22, z);
-      add(new THREE.CylinderGeometry(0.058, 0.058, 0.02, 12).rotateZ(Math.PI / 2), black, ex - 0.11, -0.22, z);
+    for (const z of [-0.7, -0.48, 0.48, 0.7]) {
+      const x = tailX(-0.22, z);
+      add(new THREE.CylinderGeometry(0.08, 0.08, 0.22, 12).rotateZ(Math.PI / 2), chrome, x, -0.22, z);
+      add(new THREE.CylinderGeometry(0.058, 0.058, 0.02, 12).rotateZ(Math.PI / 2), black, x - 0.11, -0.22, z);
     }
     tagPart(null);
   } else {
     add(new THREE.CylinderGeometry(0.07, 0.07, 0.18, 10).rotateZ(Math.PI / 2), chrome, ex, -0.22, 0.6);
   }
-  const tow = add(new THREE.BoxGeometry(0.03, 0.1, 0.03), accent, tailX(-0.28, -0.54) - 0.01, -0.28, -0.54);   // hinaussilmukka
-  tow.rotation.z = 0.2;
 
   // --- Viritysosat -----------------------------------------------------------
   const T = 0.012;
   // Weight cut: hiilikuituinen konepelti (katto yllä)
   if (has('weight')) {
     tagPart('weight');
-    add(hoodShell(0.9, 2.08, 0.03, T, WX), mat('#141518', { roughness: 0.32, metalness: 0.35 }), 0, 0, 0);
+    add(hoodShell(0.9, 2.08, 0.03, T, WX), carbonLight, 0, 0, 0);
     tagPart(null);
   }
-  // Pellin keskiraita (vakiona)
-  add(hoodShell(0.95, 2.04, 0.006, (has('weight') ? T : 0) + 0.004, WX, 0.09), accent, 0, 0, 0);
+  // Konepellissä leveä oranssi keskiraita ja sen reunoilla valkoiset raidat (jatkuvat katolle)
+  const hl = (has('weight') ? T : 0) + 0.004;
+  add(hoodShell(0.95, 2.04, 0.006, hl, WX, 0.2), stripeMat, 0, 0, 0);
+  for (const c of [-0.25, 0.25]) add(hoodShell(0.95, 2.04, 0.006, hl + 0.002, WX, 0.025, c), accent, 0, 0, 0);
 
   // Engine tune: korotettu ilmanottoaukko konepellin keskellä
   if (has('engine')) {
@@ -451,35 +498,38 @@ export function buildSuperWrcBody({ add, tagPart = () => {}, glass, headlight, t
   // Brake kit: korin väriset levikkeet ja leveät helmat
   if (has('brakes')) {
     tagPart('brakes');
+    // Kapea kaari pyöräaukon reunaan kyljen pinnalle, ulospäin pyöristyvä
     const flare = new THREE.Shape();
-    const RO = 0.72, RI = 0.6, N = 12;
+    const RI = ARCH_R + 0.005, RO = ARCH_R + 0.1, N = 14;
+    const ang = (i) => ARCH_A + (i / N) * (Math.PI - 2 * ARCH_A);
     for (let i = 0; i <= N; i++) {
-      const a = (i / N) * Math.PI;
+      const a = ang(i);
       if (i === 0) flare.moveTo(RO * Math.cos(a), RO * Math.sin(a)); else flare.lineTo(RO * Math.cos(a), RO * Math.sin(a));
     }
-    for (let i = N; i >= 0; i--) {
-      const a = (i / N) * Math.PI;
-      flare.lineTo(RI * Math.cos(a), RI * Math.sin(a));
-    }
+    for (let i = N; i >= 0; i--) flare.lineTo(RI * Math.cos(ang(i)), RI * Math.sin(ang(i)));
     for (const s of [-1, 1]) {
       for (const wx of [-WX, WX]) {
-        add(new THREE.ExtrudeGeometry(flare, { depth: 0.12, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.03, bevelSegments: 2 })
-          .translate(wx, SILL + 0.02, s > 0 ? 0.92 : -1.04), bodyMat, 0, 0, 0);
+        const z0 = sideZ(wx, -0.3) - 0.03;
+        const g = new THREE.ExtrudeGeometry(flare, { depth: 0.06, bevelEnabled: true, bevelThickness: 0.02, bevelSize: 0.02, bevelSegments: 2 });
+        add(g.translate(wx, ARCH_CY, s > 0 ? z0 : -z0 - 0.06), bodyMat, 0, 0, 0);
       }
-      add(new THREE.BoxGeometry(2 * (WX - RO) + 0.02, 0.14, 0.16), bodyMat, 0, SILL + 0.04, s * 0.99);
-      add(new THREE.BoxGeometry(2 * (WX - RO) + 0.02, 0.03, 0.17), accent, 0, SILL - 0.02, s * 0.99);
+      // Leveä helma pyöräaukkojen välissä
+      const len = 2 * (WX - ARCH_R - 0.1);
+      const z = sideZ(0, -0.45) + 0.02;
+      add(new THREE.BoxGeometry(len, 0.13, 0.1), bodyMat, 0, SILL + 0.04, s * z);
+      add(new THREE.BoxGeometry(len, 0.03, 0.11), stripeMat, 0, SILL - 0.02, s * z);
     }
     tagPart(null);
   }
 }
 
-/** Vakiona grafiitinharmaat kymmenpuolaiset vanteet; Rally tyres: kullanväriset. */
-export function addSuperWrcRim(spin, C, parts = []) {
+/** Vakiona grafiitinharmaat kymmenpuolaiset vanteet; Rally tyres: valkoiset. Keskiö oranssi. */
+export function addSuperWrcRim(spin, C, parts = [], M = {}) {
   const R = C.wheelRadius;
   const W = C.wheelWidth;
-  const gold = parts.includes('tyres');
+  const tuned = parts.includes('tyres');
   const first = spin.children.length;
-  const rimMat = gold ? mat('#c79a3a', { roughness: 0.35, metalness: 0.55 }) : mat('#3a3d44', { roughness: 0.4, metalness: 0.4 });
+  const rimMat = tuned ? mat('#f2f2ee', { roughness: 0.35, metalness: 0.2 }) : mat('#3a3d44', { roughness: 0.4, metalness: 0.4 });
   spin.add(new THREE.Mesh(new THREE.CylinderGeometry(R * 0.76, R * 0.76, W + 0.02, 20).rotateX(Math.PI / 2), rimMat));
   const holeGeo = new THREE.BoxGeometry(R * 0.38, R * 0.08, W + 0.035);
   const holeMat = mat('#050506', { roughness: 0.9 });
@@ -490,6 +540,6 @@ export function addSuperWrcRim(spin, C, parts = []) {
     h.rotation.z = a;
     spin.add(h);
   }
-  spin.add(new THREE.Mesh(new THREE.CylinderGeometry(R * 0.14, R * 0.14, W + 0.05, 6).rotateX(Math.PI / 2), mat('#6cc4ff')));
-  if (gold) spin.children.slice(first).forEach((o) => { o.userData.part = 'tyres'; });
+  spin.add(new THREE.Mesh(new THREE.CylinderGeometry(R * 0.14, R * 0.14, W + 0.05, 6).rotateX(Math.PI / 2), mat(M.stripe ?? '#ff6a10')));
+  if (tuned) spin.children.slice(first).forEach((o) => { o.userData.part = 'tyres'; });
 }

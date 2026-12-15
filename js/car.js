@@ -319,7 +319,7 @@ export class Car {
       if (M.style === 'hatch') addHatchRim(spin, C, rim, dark, this.upgrades);
       else if (M.style === 'retro') addRetroRim(spin, C, rim, dark, this.upgrades);
       else if (M.style === 'wrc') addWrcRim(spin, C, dark, this.upgrades);
-      else if (M.style === 'superwrc') addSuperWrcRim(spin, C, this.upgrades);
+      else if (M.style === 'superwrc') addSuperWrcRim(spin, C, this.upgrades, M);
       else spin.add(rm);
       pivot.add(spin);
       group.add(pivot);
