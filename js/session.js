@@ -336,6 +336,7 @@ export class RaceSession {
     const car = this.car;
     car.syncVisual(this.accumulator / STEP);
     this.dust.emit(car, gdt);
+    this.dust.emitExhaust(car, gdt);   // pakokaasu (Medium ja High)
     // Roiskeet matalassa vedessä
     if (this.sea && !this.drowned && Math.abs(car.speed) > 3 && this.waterDepthAt(car.position.x, car.position.z) > 0.05) {
       for (let i = 0; i < 3; i++) {

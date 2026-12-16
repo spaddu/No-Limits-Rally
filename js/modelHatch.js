@@ -75,7 +75,7 @@ const carbonMat = () => new THREE.MeshStandardMaterial({ color: '#141518', flatS
  *   brakes  levikkeet ja leveät helmat       weight   hiilikuitukonepelti
  *   (tyres = vanteet: addHatchRim, wing = takasiipi: upgrades.js)
  */
-export function buildHatchBody({ add, tagPart = () => {}, paint, dark, glass, headlight, taillight, brakelight = taillight }, C, parts = []) {
+export function buildHatchBody({ add, tagPart = () => {}, exhaust = () => {}, paint, dark, glass, headlight, taillight, brakelight = taillight }, C, parts = []) {
   const V = (x, y, z) => new THREE.Vector3(x, y, z);
   const has = (id) => parts.includes(id);
   const carbon = has('weight') ? carbonMat() : null;
@@ -173,10 +173,12 @@ export function buildHatchBody({ add, tagPart = () => {}, paint, dark, glass, he
     for (const z of [-0.15, 0.15]) {
       add(new THREE.CylinderGeometry(0.075, 0.075, 0.2, 10).rotateZ(Math.PI / 2), chrome, -2.11, -0.4, z);
       add(new THREE.CylinderGeometry(0.052, 0.052, 0.02, 10).rotateZ(Math.PI / 2), dark, -2.21, -0.4, z);
+      exhaust(-2.22, -0.4, z);
     }
     tagPart(null);
   } else {
     add(new THREE.CylinderGeometry(0.065, 0.065, 0.14, 8).rotateZ(Math.PI / 2), chrome, -2.1, -0.4, 0);
+    exhaust(-2.18, -0.4, 0);
   }
 
   // --- Viritysosat -----------------------------------------------------------

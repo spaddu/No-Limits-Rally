@@ -374,7 +374,9 @@ class VideoMode {
     car.brakeGlow = s.brakeGlow;
     car.applyLights();
     if (dt > 0) {
-      session.dust.emit(this.proxyCar(s, car), dt);
+      const proxy = this.proxyCar(s, car);
+      session.dust.emit(proxy, dt);
+      session.dust.emitExhaust(proxy, dt);
     }
     session.dust.update(dt, session.camera.position);
     session.followSun();
@@ -384,6 +386,7 @@ class VideoMode {
   proxyCar(s, car) {
     const p = this._proxy ??= { body: {}, vehicle: {}, wheelOnRoad: [true, true, true, true] };
     p.config = car.config;
+    p.exhausts = car.exhausts;
     p.steer = s.steer;
     p.throttle = s.throttle;
     p.braking = s.braking;

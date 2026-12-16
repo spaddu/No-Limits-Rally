@@ -20,6 +20,14 @@ export const DUST_CONFIG = {
   dustGrow: 2.8,        // kuinka moninkertaiseksi pilvi laajenee elinaikanaan
   maxDust: 700,
   maxDebris: 300,
+  // Pakokaasu pakoputkista (vain kun settings.js exhaust = true: Medium ja High)
+  exhaustIdle: 5,          // savupilviä sekunnissa per putki tyhjäkäynnillä
+  exhaustThrottle: 22,     // lisää täydellä kaasulla
+  exhaustOpacity: 0.32,    // savun peittävyys
+  exhaustColor: '#b7babd',
+  exhaustSize: [0.1, 0.16],  // alkukoko (m), laajenee elinaikanaan
+  exhaustLife: [0.6, 1.1],   // elinaika (s)
+  maxExhaust: 260,
 };
 
 // Oletuspaletti (metsätie). Teemat voivat antaa omat värinsä (themes.js).
@@ -178,6 +186,22 @@ export class DustSystem {
     );
     this.dustAcc = [0, 0, 0, 0];
     this.debrisAcc = [0, 0, 0, 0];
+    // Pakokaasu: kevyt harmaa savu (vain Medium ja High, ks. emitExhaust). Pyöreä varjostus
+    // (ei flatShading): pienillä pilvillä tasavarjostuksen normaali voi olla 0-pituinen, mikä
+    // antaa osalla näytönohjaimista NaN-pikseleitä (mustat pilvet, bloom pimentää koko ruudun).
+    this.scene = scene;
+    this.smoke = GRAPHICS.exhaust ? new ParticlePool(
+      scene,
+      new THREE.IcosahedronGeometry(0.5, 1),
+      new THREE.MeshStandardMaterial({
+        color: '#ffffff', roughness: 1, emissive: '#3a3c40',
+        transparent: true, opacity: C.exhaustOpacity, depthWrite: false,
+      }),
+      C.maxExhaust,
+      { drag: 1.8, gravity: 0.5, grow: true, fade: true },
+    ) : null;
+    this.smokeColor = new THREE.Color(C.exhaustColor);
+    this.smokeAcc = 0;
 
     // Uudelleenkäytettävät apuoliot
     this._m = new THREE.Matrix4();
@@ -190,6 +214,33 @@ export class DustSystem {
     this._right = new THREE.Vector3();
     this._wf = new THREE.Vector3();
     this._wr = new THREE.Vector3();
+  }
+
+  /** Pakokaasua auton pakoputkista (car.exhausts): vähän tyhjäkäynnillä, enemmän kaasulla. */
+  emitExhaust(car, dt) {
+    if (!this.smoke || !car.exhausts?.length) return;   // Low-tasolla ei pakokaasua
+    const C = DUST_CONFIG;
+    const gas = Math.min(1, Math.abs(car.throttle ?? 0));
+    const perPipe = (C.exhaustIdle + C.exhaustThrottle * gas) * GRAPHICS.particles;
+    this.smokeAcc += perPipe * car.exhausts.length * dt;
+    if (this.smokeAcc < 1) return;
+    const t = car.body.translation();
+    const r = car.body.rotation();
+    const v = car.body.linvel();
+    const q = this._quat.set(r.x, r.y, r.z, r.w);
+    const back = this._fwd.set(-1, 0, 0).applyQuaternion(q);
+    const p = this._p;
+    while (this.smokeAcc >= 1) {
+      this.smokeAcc -= 1;
+      const tip = car.exhausts[(Math.random() * car.exhausts.length) | 0];
+      p.copy(tip).applyQuaternion(q);
+      const sp = 1 + 1.8 * gas + Math.random() * 0.6;   // ulospuhallus (m/s)
+      this.smoke.spawn(
+        t.x + p.x, t.y + p.y, t.z + p.z,
+        v.x * 0.55 + back.x * sp + rnd(-0.25, 0.25), v.y * 0.55 + back.y * sp + rnd(0, 0.35), v.z * 0.55 + back.z * sp + rnd(-0.25, 0.25),
+        rnd(...C.exhaustLife), rnd(...C.exhaustSize) * (1 + 0.5 * gas), this.smokeColor,
+      );
+    }
   }
 
   /** Lisää pölyä auton renkaista. Kutsutaan kerran ruudunpäivityksessä. */
@@ -277,5 +328,6 @@ export class DustSystem {
     const { _m, _q, _e, _p, _s } = this;
     this.dust.update(dt, cameraPos, _m, _q, _e, _p, _s);
     this.debris.update(dt, cameraPos, _m, _q, _e, _p, _s);
+    this.smoke?.update(dt, cameraPos, _m, _q, _e, _p, _s);
   }
 }

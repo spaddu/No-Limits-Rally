@@ -301,7 +301,7 @@ function numberTexture() {
  *   brakes  levikkeet ja leveät helmat              weight   hiilikuitukonepelti ja -katto
  *   wing    kaksitasoinen jättisiipi (vakiona yksitasoinen)   (tyres = valkoiset vanteet)
  */
-export function buildSuperWrcBody({ add, tagPart = () => {}, glass, headlight, taillight }, C, M, parts = []) {
+export function buildSuperWrcBody({ add, tagPart = () => {}, exhaust = () => {}, glass, headlight, taillight }, C, M, parts = []) {
   const V = (x, y, z) => new THREE.Vector3(x, y, z);
   const has = (id) => parts.includes(id);
   const WX = C.wheelX;
@@ -461,10 +461,12 @@ export function buildSuperWrcBody({ add, tagPart = () => {}, glass, headlight, t
       const x = tailX(-0.22, z);
       add(new THREE.CylinderGeometry(0.08, 0.08, 0.22, 12).rotateZ(Math.PI / 2), chrome, x, -0.22, z);
       add(new THREE.CylinderGeometry(0.058, 0.058, 0.02, 12).rotateZ(Math.PI / 2), black, x - 0.11, -0.22, z);
+      exhaust(x - 0.12, -0.22, z);
     }
     tagPart(null);
   } else {
     add(new THREE.CylinderGeometry(0.07, 0.07, 0.18, 10).rotateZ(Math.PI / 2), chrome, ex, -0.22, 0.6);
+    exhaust(ex - 0.1, -0.22, 0.6);
   }
 
   // --- Viritysosat -----------------------------------------------------------

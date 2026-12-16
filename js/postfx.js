@@ -87,6 +87,17 @@ export class PostFX {
     const scale = mobile ? 0.35 : 0.5;
     this.bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth * scale, innerHeight * scale), 0.25, 0.4, 1.0);
     this.bloomScale = scale;
+    // Turvaverkko: virheellinen pikseli (NaN tai ääretön) ei saa levitä bloomin sumennuksessa
+    // koko ruudulle (musta näkymä). Hehkuun otetaan vain järkevät arvot.
+    const hp = this.bloom.materialHighPassFilter;
+    hp.fragmentShader = hp.fragmentShader.replace(
+      'vec4 texel = texture2D( tDiffuse, vUv );',
+      `vec4 texel = texture2D( tDiffuse, vUv );
+      if ( !( texel.r >= 0.0 && texel.r < 1000.0 ) ) texel.r = 0.0;
+      if ( !( texel.g >= 0.0 && texel.g < 1000.0 ) ) texel.g = 0.0;
+      if ( !( texel.b >= 0.0 && texel.b < 1000.0 ) ) texel.b = 0.0;`,
+    );
+    hp.needsUpdate = true;
     this.output = new ShaderPass(GradeShader);
     this.composer.addPass(this.renderPass);
     this.composer.addPass(this.bloom);

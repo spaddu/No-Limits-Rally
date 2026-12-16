@@ -134,7 +134,7 @@ function numberTexture() {
  *   brakes  levikkeet ja leveät helmat       weight   musta konepelti ja vauhtiraidat
  *   wing    iso takasiipi (vakiona vain kattospoileri)   (tyres = tummat vanteet: addWrcRim)
  */
-export function buildWrcBody({ add, tagPart = () => {}, paint, dark, glass, headlight, taillight }, C, M, parts = []) {
+export function buildWrcBody({ add, tagPart = () => {}, exhaust = () => {}, paint, dark, glass, headlight, taillight }, C, M, parts = []) {
   const V = (x, y, z) => new THREE.Vector3(x, y, z);
   const has = (id) => parts.includes(id);
   const bodyMat = mat(M.body ?? '#25272c', { roughness: 0.4, metalness: 0.15 });
@@ -260,10 +260,12 @@ export function buildWrcBody({ add, tagPart = () => {}, paint, dark, glass, head
     for (const z of [0.5, 0.72]) {
       add(new THREE.CylinderGeometry(0.078, 0.078, 0.2, 10).rotateZ(Math.PI / 2), chrome, -2.08, -0.24, z);
       add(new THREE.CylinderGeometry(0.056, 0.056, 0.02, 10).rotateZ(Math.PI / 2), mat('#0c0c0e'), -2.18, -0.24, z);
+      exhaust(-2.19, -0.24, z);
     }
     tagPart(null);
   } else {
     add(new THREE.CylinderGeometry(0.07, 0.07, 0.16, 8).rotateZ(Math.PI / 2), chrome, -2.06, -0.24, 0.62);
+    exhaust(-2.15, -0.24, 0.62);
   }
   const bar = add(new THREE.BoxGeometry(0.03, 0.1, 0.03), mat('#e0261e'), -2.03, -0.3, -0.5);  // hinaussilmukka
   bar.rotation.z = 0.2;

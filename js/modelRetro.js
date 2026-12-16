@@ -95,7 +95,7 @@ function raceNumberTexture() {
  *   brakes  levikkeet ja leveät helmat       weight   hiilikuitukonepelti
  *   (tyres = vanteet: addRetroRim, wing = takasiipi: upgrades.js)
  */
-export function buildRetroBody({ add, tagPart = () => {}, paint, dark, glass, headlight, taillight }, C, M, parts = []) {
+export function buildRetroBody({ add, tagPart = () => {}, exhaust = () => {}, paint, dark, glass, headlight, taillight }, C, M, parts = []) {
   const V = (x, y, z) => new THREE.Vector3(x, y, z);
   const has = (id) => parts.includes(id);
   const accent = mat(M.accent ?? '#c51f2a', { roughness: 0.45 });
@@ -261,10 +261,12 @@ export function buildRetroBody({ add, tagPart = () => {}, paint, dark, glass, he
     for (const z of [0.44, 0.64]) {
       add(new THREE.CylinderGeometry(0.068, 0.068, 0.24, 10).rotateZ(Math.PI / 2), chrome, -2.1, -0.42, z);
       add(new THREE.CylinderGeometry(0.048, 0.048, 0.02, 10).rotateZ(Math.PI / 2), dark, -2.22, -0.42, z);
+      exhaust(-2.23, -0.42, z);
     }
     tagPart(null);
   } else {
     add(new THREE.CylinderGeometry(0.05, 0.05, 0.2, 8).rotateZ(Math.PI / 2), chrome, -2.08, -0.42, 0.55); // pakoputki
+    exhaust(-2.19, -0.42, 0.55);
   }
 
   // Levikkeet ja leveät helmat (jarrupaketti): korin väriset lokasuojien levikkeet pyöränkaarille

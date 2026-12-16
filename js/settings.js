@@ -22,6 +22,7 @@ export const GRAPHICS_PRESETS = {
     roadside: true,      // tienvarren ruohotupsut ja pikkukivet (roadside.js)
     antialias: false,     // reunanpehmennys (MSAA); vaihtuu vasta kun peli käynnistetään uudelleen
     particles: 0.5,       // pölyn ja sorahiukkasten määrän kerroin (dust.js)
+    exhaust: false,       // pakokaasu pakoputkista (dust.js)
     lambert: true,        // kevyemmät materiaalit (lowMaterials.js); vaihtuu seuraavalla radalla
     opaqueWater: true,    // järvi/meri läpinäkymättömänä (läpikuultava pinta on raskas pikseleille)
     treeDensity: 0.7,     // puiden määrän kerroin (osa puista jätetään pois, myös törmäysmuodot)
@@ -42,6 +43,7 @@ export const GRAPHICS_PRESETS = {
     roadside: true,
     antialias: true,
     particles: 1,
+    exhaust: true,
     lambert: false,
     opaqueWater: false,
     treeDensity: 1,
@@ -62,6 +64,7 @@ export const GRAPHICS_PRESETS = {
     roadside: true,
     antialias: true,
     particles: 1,
+    exhaust: true,
     lambert: false,
     opaqueWater: false,
     treeDensity: 1,
@@ -80,8 +83,8 @@ function loadPreset() {
   return DEFAULT_PRESET;
 }
 
-const pick = ({ postFx, bloom, shadows, pixelRatio, drawDistance, fogVisibility, clouds, roadside, antialias, particles, lambert, opaqueWater, treeDensity, roadsideDensity, instanceCell }) =>
-  ({ postFx, bloom, shadows, pixelRatio, drawDistance, fogVisibility, clouds, roadside, antialias, particles, lambert, opaqueWater, treeDensity, roadsideDensity, instanceCell });
+const pick = ({ postFx, bloom, shadows, pixelRatio, drawDistance, fogVisibility, clouds, roadside, antialias, particles, exhaust, lambert, opaqueWater, treeDensity, roadsideDensity, instanceCell }) =>
+  ({ postFx, bloom, shadows, pixelRatio, drawDistance, fogVisibility, clouds, roadside, antialias, particles, exhaust, lambert, opaqueWater, treeDensity, roadsideDensity, instanceCell });
 
 /** Valittu taso ('low' | 'medium' | 'high'). */
 export let graphicsPreset = loadPreset();

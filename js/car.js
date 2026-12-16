@@ -220,6 +220,9 @@ export class Car {
     // Viritysosien kappaleet merkitään (userData.part), jotta Tune car -näkymä voi korostaa ne
     let partTag = null;
     const tagPart = (id) => { partTag = id; };
+    // Pakoputkien suuaukot auton koordinaatistossa (pakokaasu, dust.js emitExhaust)
+    const exhausts = (this.exhausts = []);
+    const exhaust = (x, y, z) => exhausts.push(new THREE.Vector3(x, y, z));
     const add = (geo, material, x, y, z) => {
       const m = new THREE.Mesh(geo, material);
       m.position.set(x, y, z);
@@ -232,16 +235,16 @@ export class Car {
 
     if (M.style === 'hatch') {
       // Oma tarkempi malli (js/modelHatch.js)
-      buildHatchBody({ add, tagPart, paint, dark, glass, headlight, taillight, brakelight }, C, this.upgrades);
+      buildHatchBody({ add, tagPart, exhaust, paint, dark, glass, headlight, taillight, brakelight }, C, this.upgrades);
     } else if (M.style === 'retro') {
       // 70-luvun ralli-sedan (js/modelRetro.js)
-      buildRetroBody({ add, tagPart, paint, dark, glass, headlight, taillight }, C, M, this.upgrades);
+      buildRetroBody({ add, tagPart, exhaust, paint, dark, glass, headlight, taillight }, C, M, this.upgrades);
     } else if (M.style === 'wrc') {
       // Rally1-tyylinen kilpa-auto (js/modelWrc.js)
-      buildWrcBody({ add, tagPart, paint, dark, glass, headlight, taillight }, C, M, this.upgrades);
+      buildWrcBody({ add, tagPart, exhaust, paint, dark, glass, headlight, taillight }, C, M, this.upgrades);
     } else if (M.style === 'superwrc') {
       // Super WRC: Rally1-tyylinen viistoperäsedan (js/modelSuperWrc.js)
-      buildSuperWrcBody({ add, tagPart, glass, headlight, taillight }, C, M, this.upgrades);
+      buildSuperWrcBody({ add, tagPart, exhaust, glass, headlight, taillight }, C, M, this.upgrades);
     } else {
       const h = C.chassisHalf;
       // Kori
