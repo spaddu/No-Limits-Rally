@@ -252,7 +252,7 @@ export const CARS = [
         maxSpeed: 30,                 // m/s (~115 km/h)
         maxReverseSpeed: 15,
 
-        brake: 70,
+        brake: 60,
         coastBrake: 1.2,              // hidastuu itsestään kun kaasu ei ole pohjassa
         holdBrake: 40,                // pitää auton paikallaan rinteessä
         handbrake: 50,
@@ -308,7 +308,7 @@ export const CARS = [
     drive: 'All-wheel drive',
     description: 'The ultimate rally machine: wild power and huge grip.',
     color: '#ff6a10',   // valikon korostusväri (kori on musta)
-    price: 75000,
+    price: 40000,
     requires: 'wrc',
     // body = kori ja katto, stripe = oranssit raidat, color = valkoiset raidat (js/modelSuperWrc.js)
     model: { style: 'superwrc', body: '#585858', stripe: '#ff6a10', color: '#f6f6f2' },
@@ -356,9 +356,9 @@ export const CARS = [
         holdBrake: 40,                // pitää auton paikallaan rinteessä
         handbrake: 50,
 
-        maxSteer: 0.58,               // rad paikallaan
+        maxSteer: 0.57,               // rad paikallaan
         minSteer: 0.1,                // rad vähintään
-        steerFalloff: 25,             // m/s; kääntökulma puolittuu tällä nopeudella
+        steerFalloff: 20,             // m/s; kääntökulma puolittuu tällä nopeudella
         steerSpeed: 8,
 
         airLevel: 4000,               // Nm, ilmassa auto oikaisee itseään

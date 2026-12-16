@@ -25,7 +25,7 @@ export const PARTS = [
     price_fwd: 1000,
     price_rwd: 2600,
     price_awd: 5200,
-    price_super: 10400,
+    price_super: 5200,
     icon: 'engine',
     apply(C) { mul(C, 'maxSpeed', 1.06); },
   },
@@ -37,7 +37,7 @@ export const PARTS = [
     price_fwd: 900,
     price_rwd: 2200,
     price_awd: 4200,
-    price_super: 8400,
+    price_super: 4200,
     icon: 'gearbox',
     apply(C) { mul(C, 'engineForce', 1.12); },
   },
@@ -49,7 +49,7 @@ export const PARTS = [
     price_fwd: 600,
     price_rwd: 1400,
     price_awd: 3000,
-    price_super: 6000,
+    price_super: 3000,
     icon: 'tyres',
     apply(C) {
       mul(C, 'frictionFront', 1.06);
@@ -65,7 +65,7 @@ export const PARTS = [
     price_fwd: 500,
     price_rwd: 1200,
     price_awd: 3000,
-    price_super: 6000,
+    price_super: 3000,
     icon: 'brakes',
     apply(C) { mul(C, 'brake', 1.3); mul(C, 'handbrake', 1.1); },
   },
@@ -77,7 +77,7 @@ export const PARTS = [
     price_fwd: 800,
     price_rwd: 2000,
     price_awd: 4200,
-    price_super: 8400,
+    price_super: 4200,
     icon: 'wing',
     apply(C) {
       C.slide = { ...(C.slide ?? {}) };
@@ -93,7 +93,7 @@ export const PARTS = [
     price_fwd: 1000,
     price_rwd: 2200,
     price_awd: 4700,
-    price_super: 9400,
+    price_super: 4700,
     icon: 'weight',
     apply(C) { mul(C, 'mass', 0.93); },
   },
