@@ -308,7 +308,7 @@ export const CARS = [
     drive: 'All-wheel drive',
     description: 'The ultimate rally machine: wild power and huge grip.',
     color: '#ff6a10',   // valikon korostusväri (kori on musta)
-    price: 40000,
+    price: 35000,
     requires: 'wrc',
     // body = kori ja katto, stripe = oranssit raidat, color = valkoiset raidat (js/modelSuperWrc.js)
     model: { style: 'superwrc', body: '#585858', stripe: '#ff6a10', color: '#f6f6f2' },
