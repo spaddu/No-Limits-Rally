@@ -27,15 +27,15 @@ export function neptuneColorFn() {
   return (col, t) => {
     const p = patchNoise(t.x * 0.018, t.z * 0.018) * 0.5 + 0.5;
     col.copy(cIceA).lerp(cIceB, smoothstep(0.35, 0.75, p));
-    col.lerp(cLow, smoothstep(0, -12, t.h) * 0.6);
-    col.lerp(cHigh, smoothstep(18, 45, t.h) * 0.7);
+    col.lerp(cLow, smoothstep(-8, -24, t.h) * 0.5);
+    col.lerp(cHigh, smoothstep(55, 85, t.h) * 0.7);
     // Jyrkät rinteet: tummaa sinistä ja sinivihreitä juovia
     const steep = smoothstep(0.9, 0.62, t.slope);
     const band = bandNoise(t.x * 0.02, t.z * 0.02) * 0.5 + 0.5;
     col.lerp(cCliff, steep);
     col.lerp(cTeal, steep * smoothstep(0.45, 0.7, band) * 0.8);
     col.lerp(cCliffDeep, smoothstep(0.62, 0.38, t.slope) * 0.7);
-    col.lerp(cFrost, smoothstep(40, 75, t.h) * 0.75);
+    col.lerp(cFrost, smoothstep(80, 120, t.h) * 0.75);
     // Tien varsi
     col.lerp(cWorn, smoothstep(t.flat + 6, t.flat + 1, t.rd) * 0.75);
     col.lerp(cVerge, smoothstep(t.flat + 0.8, t.flat - 0.4, t.rd));
