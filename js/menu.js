@@ -15,7 +15,8 @@ import { hasNewParts, applyUpgrades } from './upgrades.js';
 import { INGAME_MUSIC_KEY } from './audio.js';
 import { UpgradeView } from './upgradeView.js';
 import { ads } from './ads.js';
-import { getProgress, newUnlocks, isNew, markSeen, countryCode, carLockText, buyCar, BONUS_TRACK } from './progression.js';
+import { getProgress, newUnlocks, isNew, markSeen, countryCode, carLockText, buyCar, BONUS_TRACK, UNLOCKS } from './progression.js';
+const UNLOCKS_BONUS = UNLOCKS.bonus;
 
 const NEW_BADGE = '<span class="new-badge">New</span>';
 const UNLOCK_TEXT = { country: 'New country unlocked', car: 'New car unlocked', stage: 'New stage unlocked' };
@@ -301,7 +302,30 @@ export class Menu {
       const card = document.createElement('button');
       card.type = 'button';
       card.className = TRACKS[i].bonus ? 'card stage-card bonus-track' : 'card stage-card';
-      card.innerHTML = `
+      // Bonuspätkä: leveä kortti (kuva, iso reittikartta, tiedot), muut tavallisia kortteja
+      if (t.bonus) card.innerHTML = `
+        <div class="bonus-ribbon"><span>★ Bonus stage ★</span></div>
+        <div class="thumb" style="--c:${t.color}">
+          <span class="ss">★ Bonus</span>${NEW_BADGE}
+          <span class="card-stars"></span>
+          <span class="card-trophy">${trophyHtml()}</span>
+          <span class="lock-badge"></span>
+        </div>
+        <div class="bonus-map">
+          <span class="bonus-label">Track map</span>
+          ${routeSvg(t.road.points)}
+          <span class="bonus-map-meta"><span class="surface">${SURFACE[t.theme] ?? 'Gravel'}</span><span>${km(this.stageLength(i))}</span></span>
+        </div>
+        <div class="card-body">
+          <div class="card-name">${t.name}</div>
+          <div class="bonus-sub">Reward for all ${UNLOCKS_BONUS} stars</div>
+          <div class="card-desc">${t.description}</div>
+          <div class="bonus-rows">
+            <div class="card-meta"><span class="surface">Best time</span><span class="best"></span></div>
+            <div class="next-star"></div>
+          </div>
+        </div>`;
+      else card.innerHTML = `
         <div class="thumb" style="--c:${t.color}"><span class="route-map">${routeSvg(t.road.points)}</span>
           <span class="ss">${TRACKS[i].bonus ? '★ Bonus' : `SS ${this.stageNum(i)}`}</span>${NEW_BADGE}
           <span class="len">${km(this.stageLength(i))}</span>

@@ -5176,13 +5176,225 @@ body.devcam .ad-banner { display: none !important; }
   margin: -0.2em 0;
 }
 
-/* Bonuspätkän ratakortti keskelle (ainoa kortti näkyvissä) */
+/* ------------------------------------- Bonuspätkän leveä ratakortti (menu.js) */
+/* Koko levyinen kortti: nauha ylhäällä, kuva | iso reittikartta | tiedot */
 .stage-card.bonus-track {
-  grid-column: 2;
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr) minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  gap: 0 12px;
+  padding: 0 12px 12px;
+  background:
+    linear-gradient(180deg, rgba(255, 194, 26, 0.08), rgba(255, 194, 26, 0.02)),
+    rgba(255, 255, 255, 0.04);
+  box-shadow: inset 0 0 0 1px rgba(255, 194, 26, 0.45);
 }
 
+.stage-card.bonus-track[hidden] {
+  display: none;   /* display: grid ei saa ohittaa piilotusta (näkyy vain bonusrivi valittuna) */
+}
+
+.stage-card.bonus-track.selected {
+  box-shadow: inset 0 0 0 2px var(--rally), inset 0 -80px 80px -50px rgba(255, 194, 26, 0.16);
+  transform: none;
+}
+
+/* Nauha: "★ Bonus stage ★" viivojen keskellä */
+.bonus-ribbon {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 0 -12px 10px;
+}
+
+.bonus-ribbon::before,
+.bonus-ribbon::after {
+  content: '';
+  flex: 1;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, rgba(255, 194, 26, 0.6));
+}
+
+.bonus-ribbon::after {
+  background: linear-gradient(90deg, rgba(255, 194, 26, 0.6), transparent);
+}
+
+.bonus-ribbon span {
+  padding: 4px 22px 3px;
+  background: var(--rally);
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  clip-path: polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%);
+}
+
+.stage-card.bonus-track .thumb {
+  height: auto;
+  min-height: 190px;
+}
+
+.stage-card.bonus-track .card-trophy {
+  width: 96px;
+  height: 96px;
+}
+
+/* Iso reittikartta omassa paneelissaan */
+.bonus-map {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 190px;
+  padding: 8px 10px;
+  background:
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.05) 0 1px, transparent 1px 18px),
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.05) 0 1px, transparent 1px 18px),
+    rgba(0, 0, 0, 0.42);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+}
+
+.bonus-map svg {
+  flex: 1 1 0;
+  width: 100%;
+  height: 0;          /* korkeus vain jäljellä olevasta tilasta (neliö-SVG ei venytä korttia) */
+  min-height: 60px;
+  margin: 4px 0;
+  filter: drop-shadow(0 0 6px rgba(120, 200, 255, 0.45));
+}
+
+.bonus-label {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  opacity: 0.6;
+}
+
+.bonus-map-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.bonus-map-meta .surface {
+  padding: 2px 7px 1px;
+  background: rgba(80, 160, 230, 0.35);
+  box-shadow: inset 0 0 0 1px rgba(140, 200, 255, 0.5);
+}
+
+/* Tiedot */
+.stage-card.bonus-track .card-body {
+  padding: 2px 2px 0;
+  min-width: 0;
+}
+
+.stage-card.bonus-track .card-name {
+  font-size: 32px;
+}
+
+.bonus-sub {
+  margin-top: 4px;
+  color: var(--rally);
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.stage-card.bonus-track .card-desc {
+  -webkit-line-clamp: 3;
+}
+
+.bonus-rows {
+  margin-top: auto;
+}
+
+.stage-card.bonus-track .card-meta .surface {
+  font-size: 13px;
+}
+
+/* Matala näyttö (pieni läppäri vaakana, puhelin vaakana): matalampi kortti, kuvaus piiloon */
+@media (max-height: 800px) {
+  .stage-card.bonus-track .thumb,
+  .bonus-map {
+    min-height: 150px;
+  }
+  .bonus-ribbon {
+    margin-bottom: 8px;
+  }
+  .bonus-ribbon span {
+    font-size: 13px;
+    padding: 3px 18px 2px;
+  }
+}
+
+@media (max-height: 680px) {
+  .stage-card.bonus-track .thumb,
+  .bonus-map {
+    min-height: 128px;
+  }
+  .stage-card.bonus-track .card-name {
+    font-size: 26px;
+  }
+  .stage-card.bonus-track .card-desc {
+    -webkit-line-clamp: 2;
+  }
+  .bonus-ribbon {
+    margin-bottom: 6px;
+  }
+}
+
+@media (max-height: 520px) {
+  .stage-card.bonus-track .card-desc,
+  .bonus-sub {
+    display: none;
+  }
+  .stage-card.bonus-track .thumb,
+  .bonus-map {
+    min-height: 96px;
+  }
+  .bonus-ribbon span {
+    font-size: 12px;
+    padding: 3px 16px 2px;
+  }
+}
+
+/* Kapea pystynäyttö: kuva koko leveydeltä, kartta ja tiedot sen alla rinnakkain */
 @media (max-width: 760px) and (min-height: 521px) {
   .stage-card.bonus-track {
-    grid-column: auto;
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+    grid-template-rows: auto auto 1fr;
+    gap: 10px 10px;
+  }
+  .bonus-ribbon {
+    margin-bottom: 0;
+  }
+  .stage-card.bonus-track .thumb {
+    grid-column: 1 / -1;
+    min-height: 0;
+    aspect-ratio: 16 / 8;
+  }
+  .bonus-map {
+    min-height: 0;
+  }
+  .stage-card.bonus-track .card-name {
+    font-size: 24px;
+  }
+  .stage-card.bonus-track .card-desc {
+    display: none;
+  }
+  .bonus-map-meta {
+    flex-wrap: wrap;
+    gap: 4px;
+    font-size: 11px;
+    white-space: nowrap;
   }
 }

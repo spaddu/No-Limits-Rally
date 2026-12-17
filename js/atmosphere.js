@@ -245,6 +245,7 @@ const SKY_FRAG = /* glsl */ `
   uniform vec3 uAuroraColor, uAuroraTop;
   uniform float uAuroraStrength, uAuroraHeight, uAuroraTall, uAuroraSpeed, uAuroraCover, uAuroraGlow;
   uniform vec3 uAuroraGlowColor;
+  uniform sampler2D uAuroraTex;
   varying vec3 vDir;
   ${GLOW_GLSL}
 
@@ -293,15 +294,52 @@ const SKY_FRAG = /* glsl */ `
       sunDisc *= 1.0 - cov;
     }
     #endif
-    // Revontulet: verhot taivaanrannan yllä. Kohina lasketaan suunnan ympyräkoordinaateista
-    // (ei saumaa), verhon alareuna on terävä ja kirkas, ylöspäin valo hiipuu ja väri vaihtuu.
+    // Revontulet: punahohde lasketaan tässä, verhot luetaan valmiiksi lasketusta tekstuurista
+    // (AURORA_FRAG, Sky.bakeAurora): taivaan pikseleille vain yksi tekstuurihaku.
     #ifdef AURORA
     if (h > 0.0) {
-      vec2 q = normalize(d.xz + vec2(1e-5));
-      float t = uTime * uAuroraSpeed;
-      float el = asin(clamp(h, 0.0, 1.0));
-      // Punainen hohde koko taivaalla (myös verhojen väleissä), voimakkain matalalla
       sky += uAuroraGlowColor * uAuroraGlow * smoothstep(0.0, 0.08, h) * (0.55 + 0.45 * (1.0 - smoothstep(0.1, 0.9, h)));
+      float az = atan(d.z, d.x);
+      float el = asin(clamp(h, 0.0, 1.0));
+      sky += texture2D(uAuroraTex, vec2(az / 6.2831853 + 0.5, el / 1.5707963)).rgb * smoothstep(0.0, 0.05, h);
+    }
+    #endif
+    gl_FragColor = vec4(sky + uSunColor * sunDisc * uSunBright, 1.0);
+  }
+`;
+
+
+/**
+ * Revontulten verhot tekstuuriin (Sky.bakeAurora): x = suunta (atsimuutti, 0…1 = -π…π),
+ * y = korkeus horisontista (0…90°). Raskas kohina lasketaan vain tekstuurin pikseleille.
+ */
+const AURORA_FRAG = /* glsl */ `
+  uniform vec3 uAuroraColor, uAuroraTop;
+  uniform float uAuroraStrength, uAuroraHeight, uAuroraTall, uAuroraSpeed, uAuroraCover, uTime;
+  varying vec2 vUv;
+  float hash(vec2 p) {
+    p = fract(p * vec2(123.34, 456.21));
+    p += dot(p, p + 45.32);
+    return fract(p.x * p.y);
+  }
+  float vnoise(vec2 p) {
+    vec2 i = floor(p), f = fract(p);
+    vec2 u = f * f * (3.0 - 2.0 * f);
+    return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x),
+               mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y);
+  }
+  float fbm(vec2 p) {
+    float v = 0.0, a = 0.5;
+    mat2 r = mat2(1.6, 1.2, -1.2, 1.6);
+    for (int i = 0; i < 5; i++) { v += a * vnoise(p); p = r * p; a *= 0.5; }
+    return v;
+  }
+  void main() {
+    float azi = (vUv.x - 0.5) * 6.2831853;
+    vec2 q = vec2(cos(azi), sin(azi));
+    float el = vUv.y * 1.5707963;
+    float t = uTime * uAuroraSpeed;
+    vec3 col = vec3(0.0);
       // Verhoja useassa kerroksessa eri korkeuksilla: täyttävät taivaan
       for (int L = 0; L < 3; L++) {
         float fl = float(L);
@@ -319,12 +357,14 @@ const SKY_FRAG = /* glsl */ `
         float edge = exp(-abs(above) / 0.008) * 0.5;   // kirkas alareuna
         float a = band * (vert * (0.3 + 0.9 * rays * rays) + edge * rays) * uAuroraStrength * (1.0 - fl * 0.22);
         vec3 ac = mix(uAuroraColor, uAuroraTop, clamp(above / (tall * 2.2), 0.0, 1.0));
-        sky += ac * a * smoothstep(0.0, 0.05, h);
+        col += ac * a;
       }
-    }
-    #endif
-    gl_FragColor = vec4(sky + uSunColor * sunDisc * uSunBright, 1.0);
+    gl_FragColor = vec4(col, 1.0);
   }
+`;
+const AURORA_VERT = /* glsl */ `
+  varying vec2 vUv;
+  void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }
 `;
 
 /**
@@ -365,6 +405,7 @@ export class Sky {
       uAuroraCover: { value: atmo.aurora?.cover ?? 0.5 },
       uAuroraGlow: { value: atmo.aurora?.glow ?? 0 },
       uAuroraGlowColor: { value: col(atmo.aurora?.glowColor ?? '#ff2040') },
+      uAuroraTex: { value: null },
     };
     this.mesh = new THREE.Mesh(
       new THREE.SphereGeometry(radius, 48, 24),
@@ -376,6 +417,7 @@ export class Sky {
     this.clouds = GRAPHICS.clouds && Cl.cover > 0;   // settings.js; ilman pilviä kohinaa ei lasketa lainkaan
     if (this.clouds) this.mesh.material.defines.CLOUDS = '';
     if (atmo.aurora) this.mesh.material.defines.AURORA = '';
+    this.aurora = !!atmo.aurora;
     this.mesh.renderOrder = -1000;
     this.mesh.frustumCulled = false;
     scene.add(this.mesh);
@@ -422,6 +464,55 @@ export class Sky {
     renderer.setRenderTarget(prev);
     FOG_GLOW.fogSkyTex.value = this.rt.texture;
     FOG_GLOW.fogFar.value = camera.far;
+    if (this.aurora) this.bakeAurora(renderer);
+  }
+
+  /**
+   * Revontulet tekstuuriin. Ensimmäisellä kerralla koko tekstuuri; sen jälkeen (High,
+   * kun aaltoilu on päällä) yksi kapea kaistale ruutua kohti, joten verhot liikkuvat hitaasti
+   * ilman että raskasta kohinaa lasketaan joka ruudussa. Vain High (settings.js auroraMotion);
+   * Low ja Medium: lasketaan kerran.
+   */
+  bakeAurora(renderer) {
+    const W = 2048, H = 512, STRIPS = 32;
+    if (!this.auroraRT) {
+      this.auroraRT = new THREE.WebGLRenderTarget(W, H, {
+        type: THREE.HalfFloatType, depthBuffer: false, generateMipmaps: false,
+        minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping,
+      });
+      const u = this.uniforms;
+      this.auroraMat = new THREE.ShaderMaterial({
+        uniforms: {
+          uAuroraColor: u.uAuroraColor, uAuroraTop: u.uAuroraTop, uAuroraStrength: u.uAuroraStrength,
+          uAuroraHeight: u.uAuroraHeight, uAuroraTall: u.uAuroraTall, uAuroraSpeed: u.uAuroraSpeed,
+          uAuroraCover: u.uAuroraCover, uTime: u.uTime,
+        },
+        vertexShader: AURORA_VERT, fragmentShader: AURORA_FRAG, depthTest: false, depthWrite: false,
+      });
+      this.auroraScene = new THREE.Scene();
+      const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.auroraMat);
+      quad.frustumCulled = false;
+      this.auroraScene.add(quad);
+      this.auroraCam = new THREE.Camera();
+      this.auroraStrip = -1;   // -1 = koko tekstuuri
+      this.uniforms.uAuroraTex.value = this.auroraRT.texture;
+    } else if (!GRAPHICS.auroraMotion || !(this.uniforms.uAuroraSpeed.value > 0)) {
+      return;   // Low ja Medium (settings.js auroraMotion) tai speed 0: paikallaan
+    }
+    const prev = renderer.getRenderTarget();
+    const prevScissor = renderer.getScissorTest();
+    renderer.setRenderTarget(this.auroraRT);
+    if (this.auroraStrip >= 0) {
+      const w = W / STRIPS;
+      this.auroraRT.scissor.set(this.auroraStrip * w, 0, w, H);
+      this.auroraRT.scissorTest = true;
+      renderer.setRenderTarget(this.auroraRT);
+    }
+    renderer.render(this.auroraScene, this.auroraCam);
+    this.auroraRT.scissorTest = false;
+    renderer.setRenderTarget(prev);
+    renderer.setScissorTest(prevScissor);
+    this.auroraStrip = (this.auroraStrip + 1) % STRIPS;
   }
 
   /** Pilvet päälle tai pois (grafiikkataso, settings.js). */
@@ -439,6 +530,8 @@ export class Sky {
   dispose() {
     this.rt?.dispose();
     this.fogMaterial?.dispose();
+    this.auroraRT?.dispose();
+    this.auroraMat?.dispose();
   }
 
   update(dt, camera) {
