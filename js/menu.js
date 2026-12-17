@@ -38,6 +38,7 @@ const SURFACE = {
   arizona: 'Gravel · Rock',
   tropical: 'Sand · Gravel',
   highlands: 'Gravel',
+  neptune: 'Ice gravel',
 };
 
 /** Pieni SVG-kuva reitin muodosta. */

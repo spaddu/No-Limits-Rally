@@ -15,6 +15,7 @@ import { planDesert, desertColorFn, buildDesert } from './sceneryEGY.js';
 import { planArizona, arizonaColorFn, buildArizona, arizonaPads } from './sceneryUSA.js';
 import { planTropical, tropicalColorFn, buildTropical } from './sceneryBAH.js';
 import { planScotland, scotlandColorFn, buildScotland, scotlandPads } from './scenerySCO.js';
+import { planNeptune, neptuneColorFn, buildNeptune } from './sceneryNEP.js';
 
 /** Suomalaisen metsän maaston väritys (Harjun kierre alkuperäisenä); layout = hakkuuaukeat ja pellot. */
 function forestColorFn(layout) {
@@ -188,5 +189,27 @@ export const THEMES = {
     pads: scotlandPads,       // mökkien ja linnan tasanteet
     terrainColor: (layout) => scotlandColorFn(layout),
     build: buildScotland,
+  },
+
+  // --- Neptunus (bonuspätkä) ----------------------------------------------------------
+  // Tumma taivas, siniset ja sinivihreät jääpiikit. Maasto: tools/neptuneTerrain.mjs.
+  neptune: {
+    atmosphere: 'neptuneNight',
+    roadside: {
+      items: [
+        { type: 'stone', perMeter: 0.9, colors: ['#5d8fbd', '#3f72a3', '#8cc3dc', '#3a9aa6'], size: [0.15, 0.5], band: [0, 4] },
+      ],
+    },
+    // Tumma sinertävä jääsora (erottuu vaaleasta maastosta)
+    road: ['#8496a8', '#6f8295', '#7d90a3', '#76899c', '#7d90a3', '#6f8295', '#8496a8'],
+    dust: {
+      road: ['#e2eef7', '#d3e5f2', '#eef6fb'],
+      offroad: ['#cfe6f2', '#bcdbeb', '#e0f0f8'],
+      roadBits: ['#8ea9bf', '#a0bbcf', '#7d98ae'],
+      offroadBits: ['#5d8fbd', '#3a9aa6', '#9fd8ec'],
+    },
+    plan: planNeptune,
+    terrainColor: () => neptuneColorFn(),
+    build: buildNeptune,
   },
 };

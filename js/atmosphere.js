@@ -107,6 +107,18 @@ export const ATMOSPHERES = {
     vignette: { offset: 1.0, darkness: 0.36 },
     grade: { saturation: 1.12, tint: '#fafcff' },
   },
+  // Neptunus: tumma avaruustaivas, kylmä sininen valo kuin kuunvalo (ei tähtiä)
+  neptuneNight: {
+    sun: { color: '#c4d6ff', intensity: 3.0, elevation: 30, azimuth: 215 },
+    hemi: { sky: '#86a8de', ground: '#1d3a5c', intensity: 1.25 },
+    sky: { zenith: '#040a1e', horizon: '#24497a', gradient: 0.65, glow: '#3f6fc0', glowWide: 0.22, glowTight: 0.35, sunSize: 3.0, sunBright: 2.4 },
+    clouds: { cover: 0, softness: 0.2, opacity: 0.9, scale: 0.8, lit: '#ffffff', shade: '#c4d2e2', wind: [0.01, 0.004] },
+    fog: { visibility: 520 },
+    exposure: 1.0,
+    bloom: { strength: 0.3, radius: 0.45, threshold: 1.0 },
+    vignette: { offset: 1.0, darkness: 0.4 },
+    grade: { saturation: 1.1, tint: '#eef4ff' },
+  },
 };
 
 /** Yhdistää teeman asetukset ja radan muutokset (track.env). Palauttaa uuden olion. */

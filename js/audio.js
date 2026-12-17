@@ -56,7 +56,7 @@ const SURFACES = {
   gravel: { crunchFreq: 1900, crunchQ: 0.9, crunch: 1, hiss: 0.12, slideFreq: 900 },
   sand: { crunchFreq: 950, crunchQ: 0.55, crunch: 0.45, hiss: 0.55, slideFreq: 600 },
 };
-const THEME_SURFACE = { forest: 'gravel', tuscany: 'gravel', arizona: 'gravel', desert: 'sand', tropical: 'sand', highlands: 'gravel' };
+const THEME_SURFACE = { forest: 'gravel', tuscany: 'gravel', arizona: 'gravel', desert: 'sand', tropical: 'sand', highlands: 'gravel', neptune: 'gravel' };
 
 const clamp01 = (v) => Math.min(1, Math.max(0, v));
 

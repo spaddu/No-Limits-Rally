@@ -64,6 +64,7 @@ import BAH3 from '../tracks/BAH3.json' with { type: 'json' };
 import SCO1 from '../tracks/SCO1.json' with { type: 'json' };
 import SCO2 from '../tracks/SCO2.json' with { type: 'json' };
 import SCO3 from '../tracks/SCO3.json' with { type: 'json' };
+import NEP1 from '../tracks/NEP1.json' with { type: 'json' };
 
 export const COUNTRIES = ['Finland', 'Italy', 'Egypt', 'USA', 'Bahamas', 'Scotland'];
 
@@ -329,5 +330,20 @@ export const TRACKS = [
       boats: 5,
     },
     env: { sea: { level: 0, color: '#3e7590', deep: '#173244', opacity: 0.78, name: 'sea' } },
+  },
+
+  // --- Bonuspätkä (aukeaa kaikilla tähdillä, progression.js UNLOCKS.bonus) ---------------
+  // bonus: true = ei kuulu mihinkään maahan, valikossa oma rivi maavälilehtien alla.
+  {
+    id: 'NEP1',
+    country: 'Bonus',
+    bonus: true,
+    name: 'Neptune',
+    description: 'An icy alien world: the road winds through valleys between sharp, towering ice spikes',
+    color: '#2f6fa8',
+    theme: 'neptune',
+    road: NEP1,
+    scenery: { seed: 71 },
+    env: {},
   },
 ];
