@@ -343,7 +343,8 @@ export const TRACKS = [
     color: '#2f6fa8',
     theme: 'neptune',
     road: NEP1,
-    scenery: { seed: 71, crystals: 420, chunks: 380, slabs: 150 },   // jääkivet (sceneryNEP.js)
+    scenery: { seed: 71, crystals: 420, chunks: 380, slabs: 150,   // jääkivet (sceneryNEP.js)
+      base: { at: 630, side: 1, off: 26 } },                    // hylätty tukikohta: at = m tien alusta, side, off = m tiestä
     env: {},
   },
 ];

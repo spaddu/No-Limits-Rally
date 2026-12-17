@@ -15,7 +15,7 @@ import { planDesert, desertColorFn, buildDesert } from './sceneryEGY.js';
 import { planArizona, arizonaColorFn, buildArizona, arizonaPads } from './sceneryUSA.js';
 import { planTropical, tropicalColorFn, buildTropical } from './sceneryBAH.js';
 import { planScotland, scotlandColorFn, buildScotland, scotlandPads } from './scenerySCO.js';
-import { planNeptune, neptuneColorFn, buildNeptune } from './sceneryNEP.js';
+import { planNeptune, neptuneColorFn, buildNeptune, neptunePads } from './sceneryNEP.js';
 
 /** Suomalaisen metsän maaston väritys (Harjun kierre alkuperäisenä); layout = hakkuuaukeat ja pellot. */
 function forestColorFn(layout) {
@@ -215,6 +215,7 @@ export const THEMES = {
       rim: 0.45, rimColor: '#4aa6ff', rimPower: 2.6,
     },
     plan: planNeptune,
+    pads: neptunePads,        // hylätyn tukikohdan tasanne
     terrainColor: () => neptuneColorFn(),
     build: buildNeptune,
   },

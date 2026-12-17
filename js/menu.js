@@ -511,6 +511,8 @@ export class Menu {
       const max = this.countries[k].length * MAX_STARS;
       tab.querySelector('.tab-count').innerHTML = `<b class="tab-star">★</b>${got}/${max}`;
       tab.classList.toggle('complete', got === max);
+      // Kaikki tähdet ja pokaalit = vihreä välilehti
+      tab.classList.toggle('mastered', got === max && this.countries[k].every((i) => P.trophy[i]));
       // Lukittu maa: lukko ja tarvittavat tähdet
       const need = P.countryNeed[COUNTRIES[k]];
       tab.classList.toggle('locked', need !== null);
@@ -533,6 +535,7 @@ export class Menu {
     bt.classList.toggle('is-new', P.bonusNeed === null && isNew(P, 'stage', 'bonus'));
     const bGot = BONUS_TRACK >= 0 ? this.starsOn(BONUS_TRACK) : 0;
     bt.classList.toggle('complete', BONUS_TRACK >= 0 && bGot === MAX_STARS);
+    bt.classList.toggle('mastered', BONUS_TRACK >= 0 && bGot === MAX_STARS && !!P.trophy[BONUS_TRACK]);
     bt.querySelector('.tab-count').innerHTML = P.bonusNeed !== null
       ? `${LOCK_ICON}<b class="tab-star">★</b>${Math.min(total, P.bonusNeed)}/${P.bonusNeed}`
       : BONUS_TRACK >= 0 ? `<b class="tab-star">★</b>${bGot}/${MAX_STARS}` : 'Soon';

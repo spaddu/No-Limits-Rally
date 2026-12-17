@@ -1,14 +1,15 @@
 // Neptunus (bonuspätkä NEP1): kuviteltu jääplaneetan pinta. Maaston muoto tulee
 // korkeuskartasta (tools/neptuneTerrain.mjs); täällä ovat värit ja jääkivet (kristalliryppäät,
 // jäätimantit, jääkimpaleet ja pystyyn nousseet jäälaatat) tien lähellä.
-// Kaiteita, opasteita ja rakennuksia ei vielä ole.
+// Ylängön lopussa hylätty, jäätynyt avaruustukikohta (scenery.base = { at, side, off }).
+// Kaiteita ja opasteita ei vielä ole.
 //
 // tracks.js scenery: crystals (ryppäät + jäätimantit), chunks (jääkimpaleet), slabs (jäälaatat),
 // near / far = sijoitusalue metreinä tien reunasta: lähellä [min, max] ja kauempana [min, max].
 
 import * as THREE from 'three';
 import { createNoise2D, smoothstep, mulberry32 } from './noise.js';
-import { InstanceBatch, slopeAt } from './sceneryKit.js';
+import { InstanceBatch, slopeAt, flatMaterial, addBoxCollider, addCylinderCollider } from './sceneryKit.js';
 
 /** Ei maisemasuunnitelmaa (ei peltoja, kyliä tms.). */
 export function planNeptune() {
@@ -182,6 +183,232 @@ function slabGeometry(seed) {
   return merge(parts);
 }
 
+// --- Hylätty avaruustukikohta ---------------------------------------------------------------
+
+/** Tien kohdan koordinaatisto: u tien suuntaan, v sivulle (side-puolelle). */
+function frameAt(road, at, side = 1) {
+  const s = Math.min(road.count - 1, Math.max(0, Math.round(at / road.spacing)));
+  const yaw = Math.atan2(-road.tz[s], road.tx[s]) + (side < 0 ? Math.PI : 0);
+  const c = Math.cos(yaw), sn = Math.sin(yaw);
+  const ox = road.xs[s], oz = road.zs[s];
+  return { s, yaw, roadH: road.hs[s], world: (u, v) => [ox + c * u + sn * v, oz - sn * u + c * v] };
+}
+
+const BASE_R = 17;   // tukikohdan tasanteen säde (m)
+
+/** Tasanne tukikohdalle (heightmap.js buildHeightfield). */
+export function neptunePads(road, options, naturalHeight) {
+  const B = options.base;
+  if (!B) return [];
+  const fr = frameAt(road, B.at, B.side ?? 1);
+  const [x, z] = fr.world(0, B.off ?? 26);
+  let sum = 0, n = 0;
+  for (let u = -12; u <= 12; u += 3) for (let v = -10; v <= 10; v += 3) { sum += naturalHeight(...fr.world(u, (B.off ?? 26) + v)); n++; }
+  return [{ x, z, r: BASE_R, falloff: 10, h: (sum / n) * 0.45 + (fr.roadH + 0.3) * 0.55 }];
+}
+
+/**
+ * Hylätty, jäätynyt tukikohta: kaksi geodeettista kupolia yhdyskäytävällä, portaat, antennimasto,
+ * aurinkopaneelit, rahtikontti ja laatikoita, kuuraa ja jääpuikkoja. Paikallinen koordinaatisto:
+ * x tien suuntaan, z poispäin tiestä (keskipiste tasanteen keskellä).
+ */
+function buildBase({ scene, world, RAPIER, terrain, road, options }) {
+  const B = options.base;
+  const fr = frameAt(road, B.at, B.side ?? 1);
+  const [cx, cz] = fr.world(0, B.off ?? 26);
+  const group = new THREE.Group();
+  group.position.set(cx, terrain.heightAt(cx, cz), cz);
+  group.rotation.y = fr.yaw;
+  scene.add(group);
+  const body = world.createRigidBody(RAPIER.RigidBodyDesc.fixed());
+  const toWorld = (x, z) => {
+    const c = Math.cos(fr.yaw), sn = Math.sin(fr.yaw);
+    return [cx + c * x + sn * z, cz - sn * x + c * z];
+  };
+  const floor = group.position.y;
+
+  const hull = flatMaterial('#aeb9c3', { roughness: 0.55, metalness: 0.25 });
+  const hullDark = flatMaterial('#6f7a84', { roughness: 0.6, metalness: 0.3 });
+  const steel = flatMaterial('#8b96a0', { roughness: 0.5, metalness: 0.4 });
+  const frost = flatMaterial('#eef7fc', { roughness: 0.35, emissive: '#3a6f9a', emissiveIntensity: 0.15 });
+  const ice = flatMaterial('#d8f2ff', { roughness: 0.15, metalness: 0.1, emissive: '#2a8fc8', emissiveIntensity: 0.35 });
+  const glass = flatMaterial('#0d1620', { roughness: 0.2, metalness: 0.5 });
+  const panelMat = flatMaterial('#1f3f86', { roughness: 0.25, metalness: 0.5, emissive: '#0c1c44', emissiveIntensity: 0.4 });
+  const greenLight = flatMaterial('#7dffb0', { emissive: '#2bff7a', emissiveIntensity: 1.6 });
+
+  const add = (geo, mat, x, y, z, rx = 0, ry = 0, rz = 0) => {
+    const m = new THREE.Mesh(geo, mat);
+    m.position.set(x, y, z);
+    m.rotation.set(rx, ry, rz);
+    m.castShadow = true;
+    m.receiveShadow = true;
+    group.add(m);
+    return m;
+  };
+  // Jääpuikko (kärki alaspäin)
+  const icicleGeo = new THREE.ConeGeometry(0.09, 1, 5).rotateX(Math.PI).translate(0, -0.5, 0);
+  const icicles = (n, fn) => {
+    for (let k = 0; k < n; k++) {
+      const [x, y, z, len] = fn(k);
+      const m = add(icicleGeo, ice, x, y, z);
+      m.scale.set(1, len, 1);
+      m.castShadow = false;
+    }
+  };
+  const r01 = mulberry32(4242);
+
+  // --- Kupolit ----------------------------------------------------------------------------
+  const domes = [{ x: -6, z: 2, r: 4.4 }, { x: 5.5, z: 3.5, r: 3.6 }];
+  for (const [di, D] of domes.entries()) {
+    const base = 1.1;
+    // Jalusta ja jalat
+    add(new THREE.CylinderGeometry(D.r * 0.98, D.r * 1.02, base, 12), hullDark, D.x, base / 2, D.z);
+    for (let k = 0; k < 6; k++) {
+      const a = (k / 6) * Math.PI * 2;
+      add(new THREE.BoxGeometry(0.35, 0.6, 0.35), steel, D.x + Math.cos(a) * D.r * 0.9, 0.2, D.z + Math.sin(a) * D.r * 0.9);
+    }
+    // Geodeettinen kupoli: ikosaedrin yläpuolisko, kuuraa katolla
+    const dome = new THREE.IcosahedronGeometry(D.r, 1);
+    const pos = dome.getAttribute('position');
+    for (let i = 0; i < pos.count; i++) if (pos.getY(i) < 0) pos.setY(i, 0);
+    dome.computeVertexNormals();
+    add(dome, hull, D.x, base, D.z);
+    const cap = new THREE.IcosahedronGeometry(D.r * 1.03, 1);
+    const cp = cap.getAttribute('position');
+    // Alemmat kärkipisteet kupolin pintaan kuuran alareunalle (ei lierihattua)
+    const capY = D.r * 0.62, capR = Math.sqrt((D.r * 1.03) ** 2 - capY * capY);
+    for (let i = 0; i < cp.count; i++) {
+      if (cp.getY(i) >= capY) continue;
+      const x = cp.getX(i), z = cp.getZ(i), l = Math.hypot(x, z) || 1;
+      cp.setXYZ(i, (x / l) * capR, capY, (z / l) * capR);
+    }
+    cap.computeVertexNormals();
+    add(cap, frost, D.x, base, D.z);
+    // Kuusikulmaiset ikkunat (pimeinä), kehykset
+    const winA = di === 0 ? [] : [-2.2, -1.2, 2.2];   // isossa kupolissa ei ikkunoita
+    for (const a of winA) {
+      const el = 0.42;
+      const nx = Math.cos(a) * Math.cos(el), ny = Math.sin(el), nz = Math.sin(a) * Math.cos(el);
+      const w = add(new THREE.CylinderGeometry(D.r * 0.15, D.r * 0.15, 0.16, 6), glass,
+        D.x + nx * D.r * 0.97, base + ny * D.r * 0.97, D.z + nz * D.r * 0.97);
+      w.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(nx, ny, nz));
+    }
+    // Jääpuikot jalustan reunalta
+    icicles(14, (k) => {
+      const a = (k / 14) * Math.PI * 2 + r01() * 0.2;
+      return [D.x + Math.cos(a) * D.r * 1.0, base, D.z + Math.sin(a) * D.r * 1.0, 0.3 + r01() * 0.6];
+    });
+    addCylinderCollider(world, RAPIER, body, ...[toWorld(D.x, D.z)].map(([x, z]) => [x, floor, z])[0], base + D.r * 0.9, D.r);
+  }
+
+  // --- Yhdyskäytävä kupolien välissä -----------------------------------------------------
+  const tube = { x0: domes[0].x + domes[0].r * 0.85, x1: domes[1].x - domes[1].r * 0.85, y: 2.2, z: 2.8 };
+  const tl = tube.x1 - tube.x0, tx = (tube.x0 + tube.x1) / 2;
+  add(new THREE.CylinderGeometry(1.0, 1.0, tl, 10), steel, tx, tube.y, tube.z, 0, 0, Math.PI / 2);
+  for (const x of [tube.x0 + 0.2, tube.x1 - 0.2, tx]) add(new THREE.CylinderGeometry(1.18, 1.18, 0.35, 10), hullDark, x, tube.y, tube.z, 0, 0, Math.PI / 2);
+  add(new THREE.BoxGeometry(tl * 0.9, 0.12, 1.3), frost, tx, tube.y + 0.98, tube.z);
+  icicles(9, (k) => [tube.x0 + 0.4 + (k / 8) * (tl - 0.8), tube.y - 0.95, tube.z + (r01() - 0.5) * 1.2, 0.25 + r01() * 0.45]);
+  for (const x of [tube.x0 + 0.6, tube.x1 - 0.6]) add(new THREE.BoxGeometry(0.25, tube.y - 0.9, 0.25), steel, x, (tube.y - 0.9) / 2, tube.z);
+  addBoxCollider(world, RAPIER, body, ...toWorldXYZ(tx, tube.y, tube.z), tl / 2, 1.1, 1.1, fr.yaw);
+
+  // --- Ovi ja portaat pienemmässä kupolissa (tien puolella) ------------------------------
+  const D2 = domes[1];
+  add(new THREE.BoxGeometry(1.4, 2.0, 0.4), hullDark, D2.x, 1.1 + 1.0, D2.z - D2.r * 0.92);
+  add(new THREE.BoxGeometry(1.0, 1.6, 0.1), glass, D2.x, 1.1 + 0.9, D2.z - D2.r * 0.92 - 0.22);
+  add(new THREE.SphereGeometry(0.12, 6, 4), greenLight, D2.x + 0.9, 1.1 + 2.1, D2.z - D2.r * 0.95);   // merkkivalo
+  for (let k = 0; k < 4; k++) add(new THREE.BoxGeometry(1.4, 0.18, 0.55), steel, D2.x, 0.2 + k * 0.27, D2.z - D2.r * 0.95 - 0.55 - (3 - k) * 0.5);
+  add(new THREE.BoxGeometry(0.08, 1.3, 2.4), steel, D2.x - 0.72, 0.75, D2.z - D2.r * 0.95 - 1.3, 0.45, 0, 0);
+  add(new THREE.BoxGeometry(0.08, 1.3, 2.4), steel, D2.x + 0.72, 0.75, D2.z - D2.r * 0.95 - 1.3, 0.45, 0, 0);
+
+  // --- Antennimasto ja lautasantenni ------------------------------------------------------
+  const T = { x: 0.5, z: 10.5, h: 8 };
+  const legs = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
+  for (const [a, b] of legs) {
+    const m = add(new THREE.BoxGeometry(0.18, T.h, 0.18), steel, T.x + a * 0.75, T.h / 2, T.z + b * 0.75);
+    m.rotation.set(-b * 0.07, 0, a * 0.07);
+  }
+  for (let k = 1; k <= 4; k++) {
+    const y = (k / 4.4) * T.h, w = 1.5 - y * 0.09;
+    add(new THREE.BoxGeometry(w * 1.05, 0.1, 0.1), steel, T.x, y, T.z - w / 2);
+    add(new THREE.BoxGeometry(w * 1.05, 0.1, 0.1), steel, T.x, y, T.z + w / 2);
+    add(new THREE.BoxGeometry(0.1, 0.1, w * 1.05), steel, T.x - w / 2, y, T.z);
+    add(new THREE.BoxGeometry(0.1, 0.1, w * 1.05), steel, T.x + w / 2, y, T.z);
+    add(new THREE.BoxGeometry(0.07, 2.2, 0.07), steel, T.x, y - 0.9, T.z - w / 2, 0, 0, 0.55 * (k % 2 ? 1 : -1));
+  }
+  // Lautasantenni: pallon kalotti, kovera puoli kohti tietä ja taivasta. Kalotin reunan keskipiste
+  // origossa, joten sen voi kääntää ja sijoittaa mastoon suoraan.
+  const DR = 2.4, DT = 0.72;
+  const dishGeo = new THREE.SphereGeometry(DR, 16, 5, 0, Math.PI * 2, 0, DT).translate(0, -DR * Math.cos(DT), 0);
+  const aim = new THREE.Vector3(0.25, 0.6, -0.76).normalize();   // mihin lautanen osoittaa (kovera puoli)
+  const dishQ = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, -1, 0), aim);
+  const dishPos = new THREE.Vector3(T.x, T.h + 1.3, T.z);
+  const dish = new THREE.Mesh(dishGeo, flatMaterial('#d6dde3', { roughness: 0.45, metalness: 0.2, side: THREE.DoubleSide }));
+  dish.position.copy(dishPos);
+  dish.quaternion.copy(dishQ);
+  dish.castShadow = true;
+  group.add(dish);
+  // Syöttövarsi ja vastaanotin lautasen edessä
+  const armLen = 1.5;
+  const arm = add(new THREE.CylinderGeometry(0.06, 0.06, armLen, 5), steel, 0, 0, 0);
+  arm.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), aim);
+  arm.position.copy(dishPos).addScaledVector(aim, armLen / 2 - 0.5);
+  add(new THREE.SphereGeometry(0.22, 6, 4), steel, 0, 0, 0).position.copy(dishPos).addScaledVector(aim, armLen - 0.45);
+  // Kiinnitys mastoon
+  add(new THREE.CylinderGeometry(0.15, 0.2, 1.2, 6), steel, T.x, T.h + 0.8, T.z);
+  add(new THREE.BoxGeometry(1.2, 0.5, 1.2), hullDark, T.x, T.h + 0.25, T.z);
+  // Jääpuikot lautasen reunan alaosasta
+  const rimR = DR * Math.sin(DT);
+  const rimP = new THREE.Vector3();
+  const drips = [];
+  for (let k = 0; k < 24; k++) {
+    const a = (k / 24) * Math.PI * 2;
+    rimP.set(Math.cos(a) * rimR, 0, Math.sin(a) * rimR).applyQuaternion(dishQ).add(dishPos);
+    drips.push(rimP.clone());
+  }
+  drips.sort((p1, p2) => p1.y - p2.y);
+  icicles(9, (k) => { const q = drips[k]; return [q.x, q.y, q.z, 0.25 + r01() * 0.45]; });
+  addCylinderCollider(world, RAPIER, body, ...[toWorld(T.x, T.z)].map(([x, z]) => [x, floor, z])[0], T.h, 1.0);
+
+  // --- Aurinkopaneelirivi -----------------------------------------------------------------
+  for (let k = 0; k < 4; k++) {
+    const x = 11.5 + k * 2.5, z = 6 + k * 0.4;
+    add(new THREE.BoxGeometry(0.12, 1.3, 0.12), steel, x, 0.65, z + 0.4);
+    add(new THREE.BoxGeometry(0.12, 0.8, 0.12), steel, x, 0.4, z - 0.4);
+    add(new THREE.BoxGeometry(2.3, 0.08, 1.5), panelMat, x, 1.05, z, -0.5, 0, 0);
+    add(new THREE.BoxGeometry(2.4, 0.04, 1.6), steel, x, 1.0, z + 0.02, -0.5, 0, 0);
+    if (k % 2 === 0) add(new THREE.BoxGeometry(2.0 * (0.4 + r01() * 0.4), 0.06, 0.7), frost, x - 0.3, 1.25, z + 0.35, -0.5, 0, 0);
+  }
+  addBoxCollider(world, RAPIER, body, ...toWorldXYZ(15.3, 0.7, 6.6), 5.2, 0.8, 1.0, fr.yaw);
+
+  // --- Rahtikontti ja laatikot -------------------------------------------------------------
+  const K = { x: -9, z: -6.5, w: 5.4, h: 2.3, d: 2.4 };
+  add(new THREE.BoxGeometry(K.w, K.h, K.d), hullDark, K.x, K.h / 2 - 0.35, K.z, 0, 0.12, 0.04);
+  for (let k = 0; k < 9; k++) add(new THREE.BoxGeometry(0.12, K.h * 0.95, K.d + 0.08), steel, K.x - K.w / 2 + 0.3 + k * (K.w - 0.6) / 8, K.h / 2 - 0.35, K.z, 0, 0.12, 0.04);
+  add(new THREE.BoxGeometry(K.w * 0.95, 0.15, K.d * 0.9), frost, K.x, K.h - 0.25, K.z, 0, 0.12, 0.04);
+  icicles(8, (k) => [K.x - K.w / 2 + 0.4 + (k / 7) * (K.w - 0.8), K.h - 0.4, K.z - K.d / 2 - 0.05 + (k % 2) * (K.d + 0.1), 0.2 + r01() * 0.35]);
+  addBoxCollider(world, RAPIER, body, ...toWorldXYZ(K.x, K.h / 2 - 0.35, K.z), K.w / 2, K.h / 2, K.d / 2, fr.yaw + 0.12);
+  const crates = [[-2, -5.5, 0.9, 0.3], [-1.1, -6.3, 0.7, -0.4], [-1.6, -5.8, 0.6, 0.9, 0.9], [8.5, -3, 0.8, 0.2], [13, 1.5, 0.7, -0.6]];
+  for (const [x, z, sz, ry, y0 = 0] of crates) {
+    add(new THREE.BoxGeometry(sz, sz, sz), steel, x, sz / 2 + y0 - 0.05, z, 0, ry, 0);
+    add(new THREE.BoxGeometry(sz * 1.02, 0.08, sz * 1.02), frost, x, sz + y0 - 0.03, z, 0, ry, 0);
+    addBoxCollider(world, RAPIER, body, ...toWorldXYZ(x, sz / 2 + y0, z), sz / 2, sz / 2, sz / 2, fr.yaw + ry);
+  }
+
+  // --- Kinokset ------------------------------------------------------------------------------
+  const drift = new THREE.IcosahedronGeometry(1, 1);
+  for (const [x, z, sx, sy, sz] of [[-11.5, -6, 2.2, 0.9, 1.8], [-6, -2.8, 3, 0.7, 1.6], [9, 0, 2.5, 0.8, 2], [1, 7.5, 2.4, 0.6, 2], [-12, 4, 2.6, 1.1, 3], [18, 6, 2.2, 0.7, 2.4]]) {
+    const m = add(drift, frost, x, 0, z);
+    m.scale.set(sx, sy, sz);
+    m.castShadow = false;
+  }
+
+  function toWorldXYZ(x, y, z) {
+    const [wx, wz] = toWorld(x, z);
+    return [wx, floor + y, wz];
+  }
+  return [cx, cz];
+}
+
 /**
  * Jääkivet tien lähelle ja vähän kauemmas (ei kaukaisille tyhjille alueille). Kaikilla on
  * kuperan kuoren törmäysmuoto. Värit jäänsinisestä sinivihreään, hieman kiiltävä pinta ja
@@ -227,6 +454,10 @@ export function buildNeptune({ scene, world, RAPIER, terrain, road, rand, option
   const tmp = new THREE.Vector3();
   const col = new THREE.Color();
   const taken = [];   // [x, z, r]: ei päällekkäin
+  if (options.base) {
+    const [bx, bz] = buildBase({ scene, world, RAPIER, terrain, road, options });
+    taken.push([bx, bz, BASE_R + 4]);   // ei kiviä tukikohdan päälle
+  }
   const free = (x, z, r) => !taken.some(([tx, tz, tr]) => (tx - x) ** 2 + (tz - z) ** 2 < (tr + r) ** 2);
 
   for (const kind of kinds) {
