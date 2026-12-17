@@ -343,7 +343,7 @@ export const TRACKS = [
     color: '#2f6fa8',
     theme: 'neptune',
     road: NEP1,
-    scenery: { seed: 71 },
+    scenery: { seed: 71, crystals: 420, chunks: 380, slabs: 150 },   // jääkivet (sceneryNEP.js)
     env: {},
   },
 ];

@@ -25,6 +25,8 @@ const ZONES = {
   highMounds: 26,      // ylängön isojen kumpareiden korkeus (m)
   slopeRoll: 4,        // alamäen pehmeä kumpuilu (m)
   lowRoll: 24,         // alangon korkeusvaihtelu tiellä (m)
+  slopeHills: 20,      // alamäen ympäristön kukkuloiden korkeus (m), tien vieressä matalampia
+  roadBumps: 3.5,      // kumpareet ja kuopat aivan tien vieressä (m), kaikilla vyöhykkeillä
 };
 
 const def = JSON.parse(fs.readFileSync(`tracks/${ID}.json`, 'utf8'));
@@ -42,6 +44,7 @@ function zoneAt(m) {
     roll: ZONES.slopeRoll + (ZONES.lowRoll - ZONES.slopeRoll) * low,
     spikes: low,                 // tien lähelle piikkejä vain alangolla
     canyon: low,                 // kanjonin seinämät tien vieressä
+    hills: smoothstep(ZONES.highEnd - 150, ZONES.highEnd + 60, m) * (1 - smoothstep(ZONES.lowStart - 60, ZONES.lowStart + 150, m)),
   };
 }
 
@@ -78,13 +81,13 @@ function fieldAt(x, z) {
       }
     }
   }
-  let wSum = 0, level = 0, mounds = 0, roll = 0, spikes = 0, canyon = 0;
+  let wSum = 0, level = 0, mounds = 0, roll = 0, spikes = 0, canyon = 0, hills = 0;
   for (const p of coarse) {
     const d2 = (p.x - x) ** 2 + (p.z - z) ** 2 + SOFT * SOFT;
     const w = 1 / (d2 * d2);
-    wSum += w; level += w * p.level; mounds += w * p.mounds; roll += w * p.roll; spikes += w * p.spikes; canyon += w * p.canyon;
+    wSum += w; level += w * p.level; mounds += w * p.mounds; roll += w * p.roll; spikes += w * p.spikes; canyon += w * p.canyon; hills += w * p.hills;
   }
-  return { d: Math.sqrt(best), level: level / wSum, mounds: mounds / wSum, roll: roll / wSum, spikes: spikes / wSum, canyon: canyon / wSum };
+  return { d: Math.sqrt(best), level: level / wSum, mounds: mounds / wSum, roll: roll / wSum, spikes: spikes / wSum, canyon: canyon / wSum, hills: hills / wSum };
 }
 
 // --- Muodot --------------------------------------------------------------------------
@@ -93,6 +96,8 @@ const ridgeN = createNoise2D(SEED + 1);
 const warpN = createNoise2D(SEED + 2);
 const bumpN = createNoise2D(SEED + 3);
 const moundN = createNoise2D(SEED + 5);
+const hillN = createNoise2D(SEED + 6);
+const nearN = createNoise2D(SEED + 7);
 
 // Piikit: satunnainen ruudukko, jokaisessa ruudussa yksi terävä kartio
 const SPIKE_CELL = 17;
@@ -141,6 +146,13 @@ function naturalHeight(x, z) {
   h += (fbm(moundN, wx * 0.009, wz * 0.009, 2) + 0.3) * F.mounds;
   // Pienet jääkumpareet kaikkialla (tien kohdalla tasoittuu muotoillessa)
   h += fbm(bumpN, x * 0.05, z * 0.05, 2) * 1.2;
+  // Kumpareet ja kuopat aivan tien vieressä (tie muotoillaan tasaiseksi, pientareen takana näkyvät)
+  h += fbm(nearN, x * 0.085, z * 0.085, 2) * ZONES.roadBumps * smoothstep(4, 8, d) * (1 - 0.5 * smoothstep(30, 60, d));
+  // Alamäen ympäristön pyöreät kukkulat: matalia tien vieressä, korkeampia kauempana
+  if (F.hills > 0.01) {
+    const k = Math.max(0, fbm(hillN, wx * 0.022, wz * 0.022, 2) + 0.2);
+    h += k * k * 2.2 * ZONES.slopeHills * F.hills * (0.25 + 0.75 * smoothstep(12, 40, d)) * smoothstep(6, 12, d);
+  }
   // Piikit ja harjanteet: alangolla tien vieressä (kanjoni), ylängöllä vasta kauempana
   const edge = Math.max(Math.abs(x), Math.abs(z));
   const rim = smoothstep(250, 395, edge);

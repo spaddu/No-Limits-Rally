@@ -4,7 +4,7 @@
   "about": "Bonuspätkä: kuviteltu Neptunuksen pinta. Alussa ylänkö (loivat isot kumpareet), puolivälissä pitkä mutkitteleva alamäki, lopussa alanko terävien jääpiikkien kanjoneissa; maasto tools/neptuneTerrain.mjs.",
   "closed": false,
   "startAt": 17,
-  "finishAt": -90,
+  "finishAt": -82,
   "width": 7.5,
   "shoulder": 1.5,
   "blend": 8,
@@ -29,9 +29,9 @@
     [-185, -25],
     [-150, -45],
     [-120, -75],
-    [-140, -110],
-    [-180, -140],
-    [-175, -185],
+    [-141.4, -109.9],
+    [-178.7, -151.9],
+    [-173.4, -189.6],
     [-135, -215],
     [-85, -200],
     [-40, -225],
@@ -59,9 +59,11 @@
     [240, 140],
     [270, 165],
     [300, 200],
-    [285, 240],
-    [250, 265],
-    [205, 285]
+    [289.3, 231.4],
+    [271.3, 250.7],
+    [245.7, 273.1],
+    [214.4, 288.3],
+    [174.4, 256.6]
   ],
   "notes": {}
 }
