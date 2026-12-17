@@ -11,6 +11,10 @@
 //    sun:      { color, intensity, elevation (°), azimuth (°) }   aurinko ja varjojen suunta
 //    hemi:     { sky, ground, intensity }                       täyttövalo varjopuolille
 //    sky:      { zenith, horizon, gradient, glow, glowWide, glowTight, sunSize, sunBright }
+//    aurora:   revontulet (valinnainen): { color (alareuna), colorTop (yläosa), strength,
+//              height (verhon alareunan korkeus, astetta), tall (hiipumisen korkeus, astetta),
+//              cover (kuinka suuressa osassa taivaanrantaa verhoja on, 0…1),
+//              speed (aaltoilun nopeus, 0 = paikallaan) }
 //              zenith = taivaan lakipiste, horizon = horisontti ja utu (sama väri!),
 //              gradient = liukuvärin pehmeys (oletus 0.42): pienempi = horisontin väri
 //              vaihtuu jyrkästi lakipisteen väriin, suurempi (0.7–1.2) = pehmeä, leveä raja
@@ -118,6 +122,7 @@ export const ATMOSPHERES = {
     bloom: { strength: 0.3, radius: 0.45, threshold: 1.0 },
     vignette: { offset: 1.0, darkness: 0.4 },
     grade: { saturation: 1.1, tint: '#eef4ff' },
+    aurora: { color: '#ff2a3c', colorTop: '#b0288c', strength: 0.85, height: 6, tall: 10, cover: 0.75, speed: 0.02 },
   },
 };
 
@@ -235,6 +240,8 @@ const SKY_FRAG = /* glsl */ `
   uniform float uGradient;
   uniform vec2 uGlow, uWind;
   uniform float uSunCos, uSunBright, uCover, uSoft, uCloudOpacity, uCloudScale, uTime;
+  uniform vec3 uAuroraColor, uAuroraTop;
+  uniform float uAuroraStrength, uAuroraHeight, uAuroraTall, uAuroraSpeed, uAuroraCover;
   varying vec3 vDir;
   ${GLOW_GLSL}
 
@@ -283,6 +290,28 @@ const SKY_FRAG = /* glsl */ `
       sunDisc *= 1.0 - cov;
     }
     #endif
+    // Revontulet: verhot taivaanrannan yllä. Kohina lasketaan suunnan ympyräkoordinaateista
+    // (ei saumaa), verhon alareuna on terävä ja kirkas, ylöspäin valo hiipuu ja väri vaihtuu.
+    #ifdef AURORA
+    if (h > 0.0) {
+      vec2 q = normalize(d.xz + vec2(1e-5));
+      float t = uTime * uAuroraSpeed;
+      float el = asin(clamp(h, 0.0, 1.0));
+      // Alareuna aaltoilee suunnan mukaan (verhon poimut)
+      float base = uAuroraHeight * (1.0 + (fbm(q * 3.2 + vec2(t * 0.6, 3.7)) - 0.5) * 1.8);
+      vec2 warp = vec2(fbm(q * 3.0 + vec2(t, 1.3)), fbm(q * 3.0 + vec2(4.1, t)));
+      vec2 qr = q + (warp - 0.5) * 0.22;
+      float rays = (vnoise(qr * 38.0 + vec2(0.0, el * 3.0)) * 0.55 + vnoise(qr * 95.0) * 0.45)
+                 * (0.45 + 0.75 * vnoise(qr * 7.0 + vec2(2.0, t)));
+      float band = smoothstep(0.62 - uAuroraCover * 0.4, 0.88 - uAuroraCover * 0.4, fbm(q * 2.4 + vec2(9.0, t * 0.3)));
+      float above = el - base;
+      float vert = smoothstep(-0.012, 0.006, above) * exp(-max(above, 0.0) / uAuroraTall);
+      float edge = exp(-abs(above) / 0.008) * 0.5;   // kirkas alareuna
+      float a = band * (vert * (0.3 + 0.9 * rays * rays) + edge * rays) * uAuroraStrength;
+      vec3 ac = mix(uAuroraColor, uAuroraTop, clamp(above / (uAuroraTall * 2.2), 0.0, 1.0));
+      sky += ac * a * smoothstep(0.0, 0.05, h);
+    }
+    #endif
     gl_FragColor = vec4(sky + uSunColor * sunDisc * uSunBright, 1.0);
   }
 `;
@@ -315,6 +344,14 @@ export class Sky {
       uCloudShade: { value: col(Cl.shade) },
       uWind: { value: new THREE.Vector2(...Cl.wind) },
       uTime: { value: Math.random() * 200 },
+      // Revontulet (atmo.aurora): taivaan pääkupuun, ei udun taivaskuvaan (eivät kuulsaa vuorten läpi)
+      uAuroraColor: { value: col(atmo.aurora?.color ?? '#ff3040') },
+      uAuroraTop: { value: col(atmo.aurora?.colorTop ?? '#a02a90') },
+      uAuroraStrength: { value: atmo.aurora?.strength ?? 0 },
+      uAuroraHeight: { value: THREE.MathUtils.degToRad(atmo.aurora?.height ?? 12) },
+      uAuroraTall: { value: THREE.MathUtils.degToRad(atmo.aurora?.tall ?? 10) },
+      uAuroraSpeed: { value: atmo.aurora?.speed ?? 0 },
+      uAuroraCover: { value: atmo.aurora?.cover ?? 0.5 },
     };
     this.mesh = new THREE.Mesh(
       new THREE.SphereGeometry(radius, 48, 24),
@@ -325,6 +362,7 @@ export class Sky {
     );
     this.clouds = GRAPHICS.clouds && Cl.cover > 0;   // settings.js; ilman pilviä kohinaa ei lasketa lainkaan
     if (this.clouds) this.mesh.material.defines.CLOUDS = '';
+    if (atmo.aurora) this.mesh.material.defines.AURORA = '';
     this.mesh.renderOrder = -1000;
     this.mesh.frustumCulled = false;
     scene.add(this.mesh);

@@ -208,6 +208,12 @@ export const THEMES = {
       roadBits: ['#8ea9bf', '#a0bbcf', '#7d98ae'],
       offroadBits: ['#5d8fbd', '#3a9aa6', '#9fd8ec'],
     },
+    // Hohtava, kiiltävä jää (terrain.js applyTerrainLook): hohde ja kiilto kolmioittain sceneryNEP.js:stä
+    terrainLook: {
+      glow: 0.55, glowColor: '#38b6ff', glowMix: 0.55,
+      shineRoughness: 0.32, metalness: 0.08,
+      rim: 0.45, rimColor: '#4aa6ff', rimPower: 2.6,
+    },
     plan: planNeptune,
     terrainColor: () => neptuneColorFn(),
     build: buildNeptune,

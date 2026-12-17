@@ -153,7 +153,7 @@ export class RaceSession {
     const rand = mulberry32(options.seed ?? 99);
     const layout = theme.plan(info, road, options, rand, track);
     this.layout = layout;
-    this.terrain = createTerrain(scene, world, RAPIER, field, road, theme.terrainColor(layout));
+    this.terrain = createTerrain(scene, world, RAPIER, field, road, theme.terrainColor(layout), theme.terrainLook ?? null);
     createRoadMesh(scene, road, theme.road, layout?.roadAlt ?? null);
     theme.build({ scene, world, RAPIER, terrain: this.terrain, road, layout, rand, options, track });
     // Tien reunan ruohotupsut ja pikkukivet (roadside.js); oma siemen, ettei muu maisema muutu

@@ -18,6 +18,8 @@ export function planNeptune() {
 /** Maaston väritys: siniset ja sinivihreät jääsävyt, kirkkaat harjat, tummat jyrkät seinämät. */
 export function neptuneColorFn() {
   const patchNoise = createNoise2D(7071);
+  const veinNoise = createNoise2D(7073);
+  const veinWarp = createNoise2D(7074);
   const bandNoise = createNoise2D(7072);
   const cIceA = new THREE.Color('#7db4da');     // perussininen
   const cIceB = new THREE.Color('#68bfc4');     // sinivihreä
@@ -45,6 +47,16 @@ export function neptuneColorFn() {
     col.lerp(cWorn, smoothstep(t.flat + 6, t.flat + 1, t.rd) * 0.75);
     col.lerp(cVerge, smoothstep(t.flat + 0.8, t.flat - 0.4, t.rd));
     col.multiplyScalar(0.92 + t.rand() * 0.14);
+
+    // Hohde ja kiilto (themes.js terrainLook). Tie ja piennar pysyvät mattoina.
+    const offRoad = smoothstep(t.flat + 1, t.flat + 6, t.rd);
+    let glow = 0.1 + smoothstep(25, 90, t.h) * 0.45 + steep * 0.35;
+    // Hohtavat jääsuonet: kapeita kiemurtelevia juovia maastossa
+    const wx = t.x + veinWarp(t.x * 0.01, t.z * 0.01) * 25, wz = t.z + veinWarp(t.z * 0.01 + 5, t.x * 0.01) * 25;
+    const vein = 1 - Math.abs(veinNoise(wx * 0.022, wz * 0.022));
+    glow += smoothstep(0.94, 0.985, vein) * 1.1;
+    t.glow = glow * offRoad;
+    t.shine = (0.35 + steep * 0.65) * offRoad;
   };
 }
 
@@ -184,11 +196,11 @@ export function buildNeptune({ scene, world, RAPIER, terrain, road, rand, option
 
   const crystalMat = new THREE.MeshStandardMaterial({
     color: '#ffffff', flatShading: true, roughness: 0.22, metalness: 0.15,
-    emissive: '#1f8fb8', emissiveIntensity: 0.6,
+    emissive: '#1f8fb8', emissiveIntensity: 0.9,
   });
   const iceMat = new THREE.MeshStandardMaterial({
     color: '#ffffff', flatShading: true, roughness: 0.35, metalness: 0.05,
-    emissive: '#1a4f80', emissiveIntensity: 0.25,
+    emissive: '#1a5a90', emissiveIntensity: 0.4,
   });
   const kinds = [
     { name: 'cluster', geos: [11, 12, 13, 14].map(clusterGeometry), mat: crystalMat, count: Math.round((options.crystals ?? 260) * 0.65),

@@ -10,7 +10,48 @@ import { RENDER_CHUNK } from './heightmap.js';
  * info = { x, z, h, slope, rd, flat, rand }: keskipiste, korkeus, normaalin y (1 = tasainen),
  * etäisyys tiehen, tien tasaisen osan leveys ja satunnaislukufunktio.
  */
-export function createTerrain(scene, world, RAPIER, field, road, colorFn) {
+/**
+ * Pinnan erikoisilme (teema: terrainLook), esim. Neptunuksen hohtava jää. Värifunktio asettaa
+ * kolmiolle t.glow (0…1, sisäinen hohde) ja t.shine (0…1, kiilto). Kaikki lasketaan pintaa
+ * piirrettäessä (ei jälkikäsittelyä), joten toimii kaikilla grafiikkatasoilla (Low: ei kiiltoa).
+ *   glow, glowColor        hohteen voimakkuus ja väri (sekoitetaan pinnan omaan väriin glowMix)
+ *   shineRoughness         karheus täysin kiiltävällä pinnalla (muuten 1 = matta)
+ *   rim, rimColor, rimPower  reunahohde viistosti katsottaessa (Fresnel)
+ */
+function applyTerrainLook(material, look) {
+  const u = {
+    uGlow: { value: look.glow ?? 0.5 },
+    uGlowColor: { value: new THREE.Color(look.glowColor ?? '#3fb0ff') },
+    uGlowMix: { value: look.glowMix ?? 0.5 },
+    uShineRough: { value: look.shineRoughness ?? 0.4 },
+    uRim: { value: look.rim ?? 0 },
+    uRimColor: { value: new THREE.Color(look.rimColor ?? '#4aa8ff') },
+    uRimPow: { value: look.rimPower ?? 3 },
+  };
+  material.metalness = look.metalness ?? 0;
+  material.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, u);
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute vec2 aSurf;\nvarying vec2 vSurf;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvSurf = aSurf;');
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', `#include <common>
+        varying vec2 vSurf;
+        uniform float uGlow; uniform vec3 uGlowColor; uniform float uGlowMix; uniform float uShineRough;
+        uniform float uRim; uniform vec3 uRimColor; uniform float uRimPow;`)
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+        roughnessFactor = mix(roughnessFactor, uShineRough, vSurf.y);`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        totalEmissiveRadiance += mix(vColor.rgb, uGlowColor, uGlowMix) * vSurf.x * uGlow;
+        {
+          float facing = clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0);
+          totalEmissiveRadiance += uRimColor * pow(1.0 - facing, uRimPow) * uRim * (0.4 + 0.6 * vSurf.y);
+        }`);
+  };
+  material.customProgramCacheKey = () => 'terrain-look';
+}
+
+export function createTerrain(scene, world, RAPIER, field, road, colorFn, look = null) {
   const { heights, roadDist } = field;
   const { size: TERRAIN_SIZE, half: HALF, cell: CELL, n: N } = field.grid;
 
@@ -72,6 +113,7 @@ export function createTerrain(scene, world, RAPIER, field, road, colorFn) {
 
   // --- Grafiikka: oma mesh jokaiselle palalle, jotta näkymän ulkopuoliset jätetään piirtämättä ---
   const material = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 1, metalness: 0 });
+  if (look) applyTerrainLook(material, look);
   const mesh = new THREE.Group();
   const col = new THREE.Color();
   const rand = mulberry32(55);
@@ -81,6 +123,7 @@ export function createTerrain(scene, world, RAPIER, field, road, colorFn) {
     const triCount = idx.length / 3;
     const positions = new Float32Array(triCount * 9);
     const colors = new Float32Array(triCount * 9);
+    const surf = look ? new Float32Array(triCount * 6) : null;   // hohde ja kiilto (terrainLook)
     let p = 0;
     for (let tri = 0; tri < triCount; tri++) {
       const ia = idx[tri * 3], ib = idx[tri * 3 + 1], ic = idx[tri * 3 + 2];
@@ -102,7 +145,13 @@ export function createTerrain(scene, world, RAPIER, field, road, colorFn) {
       info.rd = (roadDist[ia] + roadDist[ib] + roadDist[ic]) / 3;
       // Sillan alla kanjonin pohja ei ole tienreunaa
       if (field.bridgeGap && Math.max(field.bridgeGap(ia), field.bridgeGap(ib), field.bridgeGap(ic)) > 1.5) info.rd = 1e3;
+      info.glow = 0;
+      info.shine = 0;
       colorFn(col, info);
+      if (surf) {
+        const o = (p / 9) * 6;
+        for (let v = 0; v < 6; v += 2) { surf[o + v] = info.glow; surf[o + v + 1] = info.shine; }
+      }
 
       positions[p] = ax; positions[p + 1] = ay; positions[p + 2] = az;
       positions[p + 3] = bx; positions[p + 4] = by; positions[p + 5] = bz;
@@ -115,6 +164,7 @@ export function createTerrain(scene, world, RAPIER, field, road, colorFn) {
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
     geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    if (surf) geometry.setAttribute('aSurf', new THREE.BufferAttribute(surf, 2));
     geometry.computeVertexNormals();
     geometry.computeBoundingSphere();
     const part = new THREE.Mesh(geometry, material);
