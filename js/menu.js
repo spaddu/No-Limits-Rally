@@ -300,7 +300,7 @@ export class Menu {
     this.trackCards = TRACKS.map((t, i) => {
       const card = document.createElement('button');
       card.type = 'button';
-      card.className = 'card stage-card';
+      card.className = TRACKS[i].bonus ? 'card stage-card bonus-track' : 'card stage-card';
       card.innerHTML = `
         <div class="thumb" style="--c:${t.color}"><span class="route-map">${routeSvg(t.road.points)}</span>
           <span class="ss">${TRACKS[i].bonus ? '★ Bonus' : `SS ${this.stageNum(i)}`}</span>${NEW_BADGE}
@@ -580,7 +580,9 @@ export class Menu {
       card.classList.toggle('is-new', !lockText && isNew(P, 'stage', t.id));
       card.querySelector('.lock-badge').innerHTML = lockText ? `${LOCK_ICON}<span>${lockText}</span>` : '';
       card.querySelector('.next-star').innerHTML = lockText ? `<span class="locked-text">Locked</span><span>${lockText}</span>` : next === null
-        ? '<span class="all">All stars collected</span>'
+        ? (hasTrophy(t.id, anyBest)
+          ? '<span class="all">All stars collected</span>'
+          : `<span class="next-trophy">Next ${trophyHtml('mini')}</span>`)   // 3 tähteä, pokaali puuttuu
         : `<span>Next <b class="tab-star">★</b></span><span>under ${formatTime(next)}</span>`;
     });
     if (onStage && this.isOpen) (this.bonusSel && this.bonusCard ? this.bonusCard : this.trackCards[this.track]).scrollIntoView({ block: 'nearest' });

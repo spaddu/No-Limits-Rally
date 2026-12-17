@@ -31,7 +31,7 @@ export const STAR_TIMES = {
   SCO1: [ 85.0,  77.0,  73.0,  67.6 ],   // Loch Ness
   SCO2: [ 91.0,  83.0,  79.0,  72.7 ],   // Fort William
   SCO3: [ 84.0,  76.0,  72.0,  67.5 ],   // Skelwick
-  NEP1: [104.0,  94.0,  89.0,  84.5 ],   // Neptune (bonus, alustavat)
+  NEP1: [91.0,  83.0,  79.0,  66.9 ],   // Neptune (bonus, alustavat)
 };
 
 /** Tähtien määrä (0–3) etapin ajasta; time = null (ei aikaa) → 0. */

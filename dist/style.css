@@ -5162,3 +5162,27 @@ body.devcam .ad-banner { display: none !important; }
 .bonus-tab.mastered:not(.active) .bonus-icon {
   color: #3ddc84;
 }
+
+/* Ratakortti: 3 tähteä, pokaali puuttuu ("Next 🏆") */
+.next-trophy {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.next-trophy .trophy {
+  width: 1.55em;
+  height: 1.55em;
+  margin: -0.2em 0;
+}
+
+/* Bonuspätkän ratakortti keskelle (ainoa kortti näkyvissä) */
+.stage-card.bonus-track {
+  grid-column: 2;
+}
+
+@media (max-width: 760px) and (min-height: 521px) {
+  .stage-card.bonus-track {
+    grid-column: auto;
+  }
+}
