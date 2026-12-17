@@ -198,6 +198,11 @@ export function buildNeptune({ scene, world, RAPIER, terrain, road, rand, option
     color: '#ffffff', flatShading: true, roughness: 0.22, metalness: 0.15,
     emissive: '#1f8fb8', emissiveIntensity: 0.9,
   });
+  // Jäätimantit hohtavat vihreinä
+  const diamondMat = new THREE.MeshStandardMaterial({
+    color: '#ffffff', flatShading: true, roughness: 0.2, metalness: 0.15,
+    emissive: '#1fb85a', emissiveIntensity: 1.0,
+  });
   const iceMat = new THREE.MeshStandardMaterial({
     color: '#ffffff', flatShading: true, roughness: 0.35, metalness: 0.05,
     emissive: '#1a5a90', emissiveIntensity: 0.4,
@@ -205,9 +210,9 @@ export function buildNeptune({ scene, world, RAPIER, terrain, road, rand, option
   const kinds = [
     { name: 'cluster', geos: [11, 12, 13, 14].map(clusterGeometry), mat: crystalMat, count: Math.round((options.crystals ?? 260) * 0.65),
       colors: ['#8fe6f2', '#6fd0e8', '#9cc8ff', '#7ff0dc'], size: [1.0, 3.4], nearShare: 0.3 },
-    { name: 'diamond', geos: [[21, 0], [22, 1], [23, 1], [24, 0]].map(([sd, v]) => diamondGeometry(sd, v)), mat: crystalMat,
+    { name: 'diamond', geos: [[21, 0], [22, 1], [23, 1], [24, 0]].map(([sd, v]) => diamondGeometry(sd, v)), mat: diamondMat,
       count: Math.round((options.crystals ?? 260) * 0.35),
-      colors: ['#a6e8f8', '#7fd6f0', '#90f0e2', '#b4d4ff'], size: [1.1, 2.8], nearShare: 0.4, tilt: 0.5 },
+      colors: ['#8ff0a8', '#6fe08c', '#a8f8c0', '#7ff0c8'], size: [1.1, 2.8], nearShare: 0.4, tilt: 0.5 },
     { name: 'chunk', geos: [31, 32, 33, 34].map(chunkGeometry), mat: iceMat, count: options.chunks ?? 320,
       colors: ['#d6f0fa', '#b8e2f4', '#a6d4ec', '#c4ecf0'], size: [0.45, 2.2], nearShare: 0.55 },
     { name: 'slab', geos: [41, 42, 43].map(slabGeometry), mat: iceMat, count: options.slabs ?? 110,

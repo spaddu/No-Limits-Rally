@@ -14,6 +14,8 @@
 //    aurora:   revontulet (valinnainen): { color (alareuna), colorTop (yläosa), strength,
 //              height (verhon alareunan korkeus, astetta), tall (hiipumisen korkeus, astetta),
 //              cover (kuinka suuressa osassa taivaanrantaa verhoja on, 0…1),
+//              glow, glowColor (punahohde koko taivaalla verhojen alla ja välissä),
+//              verhoja on kolmessa kerroksessa: height, height × 3,6 ja height × 6,2,
 //              speed (aaltoilun nopeus, 0 = paikallaan) }
 //              zenith = taivaan lakipiste, horizon = horisontti ja utu (sama väri!),
 //              gradient = liukuvärin pehmeys (oletus 0.42): pienempi = horisontin väri
@@ -122,7 +124,7 @@ export const ATMOSPHERES = {
     bloom: { strength: 0.3, radius: 0.45, threshold: 1.0 },
     vignette: { offset: 1.0, darkness: 0.4 },
     grade: { saturation: 1.1, tint: '#eef4ff' },
-    aurora: { color: '#ff2a3c', colorTop: '#b0288c', strength: 0.85, height: 6, tall: 10, cover: 0.75, speed: 0.02 },
+    aurora: { color: '#ff2a3c', colorTop: '#b0288c', strength: 0.85, height: 4.5, tall: 10, cover: 0.95, glow: 0.22, glowColor: '#c8183c', speed: 0.02 },
   },
 };
 
@@ -241,7 +243,8 @@ const SKY_FRAG = /* glsl */ `
   uniform vec2 uGlow, uWind;
   uniform float uSunCos, uSunBright, uCover, uSoft, uCloudOpacity, uCloudScale, uTime;
   uniform vec3 uAuroraColor, uAuroraTop;
-  uniform float uAuroraStrength, uAuroraHeight, uAuroraTall, uAuroraSpeed, uAuroraCover;
+  uniform float uAuroraStrength, uAuroraHeight, uAuroraTall, uAuroraSpeed, uAuroraCover, uAuroraGlow;
+  uniform vec3 uAuroraGlowColor;
   varying vec3 vDir;
   ${GLOW_GLSL}
 
@@ -297,19 +300,27 @@ const SKY_FRAG = /* glsl */ `
       vec2 q = normalize(d.xz + vec2(1e-5));
       float t = uTime * uAuroraSpeed;
       float el = asin(clamp(h, 0.0, 1.0));
-      // Alareuna aaltoilee suunnan mukaan (verhon poimut)
-      float base = uAuroraHeight * (1.0 + (fbm(q * 3.2 + vec2(t * 0.6, 3.7)) - 0.5) * 1.8);
-      vec2 warp = vec2(fbm(q * 3.0 + vec2(t, 1.3)), fbm(q * 3.0 + vec2(4.1, t)));
-      vec2 qr = q + (warp - 0.5) * 0.22;
-      float rays = (vnoise(qr * 38.0 + vec2(0.0, el * 3.0)) * 0.55 + vnoise(qr * 95.0) * 0.45)
-                 * (0.45 + 0.75 * vnoise(qr * 7.0 + vec2(2.0, t)));
-      float band = smoothstep(0.62 - uAuroraCover * 0.4, 0.88 - uAuroraCover * 0.4, fbm(q * 2.4 + vec2(9.0, t * 0.3)));
-      float above = el - base;
-      float vert = smoothstep(-0.012, 0.006, above) * exp(-max(above, 0.0) / uAuroraTall);
-      float edge = exp(-abs(above) / 0.008) * 0.5;   // kirkas alareuna
-      float a = band * (vert * (0.3 + 0.9 * rays * rays) + edge * rays) * uAuroraStrength;
-      vec3 ac = mix(uAuroraColor, uAuroraTop, clamp(above / (uAuroraTall * 2.2), 0.0, 1.0));
-      sky += ac * a * smoothstep(0.0, 0.05, h);
+      // Punainen hohde koko taivaalla (myös verhojen väleissä), voimakkain matalalla
+      sky += uAuroraGlowColor * uAuroraGlow * smoothstep(0.0, 0.08, h) * (0.55 + 0.45 * (1.0 - smoothstep(0.1, 0.9, h)));
+      // Verhoja useassa kerroksessa eri korkeuksilla: täyttävät taivaan
+      for (int L = 0; L < 3; L++) {
+        float fl = float(L);
+        float H = uAuroraHeight * (1.0 + fl * 2.6);
+        float tall = uAuroraTall * (1.0 + fl * 0.6);
+        vec2 sq = q + vec2(fl * 3.17, fl * 1.91);
+        float base = H * (1.0 + (fbm(sq * 3.2 + vec2(t * 0.6, 3.7)) - 0.5) * 1.6);
+        vec2 warp = vec2(fbm(sq * 3.0 + vec2(t, 1.3)), fbm(sq * 3.0 + vec2(4.1, t)));
+        vec2 qr = sq + (warp - 0.5) * 0.22;
+        float rays = (vnoise(qr * 38.0 + vec2(0.0, el * 3.0)) * 0.55 + vnoise(qr * 95.0) * 0.45)
+                   * (0.45 + 0.75 * vnoise(qr * 7.0 + vec2(2.0, t)));
+        float band = smoothstep(0.62 - uAuroraCover * 0.4, 0.88 - uAuroraCover * 0.4, fbm(sq * 2.4 + vec2(9.0, t * 0.3)));
+        float above = el - base;
+        float vert = smoothstep(-0.012, 0.006, above) * exp(-max(above, 0.0) / tall);
+        float edge = exp(-abs(above) / 0.008) * 0.5;   // kirkas alareuna
+        float a = band * (vert * (0.3 + 0.9 * rays * rays) + edge * rays) * uAuroraStrength * (1.0 - fl * 0.22);
+        vec3 ac = mix(uAuroraColor, uAuroraTop, clamp(above / (tall * 2.2), 0.0, 1.0));
+        sky += ac * a * smoothstep(0.0, 0.05, h);
+      }
     }
     #endif
     gl_FragColor = vec4(sky + uSunColor * sunDisc * uSunBright, 1.0);
@@ -352,6 +363,8 @@ export class Sky {
       uAuroraTall: { value: THREE.MathUtils.degToRad(atmo.aurora?.tall ?? 10) },
       uAuroraSpeed: { value: atmo.aurora?.speed ?? 0 },
       uAuroraCover: { value: atmo.aurora?.cover ?? 0.5 },
+      uAuroraGlow: { value: atmo.aurora?.glow ?? 0 },
+      uAuroraGlowColor: { value: col(atmo.aurora?.glowColor ?? '#ff2040') },
     };
     this.mesh = new THREE.Mesh(
       new THREE.SphereGeometry(radius, 48, 24),
