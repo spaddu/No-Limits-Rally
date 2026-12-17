@@ -15,7 +15,7 @@ import { hasNewParts, applyUpgrades } from './upgrades.js';
 import { INGAME_MUSIC_KEY } from './audio.js';
 import { UpgradeView } from './upgradeView.js';
 import { ads } from './ads.js';
-import { getProgress, newUnlocks, isNew, markSeen, countryCode, carLockText, buyCar } from './progression.js';
+import { getProgress, newUnlocks, isNew, markSeen, countryCode, carLockText, buyCar, BONUS_TRACK } from './progression.js';
 
 const NEW_BADGE = '<span class="new-badge">New</span>';
 const UNLOCK_TEXT = { country: 'New country unlocked', car: 'New car unlocked', stage: 'New stage unlocked' };
@@ -114,6 +114,10 @@ export class Menu {
     // Viimeksi valittu etappi kussakin maassa (välilehteä vaihdettaessa palataan siihen)
     this.lastInCountry = this.countries.map((list) => list[0]);
     this.lastInCountry[this.countryOf(this.track)] = this.track;
+    // Bonuspätkän rivi valittuna (maavälilehtien alla). Ennen kuin rata on tracks.js:ssä,
+    // näkyy paikkakortti eikä RACE-nappi toimi.
+    this.bonusSel = false;
+    if (TRACKS[this.track]?.bonus) this.bonusSel = true;
 
     this.buildTabs();
     this.buildStageCards();
@@ -186,6 +190,7 @@ export class Menu {
   trackLockText(i) {
     const lock = this.progress.trackLock[i];
     if (!lock) return null;
+    if (lock.bonus) return `Unlocks at ★ ${lock.bonus}`;
     if (!lock.country) return `Get ★ on SS ${lock.prevStage}`;
     const { stars, clear } = lock.country;
     if (stars !== null && clear) return `★ ${stars} + ★ on all ${countryCode(clear)} stages`;
@@ -245,7 +250,7 @@ export class Menu {
   fixSelection() {
     const P = (this.progress = getProgress());
     if (!this.carOpen(this.car)) this.car = Math.max(0, P.carNeed.findIndex((n) => n === null));
-    if (P.trackLock[this.track]) {
+    if (P.trackLock[this.track] && !TRACKS[this.track].bonus) {
       const list = this.countries[this.countryOf(this.track)].filter((i) => !P.trackLock[i]);
       this.selectTrack(list.length ? list[list.length - 1] : 0);
     }
@@ -258,6 +263,7 @@ export class Menu {
 
   /** Etapin numero maan sisällä (SS 1, SS 2…). */
   stageNum(i) {
+    if (TRACKS[i].bonus) return 'Bonus';
     return this.countries[this.countryOf(i)].indexOf(i) + 1;
   }
 
@@ -272,6 +278,20 @@ export class Menu {
       this.tabWrap.appendChild(tab);
       return tab;
     });
+    // Bonuspätkän leveä rivi maiden alla
+    const bonus = (this.bonusTab = document.createElement('button'));
+    bonus.type = 'button';
+    bonus.className = 'tab bonus-tab';
+    bonus.setAttribute('role', 'tab');
+    bonus.innerHTML = `<b class="bonus-icon">★</b><span>Bonus stage</span>${NEW_BADGE}<span class="tab-count"></span>`;
+    bonus.addEventListener('click', () => { this.selectBonus(); this.update(); });
+    this.tabWrap.appendChild(bonus);
+  }
+
+  /** Valitsee bonuspätkän rivin (ja radan, jos se on jo tracks.js:ssä). */
+  selectBonus() {
+    this.bonusSel = true;
+    if (BONUS_TRACK >= 0) this.track = BONUS_TRACK;
   }
 
   /** Kaikki etappikortit rakennetaan kerran; näkyvissä vain valitun maan kortit. */
@@ -282,7 +302,7 @@ export class Menu {
       card.className = 'card stage-card';
       card.innerHTML = `
         <div class="thumb" style="--c:${t.color}"><span class="route-map">${routeSvg(t.road.points)}</span>
-          <span class="ss">SS ${this.stageNum(i)}</span>${NEW_BADGE}
+          <span class="ss">${TRACKS[i].bonus ? '★ Bonus' : `SS ${this.stageNum(i)}`}</span>${NEW_BADGE}
           <span class="len">${km(this.stageLength(i))}</span>
           <span class="card-stars"></span>
           <span class="card-trophy">${trophyHtml()}</span>
@@ -313,6 +333,23 @@ export class Menu {
       this.stageWrap.appendChild(card);
       return card;
     });
+    // Bonuspätkän paikkakortti, kunnes rata lisätään tracks.js:ään (bonus: true)
+    if (BONUS_TRACK < 0) {
+      const card = (this.bonusCard = document.createElement('div'));
+      card.className = 'card stage-card bonus-card';
+      card.innerHTML = `
+        <div class="thumb"><span class="bonus-big">★</span>
+          <span class="ss">★ Bonus</span>${NEW_BADGE}
+          <span class="lock-badge"></span>
+        </div>
+        <div class="card-body">
+          <div class="card-name">Bonus stage</div>
+          <div class="card-desc">A reward for the true rally master: collect every star to unlock it.</div>
+          <div class="card-meta"><span class="surface">???</span><span class="best none">No time</span></div>
+          <div class="next-star"></div>
+        </div>`;
+      this.stageWrap.appendChild(card);
+    }
   }
 
   buildCarCards() {
@@ -426,6 +463,7 @@ export class Menu {
   }
 
   selectCountry(ci) {
+    this.bonusSel = false;
     this.selectTrack(this.lastInCountry[ci]);
   }
 
@@ -440,8 +478,10 @@ export class Menu {
     if (this.isOpen) {
       const t = TRACKS[this.track];
       if (P.carNeed[this.car] === null) markSeen(P, 'car', CARS[this.car].id);
-      if (P.countryNeed[t.country] === null) markSeen(P, 'country', t.country);
-      if (!P.trackLock[this.track]) markSeen(P, 'stage', t.id);
+      if (this.bonusSel) {
+        if (P.bonusNeed === null) markSeen(P, 'stage', 'bonus');
+      } else if (P.countryNeed[t.country] === null) markSeen(P, 'country', t.country);
+      if (!P.trackLock[this.track] && (!t.bonus || this.bonusSel)) markSeen(P, 'stage', t.id);
     }
     this.stepStage.hidden = !onStage;
     this.stepCar.hidden = this.step !== 'car';
@@ -461,7 +501,7 @@ export class Menu {
       : 'Changes apply right away and are saved on this device.';
     this.settingsNote.classList.toggle('warn', restart);
 
-    const ci = this.countryOf(this.track);
+    const ci = this.bonusSel ? -1 : this.countryOf(this.track);
     this.tabEls.forEach((tab, k) => {
       tab.classList.toggle('active', k === ci);
       tab.setAttribute('aria-selected', k === ci);
@@ -484,16 +524,39 @@ export class Menu {
     const totalMax = TRACKS.length * MAX_STARS;
     this.starTotal.innerHTML = `<b>★</b><span>${total}</span><em>/ ${totalMax}</em>`;
     this.starTotal.classList.toggle('complete', total === totalMax);
+    // Bonusrivi: lukittuna kerätyt / tarvittavat tähdet, auki ollessa radan tähdet tai "Soon"
+    const bt = this.bonusTab;
+    bt.classList.toggle('active', this.bonusSel);
+    bt.setAttribute('aria-selected', this.bonusSel);
+    bt.classList.toggle('locked', P.bonusNeed !== null);
+    bt.classList.toggle('is-new', P.bonusNeed === null && isNew(P, 'stage', 'bonus'));
+    const bGot = BONUS_TRACK >= 0 ? this.starsOn(BONUS_TRACK) : 0;
+    bt.classList.toggle('complete', BONUS_TRACK >= 0 && bGot === MAX_STARS);
+    bt.querySelector('.tab-count').innerHTML = P.bonusNeed !== null
+      ? `${LOCK_ICON}<b class="tab-star">★</b>${Math.min(total, P.bonusNeed)}/${P.bonusNeed}`
+      : BONUS_TRACK >= 0 ? `<b class="tab-star">★</b>${bGot}/${MAX_STARS}` : 'Soon';
+    if (this.bonusCard) {
+      const card = this.bonusCard;
+      card.hidden = !this.bonusSel;
+      card.classList.toggle('selected', this.bonusSel);
+      card.classList.toggle('locked', P.bonusNeed !== null);
+      card.classList.toggle('is-new', P.bonusNeed === null && isNew(P, 'stage', 'bonus'));
+      const lockText = P.bonusNeed !== null ? `Unlocks at ★ ${P.bonusNeed}` : '';
+      card.querySelector('.lock-badge').innerHTML = lockText ? `${LOCK_ICON}<span>${lockText}</span>` : '';
+      card.querySelector('.next-star').innerHTML = lockText
+        ? `<span class="locked-text">Locked</span><span>${lockText}</span>`
+        : '<span class="all">Unlocked!</span><span>Coming soon</span>';
+    }
     // Pokaalilaskuri näkyy vasta ensimmäisen pokaalin jälkeen
     this.trophyTotal.hidden = !P.trophies;
     if (P.trophies) this.trophyTotal.innerHTML = `${trophyHtml('mini')}<span>${P.trophies}</span><em>/ ${TRACKS.length}</em>`;
     this.trophyTotal.classList.toggle('complete', P.trophies === TRACKS.length);
     this.showMoney();
-    if (this.isOpen) this.tabEls[ci].scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    if (this.isOpen) (this.bonusSel ? this.bonusTab : this.tabEls[ci]).scrollIntoView({ block: 'nearest', inline: 'nearest' });
 
     TRACKS.forEach((t, i) => {
       const card = this.trackCards[i];
-      card.hidden = this.countryOf(i) !== ci;
+      card.hidden = t.bonus ? !this.bonusSel : this.countryOf(i) !== ci;
       card.classList.toggle('selected', i === this.track);
       // Etapin paras aika millä tahansa autolla (autokohtaiset ajat tallessa: /results)
       const bestAny = this.bestAnyCar(i);
@@ -516,7 +579,7 @@ export class Menu {
         ? '<span class="all">All stars collected</span>'
         : `<span>Next <b class="tab-star">★</b></span><span>under ${formatTime(next)}</span>`;
     });
-    if (onStage && this.isOpen) this.trackCards[this.track].scrollIntoView({ block: 'nearest' });
+    if (onStage && this.isOpen) (this.bonusSel && this.bonusCard ? this.bonusCard : this.trackCards[this.track]).scrollIntoView({ block: 'nearest' });
 
     this.carCards.forEach((c, i) => {
       c.classList.toggle('selected', i === this.car);
@@ -547,7 +610,10 @@ export class Menu {
 
     // Lukittu auto tai etappi: eteenpäin-nappi pois käytöstä
     const carLocked = !this.carOpen(this.car);
-    const locked = !onSettings && (carLocked || (onStage && !!P.trackLock[this.track]));
+    // Bonuspätkä ilman rataa (paikkakortti): ei voi ajaa
+    const bonusEmpty = onStage && this.bonusSel && BONUS_TRACK < 0;
+    const bonusSoon = bonusEmpty && P.bonusNeed === null;
+    const locked = !onSettings && (carLocked || (onStage && (bonusEmpty || !!P.trackLock[this.track])));
     // Rahalla ostettava auto (cars.js price): Buy-nappi, kun rahat riittävät (2. painallus vahvistaa)
     const carNeed = P.carNeed[this.car];
     if (this.buyConfirm !== this.car) this.buyConfirm = null;
@@ -562,6 +628,7 @@ export class Menu {
     this.nextBtn.innerHTML = buy ? (this.buyConfirm === this.car ? `Confirm ${formatMoney(carNeed.price)}?` : `Buy ${formatMoney(carNeed.price)}`)
       : testDrive ? `${VIDEO_ICON} Test drive`
       : short > 0 ? `${LOCK_ICON} Need ${formatMoney(short)} more`
+      : bonusSoon && !carLocked ? 'Soon'
       : locked ? `${LOCK_ICON} Locked`
       : onSettings ? 'Done' : onStage ? 'Race &#9656;' : 'Select stage &#9656;';
     this.backBtn.hidden = !onStage;
@@ -587,7 +654,7 @@ export class Menu {
     this.isOpen = true;
     this.current = current;
     if (this.testDrive?.used) this.testDrive = null;   // koeajo käytetty: auto taas lukossa
-    if (current) { this.selectTrack(current.track); this.car = current.car; }
+    if (current) { this.selectTrack(current.track); this.car = current.car; this.bonusSel = !!TRACKS[current.track].bonus; }
     this.fixSelection();
     // Mitä on auennut valikon edellisen sulkemisen jälkeen: ilmoitus yläreunaan
     if (this.progressAtClose) this.showUnlockToast(newUnlocks(this.progressAtClose, this.progress));
@@ -689,6 +756,7 @@ export class Menu {
 
   start() {
     const P = this.progress;
+    if (this.bonusSel && BONUS_TRACK < 0) return;   // bonuspätkää ei vielä ole
     if (P && (!this.carOpen(this.car) || P.trackLock[this.track])) return;   // lukossa
     if (this.testDrive?.car === this.car) this.testDrive.used = true;   // koeajo alkaa
     if (this.isOpen) this.onStart(this.track, this.car);
@@ -696,12 +764,16 @@ export class Menu {
 
   /** Vaihtaa maavälilehteä (d = ±1). */
   moveCountry(d) {
+    // Maat ja niiden perässä bonusrivi (indeksi n)
     const n = this.countries.length;
-    this.selectCountry((this.countryOf(this.track) + d + n) % n);
+    const k = ((this.bonusSel ? n : this.countryOf(this.track)) + d + n + 1) % (n + 1);
+    if (k === n) this.selectBonus();
+    else this.selectCountry(k);
   }
 
   /** Siirtää etappivalintaa valitun maan sisällä (d = ±1). */
   moveStage(d) {
+    if (this.bonusSel) return;   // bonuksessa vain yksi pätkä
     const list = this.countries[this.countryOf(this.track)];
     const k = list.indexOf(this.track);
     this.selectTrack(list[(k + d + list.length) % list.length]);

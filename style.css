@@ -5021,3 +5021,101 @@ body.devcam .ad-banner { display: none !important; }
     grid-row: 1;
   }
 }
+
+/* --------------------------------------------- Bonuspätkä (palkintopätkä) */
+/* Leveä rivi maavälilehtien alla; matalalla näytöllä (välilehdet yhdessä rivissä) tavallinen välilehti */
+.bonus-tab {
+  grid-column: 1 / -1;
+  padding-top: 9px;
+  padding-bottom: 9px;
+  font-size: 21px;
+  background:
+    repeating-linear-gradient(-45deg, rgba(255, 194, 26, 0.14) 0 10px, transparent 10px 20px),
+    rgba(255, 194, 26, 0.08);
+  box-shadow: inset 0 0 0 2px rgba(255, 194, 26, 0.55);
+  color: var(--rally);
+}
+
+.bonus-tab:hover {
+  background:
+    repeating-linear-gradient(-45deg, rgba(255, 194, 26, 0.2) 0 10px, transparent 10px 20px),
+    rgba(255, 194, 26, 0.14);
+}
+
+.bonus-tab .bonus-icon {
+  font-size: 1.1em;
+  line-height: 1;
+  text-shadow: 0 0 10px rgba(255, 194, 26, 0.7);
+}
+
+.bonus-tab.locked {
+  background:
+    repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.05) 0 10px, transparent 10px 20px),
+    rgba(255, 255, 255, 0.04);
+  box-shadow: inset 0 0 0 2px rgba(255, 194, 26, 0.3);
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.bonus-tab.locked .bonus-icon {
+  color: var(--rally);
+  opacity: 0.6;
+  text-shadow: none;
+}
+
+.bonus-tab.active,
+.bonus-tab.locked.active {
+  background: var(--rally);
+  box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.35), 0 6px 18px rgba(255, 194, 26, 0.25);
+  color: var(--ink);
+}
+
+.bonus-tab.active .bonus-icon {
+  color: var(--ink);
+  opacity: 1;
+  text-shadow: none;
+}
+
+.bonus-tab.locked.active .tab-count {
+  color: var(--ink);
+}
+
+/* Paikkakortti koko levyisenä bannerina */
+.bonus-card {
+  grid-column: 1 / -1;
+  cursor: default;
+}
+
+.bonus-card .thumb {
+  --c: #3a2c08;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-image:
+    var(--grain),
+    radial-gradient(circle at 50% 55%, rgba(255, 194, 26, 0.45), transparent 60%),
+    linear-gradient(160deg, rgba(255, 255, 255, 0.12), rgba(0, 0, 0, 0.55));
+}
+
+.bonus-big {
+  position: relative;
+  color: var(--rally);
+  font-size: 84px;
+  line-height: 1;
+  text-shadow: 0 0 28px rgba(255, 194, 26, 0.8), 0 4px 0 rgba(0, 0, 0, 0.4);
+}
+
+.bonus-tab > span {
+  white-space: nowrap;
+}
+
+/* Matala näyttö: maat yhdessä rivissä, bonus viimeisenä välilehtenä (nimi vain valittuna) */
+@media (max-height: 520px) {
+  .bonus-tab {
+    padding-top: 6px;
+    padding-bottom: 6px;
+    font-size: 16px;
+  }
+  .bonus-tab.active > span:not(.tab-count):not(.new-badge) {
+    display: none;
+  }
+}

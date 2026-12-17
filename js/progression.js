@@ -6,6 +6,10 @@
 // vähintään clearStars tähteä. Maan sisällä on ensin auki vain 1. etappi; seuraava aukeaa, kun
 // edellisestä on vähintään nextStageStars tähteä.
 //
+// Bonuspätkä (palkintopätkä): aukeaa, kun tähtiä on yhteensä UNLOCKS.bonus. Valikossa oma rivi
+// maavälilehtien alla. Rata tracks.js:ssä merkinnällä bonus: true (ei kuulu mihinkään maahan).
+// Ennen kuin rata on lisätty, valikossa näkyy paikkakortti eikä sitä voi ajaa.
+//
 // Rahalla ostettavat autot (cars.js price + requires, esim. Super WRC): näkyvät valikossa
 // lukittuina. Ostettavissa, kun requires-auto on auki; ostot tallennetaan (BOUGHT_KEY).
 
@@ -21,7 +25,11 @@ export const UNLOCKS = {
   cars: { etuveto: 0, takaveto: 7, wrc: 20 },   // cars.js: id
   clearStars: 1,       // edellisen maan jokaisesta etapista vähintään näin monta tähteä
   nextStageStars: 1,
+  bonus: 54,           // bonuspätkän avaamiseen tarvittavat tähdet (kaikki tavallisten etappien tähdet)
 };
+
+/** Bonuspätkän indeksi TRACKS-listassa (tracks.js bonus: true) tai -1, jos rataa ei vielä ole. */
+export const BONUS_TRACK = TRACKS.findIndex((t) => t.bonus);
 
 // Kehittäjän paneelin "Unlock all" (perfHud.js): kaikki auki tallentamatta tähtiä
 const UNLOCK_ALL_KEY = 'nlr-unlock-all';
@@ -84,7 +92,8 @@ export const countryCode = (c) => TRACKS.find((t) => t.country === c)?.id.replac
  * countryNeed[c] = null (auki) tai { stars: puuttuva tähtiraja tai null, clear: edellinen maa,
  * jonka kaikista etapeista puuttuu tähti, tai null }. carNeed[i] = null (auki), tähtiraja,
  * { requires: auton nimi } (ostettava auto, edellytys lukossa) tai { price } (ostettavissa).
- * trackLock[i] = null tai { country: countryNeed } / { prevStage: SS-numero }.
+ * trackLock[i] = null tai { country: countryNeed } / { prevStage: SS-numero } / { bonus: tähtiraja }.
+ * bonusNeed = null (bonuspätkä auki) tai tarvittava tähtimäärä.
  */
 export function getProgress() {
   const all = isUnlockAll();
@@ -105,8 +114,10 @@ export function getProgress() {
     const req = CARS.findIndex((x) => x.id === c.requires);
     carNeed[i] = req >= 0 && carNeed[req] !== null ? { requires: CARS[req].name } : { price: c.price };
   });
+  const bonusNeed = need(UNLOCKS.bonus);
   const trackLock = TRACKS.map((t, i) => {
     if (all) return null;
+    if (t.bonus) return bonusNeed === null ? null : { bonus: bonusNeed };
     if (countryNeed[t.country] !== null) return { country: countryNeed[t.country] };
     const list = TRACKS.map((x, k) => (x.country === t.country ? k : -1)).filter((k) => k >= 0);
     const pos = list.indexOf(i);
@@ -116,7 +127,7 @@ export function getProgress() {
   // Salaiset pokaalit (stars.js): eivät vaikuta avauksiin
   const trophy = TRACKS.map((t, i) => hasTrophy(t.id, best[i]?.[0] ?? null));
   const trophies = trophy.filter(Boolean).length;
-  return { best, stars, total, countryNeed, carNeed, trackLock, all, trophy, trophies };
+  return { best, stars, total, countryNeed, carNeed, trackLock, bonusNeed, all, trophy, trophies };
 }
 
 /**
@@ -131,9 +142,10 @@ export function newUnlocks(before, after) {
   CARS.forEach((c, i) => {
     if (before.carNeed[i] !== null && after.carNeed[i] === null) out.push({ kind: 'car', name: c.name, label: c.name });
   });
+  if (before.bonusNeed !== null && after.bonusNeed === null) out.push({ kind: 'stage', name: 'Bonus stage', label: 'Bonus stage' });
   TRACKS.forEach((t, i) => {
-    // Uuden maan 1. etappi näkyy jo maan nimenä
-    if (before.trackLock[i] && !after.trackLock[i] && !before.trackLock[i].country) {
+    // Uuden maan 1. etappi näkyy jo maan nimenä, bonuspätkä yllä
+    if (before.trackLock[i] && !after.trackLock[i] && !before.trackLock[i].country && !t.bonus) {
       out.push({ kind: 'stage', name: t.name, label: `${t.country} · ${t.name}` });
     }
   });
@@ -153,6 +165,7 @@ function loadSeen(P) {
     for (const c of COUNTRIES) if (P.countryNeed[c] === null) seen.items.push(`country:${c}`);
     CARS.forEach((c, i) => { if (P.carNeed[i] === null) seen.items.push(`car:${c.id}`); });
     TRACKS.forEach((t, i) => { if (!P.trackLock[i]) seen.items.push(`stage:${t.id}`); });
+    if (P.bonusNeed === null) seen.items.push('stage:bonus');
     saveSeen();
   }
   return seen;
