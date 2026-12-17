@@ -68,6 +68,12 @@ const SLIDE_DEFAULTS = {
   slideGrip: 0.55,      // eturenkaiden sivukitkan jäykkyys täydessä luisussa (1 = normaali)
   slideGripRear: 0.8,   // takarenkaiden sama (suurempi = vakaampi, pienempi = herkemmin sivuttain)
   yawTolerance: 0.80,   // rad/s: näin paljon ylimääräistä kiertymistä sallitaan (luisutteluvara)
+  // Suoraan ajo: kun ohjausta ei paineta ja vauhtia on yli straightSpeed, sallittu ylimääräinen
+  // kiertyminen on vain yawToleranceStraight (auto oikenee). Raja siirtyy straightBlend-sekunnissa,
+  // joten mutkassa ohjauksen vapauttaminen ei nykäise autoa suoraksi. Ohjatessa yawTolerance.
+  yawToleranceStraight: 0.15, // rad/s
+  straightSpeed: 15,    // m/s (~54 km/h)
+  straightBlend: 0.3,   // s
   yawDamping: 8,        // 1/s: kuinka voimakkaasti ylimenevä kiertyminen vaimennetaan
   gripRecovery: 0.3,    // 1/s: kuinka nopeasti pito palautuu luisun jälkeen (pienempi = pehmeämpi)
   slideAlign: 0.4,      // rad/s: kuinka nopeasti nopeusvektori kääntyy kohti keulaa luisussa
@@ -105,6 +111,7 @@ export class Car {
     this.steer = 0;
     this.sideGrip = [1, 1, 1, 1];   // sivukitkan jäykkyys renkaittain (luisun apu)
     this.turnMode = 1;              // kääntöavun kerroin: kaasu 1, rullaus turnCoast, jarru turnBrake
+    this.straightK = 0;             // 0 = ohjataan, 1 = ohjaus vapaana suoralla (tiukempi pyörähdyssuoja)
     this.gripF = this.config.frictionFront;   // tilanteen mukainen pito (kaasu / rullaus / jarru)
     this.gripR = this.config.frictionRear;
     this.slipAngle = 0;            // auton luistokulma (rad), efekteille ja mittareille
@@ -404,6 +411,9 @@ export class Car {
     if (S) {
       const modeTarget = brakingFwd ? S.turnBrake : coasting ? S.turnCoast : 1;
       this.turnMode += (modeTarget - this.turnMode) * blendK;
+      // Ohjaus vapaana ja vauhtia: pyörähdyssuojan raja kiristyy pehmeästi (yawToleranceStraight)
+      const released = Math.abs(steerInput) < 0.05 && speed > S.straightSpeed;
+      this.straightK += ((released ? 1 : 0) - this.straightK) * Math.min(1, dt / Math.max(0.01, S.straightBlend));
     }
 
     // 1. Pito renkaan luistokulman mukaan (pehmeä raja ja hidas palautuminen)
@@ -473,7 +483,8 @@ export class Car {
     if (S && SLIDE_ASSIST.stability && speed > 5) {
       let contactCount = 0;
       for (let i = 0; i < 4; i++) if (v.wheelIsInContact(i)) contactCount++;
-      if (contactCount >= 3) {
+      // Kumpareilla renkaat kevenevät: suoja toimii jo kahdella maassa olevalla renkaalla
+      if (contactCount >= 2) {
         const av = this.body.angvel();
         const ux = up_x(_q), uy = up_y(_q), uz = up_z(_q);
         const yaw = av.x * ux + av.y * uy + av.z * uz;
@@ -484,7 +495,8 @@ export class Car {
         // Apu vain hillitsee kiertymistä, ei koskaan lisää sitä:
         //  - samaan suuntaan kuin ohjaus: vaimennetaan tavoitteen + toleranssin ylittävä osa
         //  - vastakkaiseen suuntaan (auto kiertyy vaikka ohjataan toiseen suuntaan): ylittävä osa
-        const allowed = yaw * intended > 0 ? Math.abs(intended) + S.yawTolerance : S.yawTolerance;
+        const tol = S.yawTolerance + (S.yawToleranceStraight - S.yawTolerance) * this.straightK;
+        const allowed = yaw * intended > 0 ? Math.abs(intended) + tol : tol;
         const over = Math.abs(yaw) - allowed;
         const inertiaY = (C.inertia ?? { y: 1350 }).y;
         if (over > 0) {
@@ -494,7 +506,7 @@ export class Car {
         // 4. Kääntöapu: jos auto kiertyy ohjauksen suuntaan hitaammin kuin tavoite (tai ei
         //    ollenkaan), lisätään kiertymistä kohti tavoitetta. Tavoite on rajattu pidon mukaan
         //    (maastossa vähemmän), joten apu ei koskaan käännä autoa pidon rajan yli.
-        if (SLIDE_ASSIST.turn && S.turnAssist > 0 && Math.abs(intended) > 0.02 && yaw * intended >= -0.05) {
+        if (contactCount >= 3 && SLIDE_ASSIST.turn && S.turnAssist > 0 && Math.abs(intended) > 0.02 && yaw * intended >= -0.05) {
           const grip = 1 - this.offroad * (1 - (C.offroadGrip ?? 1));
           const limT = (Math.max(C.frictionFront, C.frictionRear) * 9.81 * S.turnGrip * this.turnMode * grip) / speed;
           const target = THREE.MathUtils.clamp((speed * Math.tan(this.steer)) / (2 * C.wheelX), -limT, limT);
@@ -623,6 +635,7 @@ export class Car {
     this.steer = 0;
     this.brakeGlow = 0;
     this.turnMode = 1;
+    this.straightK = 0;
     this.gripF = this.config.frictionFront;
     this.gripR = this.config.frictionRear;
     this.readBody(this.currPos, this.currQuat);

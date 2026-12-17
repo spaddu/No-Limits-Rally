@@ -339,10 +339,10 @@ export const CARS = [
         frictionFront: 0.85,             // etupito rullatessa
         frictionRear: 0.75,              // takapito rullatessa
         frictionFrontBrake: 0.9,        // etupito jarruttaessa
-        frictionRearBrake: 0.75,         // takapito jarruttaessa
+        frictionRearBrake: 0.70,         // takapito jarruttaessa
         frictionFrontThrottle: 0.85,     // etupito kaasulla
         frictionRearThrottle: 0.75,      // takapito kaasulla
-        frictionHandbrake: 0.4,
+        frictionHandbrake: 0.1,
 
         driveFront: 0.4,              // vetävien renkaiden jako: 1 = etuveto, 0 = takaveto
         tractionControl: 0.4,           // luistonesto 0…1 (0 = pois, 1 = puolet pidosta varataan ohjaukselle)
@@ -377,7 +377,7 @@ export const CARS = [
             slideGripRear: 0.65,       // takarenkaiden sama (suurempi = vakaampi)
             yawTolerance: 0.75,       // rad/s: sallittu ylimääräinen kiertyminen (luisutteluvara)
             yawDamping: 7,            // 1/s: ylimenevän kiertymisen vaimennus
-            gripRecovery: 0.2,        // 1/s: pidon palautuminen luisun jälkeen
+            gripRecovery: 0.4,        // 1/s: pidon palautuminen luisun jälkeen
             slideAlign: 0.45,          // rad/s: nopeusvektorin kääntyminen kohti keulaa luisussa
             slideAlignThrottle: 0.6,  // kaasun lisävaikutus suuntaukseen
             slideSpeedKeep: 0.985,    // nopeudesta säilyvä osuus suuntauksessa (per radiaani)
