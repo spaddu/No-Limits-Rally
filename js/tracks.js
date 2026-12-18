@@ -210,7 +210,7 @@ export const TRACKS = [
       treeTint: 1,   // puiden sävyvaihtelu (0 = pois)
       seed: 71, forest: { from: 0, to: 1050, radius: 110 },
       houses: [{ at: 405, side: 1 }, { at: 635, side: -1 }],
-      pines: 1800, shrubs: 1300, rocks: 450, formations: 10,
+      pines: 1300, shrubs: 900, rocks: 400, formations: 10,
     },
   },
   {
@@ -221,7 +221,7 @@ export const TRACKS = [
     color: '#a5532f',
     theme: 'arizona',
     road: USA2,
-    scenery: { treeTint: 1, seed: 83, shrubs: 1300, rocks: 650, formations: 18, guardrails: { drop: 7 } },
+    scenery: { treeTint: 1, seed: 83, shrubs: 1100, rocks: 600, formations: 18, guardrails: { drop: 7 } },
   },
   {
     id: 'USA3',

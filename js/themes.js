@@ -153,7 +153,7 @@ export const THEMES = {
     // Meri: merenpinta 0, läpikuultava turkoosi pinta ja tumma syvyys
     sea: { level: 0, color: '#3cc4cc', deep: '#1a5a85', opacity: 0.62 },
     // Vaalea korallihiekkatie
-    road: ['#eadfc2', '#cfc19e', '#e2d6b6', '#d8ccaa', '#e2d6b6', '#cfc19e', '#eadfc2'],
+    road: ['#bbad8e', '#a39474', '#b3a483', '#b9a98c', '#b3a483', '#a39474', '#bbad8e'],
     dust: {
       road: ['#f5efe0', '#ece4cf', '#faf6ec'],
       offroad: ['#f0e6c8', '#e6dab8', '#f6eed6'],
