@@ -10,7 +10,7 @@ import { moneyAdsAllowed } from './upgrades.js';
 
 const VIDEO_ICON = '<svg class="ad-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="14" height="14" rx="2.5"/><path d="M16.5 10.2 21.5 7v10l-5-3.2z"/></svg>';
 import { formatTime } from './stage.js';
-import { starsFor, nextStarTime, starsHtml, MAX_STARS, hasTrophy, trophyHtml } from './stars.js';
+import { starsFor, nextStarTime, starsHtml, MAX_STARS, hasTrophy, trophyHtml, trophyTime } from './stars.js';
 
 /** Yhteinen pohja: napit, valinta ja näppäimet. items = [[toiminto, teksti], …]. */
 class OverlayMenu {
@@ -265,13 +265,16 @@ export class ResultsMenu extends OverlayMenu {
     const tag = gained > 0 && before > 0 ? `<span class="new-star">+${gained} ★</span>`
       : gained > 0 ? '<span class="new-star">New!</span>' : '';
     this.starsMsg.innerHTML = `<b>${title}</b>${tag}<span>${sub}</span>`;
-    // Salainen pokaali: juhla ensimmäisellä kerralla; 3 tähden ajon jälkeen pieni vihje, jos puuttuu
+    // Salainen pokaali: juhla ensimmäisellä kerralla; 3 tähden ajon jälkeen kerrotaan, paljonko
+    // nopeammin pitää ajaa (sekunnit ja sadasosat), jos pokaali puuttuu
     const trophyNow = hasTrophy(trackId, time);
     const newTrophy = trophyNow && !hasTrophy(trackId, prevBestAny);
-    const hint = stars === MAX_STARS && !trophyNow && !hasTrophy(trackId, prevBestAny);
+    const tt = trophyTime(trackId);
+    const hint = stars === MAX_STARS && tt !== null && !trophyNow && !hasTrophy(trackId, prevBestAny);
+    const short = hint ? Math.max(0.01, Math.ceil((time - tt) * 100 - 1e-6) / 100) : 0;   // s, ylöspäin sadasosiin
     this.trophyEl.className = `res-trophy${newTrophy ? ' won' : hint ? ' hint' : ''}`;
     this.trophyEl.innerHTML = newTrophy ? `${trophyHtml('big')}<b>Platinum trophy!</b>`
-      : hint ? '<span>Faster drivers may find a hidden reward…</span>' : '';
+      : hint ? `${trophyHtml('mini')}<span>Drive ${short.toFixed(2)} s faster to win the trophy</span>` : '';
     this.panel.classList.toggle('celebrate', stars >= 2);
     this.panel.classList.toggle('perfect', stars === MAX_STARS);
     this.confetti.textContent = '';

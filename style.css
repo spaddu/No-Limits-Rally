@@ -4502,6 +4502,16 @@ body:not(.touch):not(.menu-open):not(.paused):not(.results-open) #pause-btn {
   text-shadow: 0 0 18px rgba(255, 200, 60, 0.6);
 }
 
+.res-trophy.hint {
+  gap: 8px;
+}
+
+.res-trophy.hint .trophy {
+  width: 26px;
+  height: 26px;
+  flex: none;
+}
+
 .res-trophy.hint span {
   color: rgba(255, 220, 140, 0.75);
   font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -5397,4 +5407,17 @@ body.devcam .ad-banner { display: none !important; }
     font-size: 11px;
     white-space: nowrap;
   }
+}
+
+/* Bonusrivin lukko: pokaalikuvake laskurissa (saadut / kaikki pokaalit) */
+.tab-count .trophy {
+  width: 1.2em;
+  height: 1.2em;
+  flex: none;
+  margin-right: 1px;
+}
+
+/* Lukittu mutta ostettavissa oleva auto (rahat riittävät): NEW-merkki kirkkaana */
+.card.locked.is-new .thumb > .new-badge {
+  filter: none;
 }

@@ -32,6 +32,7 @@ function copyStatic() {
   fs.writeFileSync(`${OUT}/index.html`, html);
   fs.copyFileSync('style.css', `${OUT}/style.css`);
   fs.copyFileSync('manifest.webmanifest', `${OUT}/manifest.webmanifest`);
+  fs.copyFileSync('robots.txt', `${OUT}/robots.txt`);   // hakukoneet pois (myös index.html: noindex)
   copyDir('images');
   copyDir('music');
   copyDir('fonts', /\.(woff2|css|txt)$/); // ttf-lähdetiedostoja ei tarvita
@@ -140,7 +141,7 @@ if (watch) {
   }
   else console.log('Palvelinta ei voitu käynnistää (portit 3000–3009 varattuja).');
   // index.html, style.css ja kuvat eivät ole esbuildin seurannassa: kopioidaan ne itse muuttuessaan
-  for (const f of ['index.html', 'style.css', 'manifest.webmanifest']) {
+  for (const f of ['index.html', 'style.css', 'manifest.webmanifest', 'robots.txt']) {
     let timer;
     fs.watch(f, () => {
       clearTimeout(timer);

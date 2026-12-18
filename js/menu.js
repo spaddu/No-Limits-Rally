@@ -15,8 +15,8 @@ import { hasNewParts, applyUpgrades } from './upgrades.js';
 import { INGAME_MUSIC_KEY } from './audio.js';
 import { UpgradeView } from './upgradeView.js';
 import { ads } from './ads.js';
-import { getProgress, newUnlocks, isNew, markSeen, countryCode, carLockText, buyCar, BONUS_TRACK, UNLOCKS } from './progression.js';
-const UNLOCKS_BONUS = UNLOCKS.bonus;
+import { getProgress, newUnlocks, isNew, markSeen, countryCode, carLockText, buyCar, BONUS_TRACK } from './progression.js';
+const REGULAR_STAGES = TRACKS.filter((t) => !t.bonus).length;   // bonuspätkä vaatii kaikkien näiden pokaalit
 
 const NEW_BADGE = '<span class="new-badge">New</span>';
 const UNLOCK_TEXT = { country: 'New country unlocked', car: 'New car unlocked', stage: 'New stage unlocked' };
@@ -192,7 +192,7 @@ export class Menu {
   trackLockText(i) {
     const lock = this.progress.trackLock[i];
     if (!lock) return null;
-    if (lock.bonus) return `Unlocks at ★ ${lock.bonus}`;
+    if (lock.bonus) return `Get all ${lock.bonus} trophies`;
     if (!lock.country) return `Get ★ on SS ${lock.prevStage}`;
     const { stars, clear } = lock.country;
     if (stars !== null && clear) return `★ ${stars} + ★ on all ${countryCode(clear)} stages`;
@@ -208,6 +208,17 @@ export class Menu {
   /** Voiko valitun (lukitun) auton koeajaa palkintomainoksella? */
   canTestDrive() {
     return this.step === 'car' && !this.carOpen(this.car) && ads.rewardedAvailable;
+  }
+
+  /** Onko auto i ostettavissa nyt (hinta, edellytysauto auki ja rahat riittävät)? */
+  canAffordCar(i) {
+    const need = this.progress?.carNeed[i];
+    return !!need?.price && canAfford(need.price);
+  }
+
+  /** NEW-merkki: rahat riittävät autoon, eikä sitä ole vielä katsottu autovalikossa. */
+  buyIsNew(i) {
+    return this.canAffordCar(i) && isNew(this.progress, 'buy', CARS[i].id);
   }
 
   /** Voiko valitun auton ostaa nyt rahalla (cars.js price; edellytysauto auki, rahat riittävät)? */
@@ -318,7 +329,7 @@ export class Menu {
         </div>
         <div class="card-body">
           <div class="card-name">${t.name}</div>
-          <div class="bonus-sub">Reward for all ${UNLOCKS_BONUS} stars</div>
+          <div class="bonus-sub">Reward for all ${REGULAR_STAGES} trophies</div>
           <div class="card-desc">${t.description}</div>
           <div class="bonus-rows">
             <div class="card-meta"><span class="surface">Best time</span><span class="best"></span></div>
@@ -503,6 +514,8 @@ export class Menu {
     if (this.isOpen) {
       const t = TRACKS[this.track];
       if (P.carNeed[this.car] === null) markSeen(P, 'car', CARS[this.car].id);
+      // Ostettavissa oleva auto (rahat riittävät) on nähty, kun se valitaan autovalikossa
+      if (this.step === 'car' && this.canAffordCar(this.car)) markSeen(P, 'buy', CARS[this.car].id);
       if (this.bonusSel) {
         if (P.bonusNeed === null) markSeen(P, 'stage', 'bonus');
       } else if (P.countryNeed[t.country] === null) markSeen(P, 'country', t.country);
@@ -561,7 +574,7 @@ export class Menu {
     bt.classList.toggle('complete', BONUS_TRACK >= 0 && bGot === MAX_STARS);
     bt.classList.toggle('mastered', BONUS_TRACK >= 0 && bGot === MAX_STARS && !!P.trophy[BONUS_TRACK]);
     bt.querySelector('.tab-count').innerHTML = P.bonusNeed !== null
-      ? `${LOCK_ICON}<b class="tab-star">★</b>${Math.min(total, P.bonusNeed)}/${P.bonusNeed}`
+      ? `${LOCK_ICON}${trophyHtml('mini')}${P.bonusGot}/${P.bonusNeed}`
       : BONUS_TRACK >= 0 ? `<b class="tab-star">★</b>${bGot}/${MAX_STARS}` : 'Soon';
     if (this.bonusCard) {
       const card = this.bonusCard;
@@ -569,7 +582,7 @@ export class Menu {
       card.classList.toggle('selected', this.bonusSel);
       card.classList.toggle('locked', P.bonusNeed !== null);
       card.classList.toggle('is-new', P.bonusNeed === null && isNew(P, 'stage', 'bonus'));
-      const lockText = P.bonusNeed !== null ? `Unlocks at ★ ${P.bonusNeed}` : '';
+      const lockText = P.bonusNeed !== null ? `Get all ${P.bonusNeed} trophies` : '';
       card.querySelector('.lock-badge').innerHTML = lockText ? `${LOCK_ICON}<span>${lockText}</span>` : '';
       card.querySelector('.next-star').innerHTML = lockText
         ? `<span class="locked-text">Locked</span><span>${lockText}</span>`
@@ -619,7 +632,7 @@ export class Menu {
       el.classList.toggle('none', !done);
       const need = P.carNeed[i];
       c.classList.toggle('locked', need !== null);
-      c.classList.toggle('is-new', need === null && isNew(P, 'car', CARS[i].id));
+      c.classList.toggle('is-new', (need === null && isNew(P, 'car', CARS[i].id)) || this.buyIsNew(i));
       c.querySelector('.lock-badge').innerHTML = need === null ? ''
         : this.testDrive?.car === i ? `${VIDEO_ICON}<span>Test drive ready</span>`
         : `${LOCK_ICON}<span>${carLockText(need)}</span>`;
@@ -664,7 +677,8 @@ export class Menu {
     this.backBtn.hidden = !onStage;
     this.backBtn.querySelector('.back-car').textContent = `◀ ${CARS[this.car].name}`;   // matalalla näytöllä
     // Uusi auto auennut, mutta sitä ei ole vielä valittu: NEW "Select car" -napin kulmaan
-    this.backBtn.classList.toggle('is-new', CARS.some((c, i) => P.carNeed[i] === null && isNew(P, 'car', c.id)));
+    // Samoin, kun rahat riittävät ostettavaan autoon (esim. Super WRC), jota ei ole vielä katsottu
+    this.backBtn.classList.toggle('is-new', CARS.some((c, i) => (P.carNeed[i] === null && isNew(P, 'car', c.id)) || this.buyIsNew(i)));
     this.updateTuneBadge();
     // Tune-näkymän banneri (paikka lasketaan, kun valikon koko on asettunut)
     if (this.isOpen && onUpgrade) requestAnimationFrame(() => { if (this.isOpen && this.step === 'upgrade') ads.showBanner('tune', TUNE_BANNER); });

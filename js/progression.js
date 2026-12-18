@@ -6,7 +6,7 @@
 // vähintään clearStars tähteä. Maan sisällä on ensin auki vain 1. etappi; seuraava aukeaa, kun
 // edellisestä on vähintään nextStageStars tähteä.
 //
-// Bonuspätkä (palkintopätkä): aukeaa, kun tähtiä on yhteensä UNLOCKS.bonus. Valikossa oma rivi
+// Bonuspätkä (palkintopätkä): aukeaa, kun kaikkien tavallisten etappien pokaalit on saatu. Valikossa oma rivi
 // maavälilehtien alla. Rata tracks.js:ssä merkinnällä bonus: true (ei kuulu mihinkään maahan).
 // Ennen kuin rata on lisätty, valikossa näkyy paikkakortti eikä sitä voi ajaa.
 //
@@ -25,7 +25,6 @@ export const UNLOCKS = {
   cars: { etuveto: 0, takaveto: 7, wrc: 20 },   // cars.js: id
   clearStars: 1,       // edellisen maan jokaisesta etapista vähintään näin monta tähteä
   nextStageStars: 1,
-  bonus: 54,           // bonuspätkän avaamiseen tarvittavat tähdet (kaikki tavallisten etappien tähdet)
 };
 
 /** Bonuspätkän indeksi TRACKS-listassa (tracks.js bonus: true) tai -1, jos rataa ei vielä ole. */
@@ -92,8 +91,9 @@ export const countryCode = (c) => TRACKS.find((t) => t.country === c)?.id.replac
  * countryNeed[c] = null (auki) tai { stars: puuttuva tähtiraja tai null, clear: edellinen maa,
  * jonka kaikista etapeista puuttuu tähti, tai null }. carNeed[i] = null (auki), tähtiraja,
  * { requires: auton nimi } (ostettava auto, edellytys lukossa) tai { price } (ostettavissa).
- * trackLock[i] = null tai { country: countryNeed } / { prevStage: SS-numero } / { bonus: tähtiraja }.
- * bonusNeed = null (bonuspätkä auki) tai tarvittava tähtimäärä.
+ * trackLock[i] = null tai { country: countryNeed } / { prevStage: SS-numero } / { bonus: pokaalimäärä }.
+ * bonusNeed = null (bonuspätkä auki) tai tarvittava pokaalimäärä (kaikki tavalliset etapit);
+ * bonusGot = saadut pokaalit tavallisilta etapeilta.
  */
 export function getProgress() {
   const all = isUnlockAll();
@@ -114,7 +114,12 @@ export function getProgress() {
     const req = CARS.findIndex((x) => x.id === c.requires);
     carNeed[i] = req >= 0 && carNeed[req] !== null ? { requires: CARS[req].name } : { price: c.price };
   });
-  const bonusNeed = need(UNLOCKS.bonus);
+  // Salaiset pokaalit (stars.js). Bonuspätkä aukeaa, kun kaikkien tavallisten etappien pokaalit on saatu.
+  const trophy = TRACKS.map((t, i) => hasTrophy(t.id, best[i]?.[0] ?? null));
+  const trophies = trophy.filter(Boolean).length;
+  const regular = TRACKS.filter((t) => !t.bonus).length;
+  const bonusGot = TRACKS.filter((t, i) => !t.bonus && trophy[i]).length;
+  const bonusNeed = all || bonusGot >= regular ? null : regular;
   const trackLock = TRACKS.map((t, i) => {
     if (all) return null;
     if (t.bonus) return bonusNeed === null ? null : { bonus: bonusNeed };
@@ -124,10 +129,7 @@ export function getProgress() {
     if (pos > 0 && stars[list[pos - 1]] < UNLOCKS.nextStageStars) return { prevStage: pos };   // SS pos
     return null;
   });
-  // Salaiset pokaalit (stars.js): eivät vaikuta avauksiin
-  const trophy = TRACKS.map((t, i) => hasTrophy(t.id, best[i]?.[0] ?? null));
-  const trophies = trophy.filter(Boolean).length;
-  return { best, stars, total, countryNeed, carNeed, trackLock, bonusNeed, all, trophy, trophies };
+  return { best, stars, total, countryNeed, carNeed, trackLock, bonusNeed, bonusGot, all, trophy, trophies };
 }
 
 /**
