@@ -292,8 +292,8 @@ export class Stage {
     this.showMessage(`FINISH! <b>${formatTime(t)}</b>`, 1.3);
     this.timeEl.textContent = formatTime(t);
     this.timeEl.classList.add('finished');
-    const record = this.showRecord();
-    this.recordEl.classList.toggle('new', t <= record);   // uusi radan ennätys
+    // RECORD-laatikko (aika, tähdet, pokaali) ei päivity tällä ajokerralla: uusi ennätys näkyy
+    // tulosikkunassa ja RECORDissa vasta seuraavalla yrityksellä (reset → showRecord).
     this.setProgress(1);
   }
 
