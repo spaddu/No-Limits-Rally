@@ -13,25 +13,25 @@
 export const MAX_STARS = 3;
 
 export const STAR_TIMES = {
-  FIN1: [ 92.0,  71.0,  62.0,  51.4 ],   // Harju
-  FIN2: [110.0,  89.0,  80.0,  70.0 ],   // Päijälä
+  FIN1: [ 92.0,  71.0,  62.0,  52.0 ],   // Harju
+  FIN2: [110.0,  89.0,  80.0,  69.8 ],   // Päijälä
   FIN3: [124.0,  99.0,  89.0,  77.4 ],   // Ouninpohja
-  ITA1: [110.0,  87.0,  80.0,  71.8 ],   // Torrevecchia
-  ITA2: [111.0,  88.0,  81.0,  75.7 ],   // Tricarico
-  ITA3: [103.0,  80.0,  73.0,  65.7 ],   // Durazzano
-  EGY1: [ 88.0,  69.0,  64.0,  58.6 ],   // Bawiti
-  EGY2: [100.0,  79.0,  74.0,  69.3 ],   // Giza
-  EGY3: [ 96.0,  78.0,  71.0,  64.4 ],   // Ghamrin
-  USA1: [ 99.0,  85.0,  79.0,  73.4 ],   // Flagstaff
-  USA2: [ 98.0,  83.0,  77.0,  71.7 ],   // Bull Mountain
-  USA3: [105.0,  90.0,  84.0,  75.8 ],   // Beaver Valley
-  BAH1: [ 92.0,  81.0,  75.0,  69.3 ],   // Long Cay
-  BAH2: [ 87.0,  76.0,  70.0,  64.1 ],   // Bullet Hill
-  BAH3: [ 87.0,  76.0,  70.0,  64.7 ],   // Treasure Cay
-  SCO1: [ 85.0,  77.0,  73.0,  67.8 ],   // Loch Ness
-  SCO2: [ 91.0,  83.0,  79.0,  73.2 ],   // Fort William
-  SCO3: [ 84.0,  76.0,  72.0,  68.2 ],   // Skelwick
-  NEP1: [ 89.0,  84.0,  80.0,  77.0 ],   // Neptune (bonuspätkä)
+  ITA1: [110.0,  87.0,  80.0,  72.8 ],   // Torrevecchia
+  ITA2: [111.0,  88.0,  81.0,  76.7 ],   // Tricarico
+  ITA3: [103.0,  80.0,  73.0,  67.1 ],   // Durazzano
+  EGY1: [ 88.0,  69.0,  64.0,  59.8 ],   // Bawiti
+  EGY2: [100.0,  79.0,  74.0,  70.0 ],   // Giza
+  EGY3: [ 96.0,  78.0,  71.0,  65.1 ],   // Ghamrin
+  USA1: [ 99.0,  85.0,  79.0,  75.2 ],   // Flagstaff
+  USA2: [ 98.0,  83.0,  77.0,  70.9 ],   // Bull Mountain
+  USA3: [105.0,  90.0,  84.0,  77.4 ],   // Beaver Valley
+  BAH1: [ 92.0,  81.0,  75.0,  70.8 ],   // Long Cay
+  BAH2: [ 87.0,  76.0,  70.0,  64.9 ],   // Bullet Hill
+  BAH3: [ 87.0,  76.0,  70.0,  65.6 ],   // Treasure Cay
+  SCO1: [ 85.0,  77.0,  73.0,  68.9 ],   // Loch Ness
+  SCO2: [ 91.0,  83.0,  79.0,  74.3 ],   // Fort William
+  SCO3: [ 84.0,  76.0,  72.0,  68.3 ],   // Skelwick
+  NEP1: [ 89.0,  84.0,  80.0,  77.9 ],   // Neptune (bonuspätkä)
 };
 
 /** Tähtien määrä (0–3) etapin ajasta; time = null (ei aikaa) → 0. */

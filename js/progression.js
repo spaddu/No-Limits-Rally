@@ -6,7 +6,7 @@
 // vähintään clearStars tähteä. Maan sisällä on ensin auki vain 1. etappi; seuraava aukeaa, kun
 // edellisestä on vähintään nextStageStars tähteä.
 //
-// Bonuspätkä (palkintopätkä): aukeaa, kun kaikkien tavallisten etappien pokaalit on saatu. Valikossa oma rivi
+// Bonuspätkä (palkintopätkä): aukeaa, kun tavallisilta etapeilta on saatu UNLOCKS.bonusTrophies pokaalia. Valikossa oma rivi
 // maavälilehtien alla. Rata tracks.js:ssä merkinnällä bonus: true (ei kuulu mihinkään maahan).
 // Ennen kuin rata on lisätty, valikossa näkyy paikkakortti eikä sitä voi ajaa.
 //
@@ -25,6 +25,7 @@ export const UNLOCKS = {
   cars: { etuveto: 0, takaveto: 7, wrc: 20 },   // cars.js: id
   clearStars: 1,       // edellisen maan jokaisesta etapista vähintään näin monta tähteä
   nextStageStars: 1,
+  bonusTrophies: 10,   // bonuspätkän (Neptune) avaamiseen tarvittavat pokaalit tavallisilta etapeilta
 };
 
 /** Bonuspätkän indeksi TRACKS-listassa (tracks.js bonus: true) tai -1, jos rataa ei vielä ole. */
@@ -92,7 +93,7 @@ export const countryCode = (c) => TRACKS.find((t) => t.country === c)?.id.replac
  * jonka kaikista etapeista puuttuu tähti, tai null }. carNeed[i] = null (auki), tähtiraja,
  * { requires: auton nimi } (ostettava auto, edellytys lukossa) tai { price } (ostettavissa).
  * trackLock[i] = null tai { country: countryNeed } / { prevStage: SS-numero } / { bonus: pokaalimäärä }.
- * bonusNeed = null (bonuspätkä auki) tai tarvittava pokaalimäärä (kaikki tavalliset etapit);
+ * bonusNeed = null (bonuspätkä auki) tai tarvittava pokaalimäärä (UNLOCKS.bonusTrophies);
  * bonusGot = saadut pokaalit tavallisilta etapeilta.
  */
 export function getProgress() {
@@ -114,12 +115,13 @@ export function getProgress() {
     const req = CARS.findIndex((x) => x.id === c.requires);
     carNeed[i] = req >= 0 && carNeed[req] !== null ? { requires: CARS[req].name } : { price: c.price };
   });
-  // Salaiset pokaalit (stars.js). Bonuspätkä aukeaa, kun kaikkien tavallisten etappien pokaalit on saatu.
+  // Salaiset pokaalit (stars.js). Bonuspätkä aukeaa UNLOCKS.bonusTrophies pokaalilla.
   const trophy = TRACKS.map((t, i) => hasTrophy(t.id, best[i]?.[0] ?? null));
   const trophies = trophy.filter(Boolean).length;
-  const regular = TRACKS.filter((t) => !t.bonus).length;
+  // Enintään tavallisten etappien määrä (ettei raja voi olla saavuttamaton)
+  const needTrophies = Math.min(UNLOCKS.bonusTrophies, TRACKS.filter((t) => !t.bonus).length);
   const bonusGot = TRACKS.filter((t, i) => !t.bonus && trophy[i]).length;
-  const bonusNeed = all || bonusGot >= regular ? null : regular;
+  const bonusNeed = all || bonusGot >= needTrophies ? null : needTrophies;
   const trackLock = TRACKS.map((t, i) => {
     if (all) return null;
     if (t.bonus) return bonusNeed === null ? null : { bonus: bonusNeed };

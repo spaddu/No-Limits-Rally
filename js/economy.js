@@ -21,7 +21,7 @@ export const ECONOMY = {
   newStar: 500,         // jokaisesta etapin uudesta tähdestä (kerran)
   trophy: 2000,         // salainen platinapokaali (stars.js), kerran etappia kohden
   country: { Finland: 1, Italy: 1.25, Egypt: 1.5, USA: 1.8, Bahamas: 2.1, Scotland: 2.5, Bonus: 3 },
-  car: { etuveto: 1, takaveto: 1.15, wrc: 1.3, superwrc: 1.45 },   // cars.js: id
+  car: { etuveto: 1, takaveto: 1.15, wrc: 1.3, superwrc: 2.0 },   // cars.js: id
 };
 
 // Palkintomainokset (ads.js)

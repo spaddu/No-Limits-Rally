@@ -15,8 +15,9 @@ import { hasNewParts, applyUpgrades } from './upgrades.js';
 import { INGAME_MUSIC_KEY } from './audio.js';
 import { UpgradeView } from './upgradeView.js';
 import { ads } from './ads.js';
-import { getProgress, newUnlocks, isNew, markSeen, countryCode, carLockText, buyCar, BONUS_TRACK } from './progression.js';
-const REGULAR_STAGES = TRACKS.filter((t) => !t.bonus).length;   // bonuspätkä vaatii kaikkien näiden pokaalit
+import { getProgress, newUnlocks, isNew, markSeen, countryCode, carLockText, buyCar, BONUS_TRACK, UNLOCKS } from './progression.js';
+// Bonuspätkään tarvittavat pokaalit (progression.js UNLOCKS.bonusTrophies, enintään tavallisten etappien määrä)
+const BONUS_TROPHIES = Math.min(UNLOCKS.bonusTrophies, TRACKS.filter((t) => !t.bonus).length);
 
 const NEW_BADGE = '<span class="new-badge">New</span>';
 const UNLOCK_TEXT = { country: 'New country unlocked', car: 'New car unlocked', stage: 'New stage unlocked' };
@@ -192,7 +193,7 @@ export class Menu {
   trackLockText(i) {
     const lock = this.progress.trackLock[i];
     if (!lock) return null;
-    if (lock.bonus) return `Get all ${lock.bonus} trophies`;
+    if (lock.bonus) return `Get ${lock.bonus} trophies`;
     if (!lock.country) return `Get ★ on SS ${lock.prevStage}`;
     const { stars, clear } = lock.country;
     if (stars !== null && clear) return `★ ${stars} + ★ on all ${countryCode(clear)} stages`;
@@ -329,7 +330,7 @@ export class Menu {
         </div>
         <div class="card-body">
           <div class="card-name">${t.name}</div>
-          <div class="bonus-sub">Reward for all ${REGULAR_STAGES} trophies</div>
+          <div class="bonus-sub">Reward for ${BONUS_TROPHIES} trophies</div>
           <div class="card-desc">${t.description}</div>
           <div class="bonus-rows">
             <div class="card-meta"><span class="surface">Best time</span><span class="best"></span></div>
@@ -582,7 +583,7 @@ export class Menu {
       card.classList.toggle('selected', this.bonusSel);
       card.classList.toggle('locked', P.bonusNeed !== null);
       card.classList.toggle('is-new', P.bonusNeed === null && isNew(P, 'stage', 'bonus'));
-      const lockText = P.bonusNeed !== null ? `Get all ${P.bonusNeed} trophies` : '';
+      const lockText = P.bonusNeed !== null ? `Get ${P.bonusNeed} trophies` : '';
       card.querySelector('.lock-badge').innerHTML = lockText ? `${LOCK_ICON}<span>${lockText}</span>` : '';
       card.querySelector('.next-star').innerHTML = lockText
         ? `<span class="locked-text">Locked</span><span>${lockText}</span>`
