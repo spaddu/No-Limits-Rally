@@ -4,9 +4,10 @@
 // =============================================================================
 //  Tila (ads.mode):
 //    'crazygames'  peli pyörii CrazyGamesissa: oikeat mainokset ja pelitapahtumat SDK:n kautta
-//    'fake'        kaikkialla muualla (localhost, lähiverkko, oma sivusto): valemainokset
+//    'fake'        muualla vain ?fakeads=1: valemainokset testausta varten
 //                  (sulje-nappi 3 s jälkeen)
-//    'none'        ?fakeads=0: ei mainoksia, palkintonapit piilossa
+//    'none'        oletus muualla (localhost, lähiverkko, oma sivusto): ei mainoksia,
+//                  palkintonapit piilossa. ?fakeads=0 poistaa mainokset myös CrazyGamesissa.
 //  ?adblock=1 jäljittelee mainosestoa (vain valemainoksilla),
 //  ?adcooldown=0 poistaa valemainosten välimainosrajan (testausta varten).
 //
@@ -58,8 +59,8 @@ class Ads extends EventTarget {
         this.mode = 'crazygames';
         try { this.adblock = await withTimeout(this.sdk.ad.hasAdblock(), 3000); } catch { this.adblock = false; }
       }
-      // Muualla kuin CrazyGamesissa: valemainokset (testausta varten)
-      if (this.mode === 'none') {
+      // Muualla kuin CrazyGamesissa: valemainokset vain ?fakeads=1 (testausta varten)
+      if (this.mode === 'none' && forced === '1') {
         this.mode = 'fake';
         this.adblock = params.get('adblock') === '1';
         if (params.get('adcooldown') === '0') ADS_CONFIG.fakeMidgameCooldown = 0;
