@@ -18,7 +18,7 @@ import { applyUpgrades, upgradeSignature } from './upgrades.js';
 import { raceReward, addMoney, adRaceExtra } from './economy.js';
 import { ads, ADS_CONFIG } from './ads.js';
 import { crazygames } from './crazygames.js';
-import { analytics } from './analytics.js';
+import { startGame, levelStart, levelFinish, levelQuit } from './analytics-artedos.js';   // vanha analytics.js ei käytössä
 import { DevCamera } from './devCamera.js';
 import { initVideoMode } from './videoMode.js';
 import { SLIDE_ASSIST } from './car.js';
@@ -34,6 +34,7 @@ if (/\/results\/?$/.test(location.pathname) || new URLSearchParams(location.sear
   await new Promise(() => {});   // pysäytetään moduulin suoritus tähän
 }
 
+startGame();   // analytiikka: start-game heti, ennen ratojen latausta (analytics-artedos.js)
 crazygames.loading(true);   // CrazyGames: pelin lataus alkaa (crazygames.js)
 
 const gauges = new Gauges();   // nopeus- ja kierroslukumittari (gauges.js)
@@ -176,24 +177,28 @@ function bestBefore(stage) {
   return best;
 }
 
-// Analytiikka (analytics.js): ajon alku lähtölaskennan päättyessä, maaliintulo heti maalissa
-let watchedSession = null, watchedState = null;
+// Analytiikka (analytics-artedos.js): ajon alku lähtölaskennan päättyessä, maali heti maalissa,
+// epäonnistuminen (esim. veteen) heti
+let watchedSession = null, watchedState = null, runTime = 0;
 function watchStage() {
   const st = session.stage.state;
   if (session !== watchedSession) { watchedSession = session; watchedState = null; }
+  if (st === 'running') runTime = session.stage.time;   // viimeisin ajoaika (R-näppäimen uusinta)
   if (st === watchedState) return;
   const prev = watchedState;
   watchedState = st;
-  const c = session.choice, track = TRACKS[c.track].id, car = CARS[c.car].id;
-  if (st === 'running' && prev !== 'running') analytics.raceStart(track, car);
-  if (st === 'failed') analytics.raceFail();
+  const c = session.choice, t = TRACKS[c.track], track = t.id, car = CARS[c.car].id;
+  // Ajo aloitettiin alusta kesken (R-näppäin ajon aikana): quit-level ennen uutta start-leveliä
+  if (prev === 'running' && st === 'countdown') levelQuit(runTime, 'restart');
+  if (st === 'running' && prev !== 'running') levelStart(c.track, c.car);
+  if (st === 'failed') levelQuit(session.stage.time, 'failed');
   if (st === 'finished' && session.stage.result) {
     const time = session.stage.result.time, prevBest = bestBefore(session.stage);
-    analytics.raceFinish({
-      track, car,
-      stars: starsFor(track, time), trophy: hasTrophy(track, time),
-      prevStars: starsFor(track, prevBest), prevTrophy: hasTrophy(track, prevBest),
-    });
+    const stars = starsFor(track, time);
+    const newTrophy = hasTrophy(track, time) && !hasTrophy(track, prevBest);
+    // Sama palkkio kuin tulosikkunassa (ilman mainostuplausta)
+    const coins = raceReward(t, car, stars, starsFor(track, prevBest), newTrophy).total;
+    levelFinish({ time, stars, coins });
   }
 }
 
@@ -202,6 +207,9 @@ function reportProgress() {
   crazygames.reportProgress((100 * getProgress().total) / (TRACKS.length * 3));
 }
 crazygames.ready.then(reportProgress);   // käynnistyksessä aiempi edistyminen
+
+// Sivu suljetaan kesken ajon: quit-level (sendBeacon ehtii lähteä vielä sivun sulkeutuessa)
+addEventListener('pagehide', () => levelQuit(session?.stage.time, 'page-closed'));
 
 let racesFinished = 0;      // tässä sessiossa maaliin ajetut kisat
 let racesSinceAd = 0;       // maaliin ajetut kisat edellisen välimainospyynnön jälkeen
@@ -220,7 +228,7 @@ const RESULTS_BANNER = {
 const menu = new Menu({
   onGraphics: applyGraphics,
   async onStart(trackIdx, carIdx) {
-    analytics.raceAbort();   // kesken jäänyt ajo (jos sellainen on)
+    levelQuit(session?.stage.time, 'menu');   // kesken jäänyt ajo (jos sellainen on)
     await betweenRaces();   // välimainos ennen seuraavaa kisaa (ei ensimmäisellä kerralla)
     const c = session?.choice;
     // Rakennetaan alusta, jos rata tai auto vaihtui tai kehittäjän paneelin poistamat puut palautetaan
@@ -263,8 +271,8 @@ pauseBtn.addEventListener('click', () => {
 // Taukovalikko (Esc ajon aikana): jatka, aloita alusta tai päävalikkoon
 const pause = new PauseMenu({
   resume() { closePause(); },
-  restart() { analytics.raceAbort(); session.restart(); audio.resetSounds(); closePause(); },   // ei mainosta (navigointia)
-  menu() { analytics.raceAbort(); pause.close(); openMenu(); },
+  restart() { levelQuit(session.stage.time, 'restart'); session.restart(); audio.resetSounds(); closePause(); },   // ei mainosta (navigointia)
+  menu() { levelQuit(session.stage.time, 'menu'); pause.close(); openMenu(); },
 });
 
 // Tulosikkuna maaliin tulon jälkeen (näytetään pienen viiveen jälkeen, kun auto jarruttaa)
